@@ -39,3 +39,13 @@ JD's direction, December 29, 2026: click anywhere on a US map, choose a party, a
 ## After that
 
 Metro government and sports authorities, state, national, world, then longevity and release, in the order of section 21.
+
+## Feasibility of the start-of-career issue search
+
+One search at the start, for local, state and federal issues, saved with its sources into the career. Play continues offline from the saved results.
+
+- Wikipedia documents anonymous browser requests, so place background can be fetched directly.
+- News feeds generally refuse requests made by a page on another site. They need a small relay on the game's own address. The Cloudflare worker already in this repository could do that once hosting is approved.
+- GDELT's news search is free, but whether it accepts browser requests has not been confirmed. Test it before relying on it.
+- Without a connection or relay, use a bundled set of common issues by type of place, labeled as general rather than current.
+- No search result becomes a claim about a real person. Issues are shown with their source link and date.
