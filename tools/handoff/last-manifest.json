@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "build": "0.1.0+276a3e2c.dirty",
- "sourceRevision": "276a3e2cd67c426cba29b10350950147e8343275",
+ "build": "0.1.0+be8231e9",
+ "sourceRevision": "be8231e95bed9567457a22a5b84ba35238404cbb",
  "assets": [
   {
    "id": "portrait.00",
@@ -35,7 +35,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.00.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.00.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.01",
@@ -69,7 +72,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.01.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.01.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.02",
@@ -103,7 +109,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.02.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.02.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.03",
@@ -137,7 +146,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.03.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.03.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.04",
@@ -171,7 +183,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.04.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.04.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.05",
@@ -205,7 +220,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.05.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.05.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.06",
@@ -239,7 +257,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.06.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.06.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.07",
@@ -273,7 +294,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.07.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.07.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.08",
@@ -307,7 +331,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.08.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.08.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.09",
@@ -341,7 +368,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.09.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.09.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.10",
@@ -375,7 +405,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.10.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.10.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "portrait.11",
@@ -409,7 +442,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.11.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.11.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.office",
@@ -441,7 +477,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.office.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.office.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.map",
@@ -473,7 +512,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.map.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.map.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.government",
@@ -505,7 +547,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.government.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.government.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.politics",
@@ -537,7 +582,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.politics.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.politics.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.world",
@@ -569,7 +617,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.world.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.world.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.inbox",
@@ -601,7 +652,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.inbox.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.inbox.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "icon.settings",
@@ -633,7 +687,10 @@
    "priority": 2,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/icon.settings.svg"
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.settings.svg",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "brand.icon",
@@ -665,7 +722,10 @@
    "priority": 1,
    "status": "placeholder",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/brand.icon.png"
+   "placeholder": "12_PLACEHOLDER_ASSETS/brand.icon.png",
+   "interim": null,
+   "places": [],
+   "focus": null
   },
   {
    "id": "scene.office.mayor",
@@ -684,7 +744,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "desk: briefing",
     "tv: news",
@@ -705,9 +765,14 @@
    "destination": "static/art/scene.office.mayor.webp",
    "replacement": "Add the file, then set src: './art/scene.office.mayor.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.mayor.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.mayor.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.mayor.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 62%"
   },
   {
    "id": "scene.office.campaign",
@@ -726,7 +791,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "desk: briefing",
     "phone: race plan",
@@ -743,9 +808,14 @@
    "destination": "static/art/scene.office.campaign.webp",
    "replacement": "Add the file, then set src: './art/scene.office.campaign.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.campaign.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.campaign.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.campaign.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 62%"
   },
   {
    "id": "scene.office.home",
@@ -764,7 +834,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "table: career"
    ],
@@ -779,9 +849,14 @@
    "destination": "static/art/scene.office.home.webp",
    "replacement": "Add the file, then set src: './art/scene.office.home.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.home.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.home.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.home.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 70%"
   },
   {
    "id": "scene.election-night",
@@ -800,7 +875,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -813,9 +888,14 @@
    "destination": "static/art/scene.election-night.webp",
    "replacement": "Add the file, then set src: './art/scene.election-night.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.election-night.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 50%"
   },
   {
    "id": "scene.storm",
@@ -834,7 +914,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -847,9 +927,14 @@
    "destination": "static/art/scene.storm.webp",
    "replacement": "Add the file, then set src: './art/scene.storm.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.storm.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 60%"
   },
   {
    "id": "scene.council",
@@ -868,7 +953,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -881,9 +966,14 @@
    "destination": "static/art/scene.council.webp",
    "replacement": "Add the file, then set src: './art/scene.council.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.council.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.council.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.council.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 35%"
   },
   {
    "id": "scene.canvass",
@@ -902,7 +992,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -915,9 +1005,14 @@
    "destination": "static/art/scene.canvass.webp",
    "replacement": "Add the file, then set src: './art/scene.canvass.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.canvass.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.canvass.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.canvass.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 42%"
   },
   {
    "id": "scene.debate",
@@ -936,7 +1031,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -949,9 +1044,14 @@
    "destination": "static/art/scene.debate.webp",
    "replacement": "Add the file, then set src: './art/scene.debate.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.debate.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.debate.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.debate.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 62%"
   },
   {
    "id": "scene.neighborhood",
@@ -970,7 +1070,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -983,9 +1083,14 @@
    "destination": "static/art/scene.neighborhood.webp",
    "replacement": "Add the file, then set src: './art/scene.neighborhood.webp' on this ID in ASSETS.",
    "priority": 3,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.neighborhood.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.neighborhood.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.neighborhood.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 55%"
   },
   {
    "id": "scene.crossing",
@@ -1004,7 +1109,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -1017,9 +1122,14 @@
    "destination": "static/art/scene.crossing.webp",
    "replacement": "Add the file, then set src: './art/scene.crossing.webp' on this ID in ASSETS.",
    "priority": 3,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.crossing.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.crossing.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.crossing.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 45%"
   },
   {
    "id": "scene.transit",
@@ -1038,7 +1148,7 @@
    "aspectRatio": "4:3",
    "transparency": false,
    "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
    "animation": "None. Optional motion must stop under reduced motion.",
@@ -1051,9 +1161,14 @@
    "destination": "static/art/scene.transit.webp",
    "replacement": "Add the file, then set src: './art/scene.transit.webp' on this ID in ASSETS.",
    "priority": 3,
-   "status": "final",
-   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.transit.svg"
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.transit.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.transit.webp",
+   "places": [
+    "KS/Olathe"
+   ],
+   "focus": "50% 60%"
   }
  ]
 }
