@@ -1,4 +1,5 @@
 import type { Actor, Command, GameState, Result } from './types.ts';
+import { cash, payCash, placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { money, holder } from './core.ts';
 import { tick, PURSUITS } from './tick.ts';
@@ -11,6 +12,7 @@ import { spending } from './budget.ts';
 import { debate, openings, poll, setAds, setPlan, startRace, withdraw } from './campaign.ts';
 import { advanceNight, speak } from './election.ts';
 import { templateOf } from './events.ts';
+import { takeStance } from './agenda.ts';
 import { assertPlayer } from './authority.ts';
 
 /** The only way to change a game. Works on a copy and returns it only if everything succeeds. */
@@ -63,7 +65,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'delegation.set': {
       if (s.office.id !== 'mayor') throw new EngineError('unauthorized', 'Only the mayor can delegate this.');
       if (!['grants', 'studies', 'events'].includes(c.category) || !['personal', 'recommend', 'delegate'].includes(c.mode)) throw new EngineError('unauthorized', 'Only routine Mayor’s Office spending can be delegated. Appointments, budgets, projects and emergencies always need you.');
-      if (![c.perItem, c.per90Days, c.maxRisk, c.days].every((x) => Number.isInteger(x) && x >= 0) || c.perItem > 25_000 || c.per90Days > 75_000 || c.maxRisk > 60 || c.days < 1 || c.days > 365) throw new EngineError('invalid', 'Limits can be up to $25,000 each, $75,000 per 90 days, risk 60 and one year.');
+      if (![c.perItem, c.per90Days, c.maxRisk, c.days].every((x) => Number.isInteger(x) && x >= 0) || c.perItem > Math.max(25_000, payCash(s, 25_000)) || c.per90Days > Math.max(75_000, payCash(s, 75_000)) || c.maxRisk > 60 || c.days < 1 || c.days > 365) throw new EngineError('invalid', 'Limits can be up to $25,000 each, $75,000 per 90 days, risk 60 and one year.');
       s.policies = s.policies.filter((p) => p.category !== c.category); s.policies.push({ id: `policy-${s.nextId++}`, category: c.category, mode: c.mode, perItem: c.perItem, per90Days: c.per90Days, maxRisk: c.maxRisk, expires: s.day + c.days, createdBy: actor });
       return c.mode === 'delegate' ? `Staff may approve ${c.category} up to ${money(c.perItem)} each. You can take this back at any time.` : 'Staff will bring these to you.';
     }
@@ -80,6 +82,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'race.ads': setAds(s, c.areaId, c.weekly); return 'Ad plan saved.';
     case 'race.poll': { const p = poll(s, c.sample); return `Poll finished. You are at ${Math.round((p.shares.player ?? 0) * 100)}%, give or take ${Math.round(p.margin * 100)} points.`; }
     case 'race.debate': return debate(s, c.approach);
+    case 'race.stance': return takeStance(s, c.theme, c.approach);
     case 'race.withdraw': withdraw(s); return 'You left the race.';
     case 'night.advance': advanceNight(s, c.minutes); return '';
     case 'night.speech': return speak(s);
@@ -98,11 +101,11 @@ function modify(s: GameState, c: Extract<Command, { type: 'proposal.modify' }>):
     P.revise(s, p, structuredClone(next), { oneTime: 0, annual: spending(next.draft) - spending(s.finance.budget), summary: `Your revision spends ${money(spending(next.draft))} at ${next.draft.mill.toFixed(2)} mills.` }, 'You revised the budget'); const why = P.problem(s, p); if (why) throw new EngineError('invalid', why); return 'Budget revised. Approve it to send it to the council.';
   }
   if (pay.kind === 'emergency' && next.kind === 'emergency') {
-    if (next.stormId !== pay.stormId || !Number.isInteger(next.amount) || next.amount < 100_000 || next.amount > 25_000_000 || !['reserves', 'bonds'].includes(next.source)) throw new EngineError('invalid', 'Choose between $100,000 and $25 million.');
+    if (next.stormId !== pay.stormId || !Number.isInteger(next.amount) || next.amount < cash(s, 100_000) || next.amount > 25_000_000 * Math.max(1, placeOf(s).scale) || !['reserves', 'bonds'].includes(next.source)) throw new EngineError('invalid', placeOf(s).olathe ? 'Choose between $100,000 and $25 million.' : `Choose between ${money(cash(s, 100_000))} and ${money(25_000_000 * Math.max(1, placeOf(s).scale))}.`);
     P.revise(s, p, { ...next }, { oneTime: next.amount, annual: 0, summary: `Your version: ${money(next.amount)} from ${next.source === 'bonds' ? 'seven-year recovery notes' : 'reserves'}.` }, 'You changed the amount or source'); p.source = next.source === 'bonds' ? 'Seven-year recovery notes' : 'General fund reserves'; return 'Request changed. Approve it to send it to the council.';
   }
   if (pay.kind === 'decision' && next.kind === 'decision') {
-    const o = templateOf(pay.templateId)?.options.find((x) => x.id === next.choice); if (!o) throw new EngineError('invalid', 'Pick one of the options.');
+    const o = templateOf(pay.templateId, s)?.options.find((x) => x.id === next.choice); if (!o) throw new EngineError('invalid', 'Pick one of the options.');
     P.revise(s, p, { ...pay, choice: o.id }, { oneTime: (o.office ?? 0) + (o.general ?? 0), annual: 0 }, `You chose: ${o.label}`); p.source = o.general ? 'General fund, needs a council vote' : o.office ? 'Mayor’s Office budget' : 'No cost'; return `Selected: ${o.label}. Confirm to go ahead.`;
   }
   if (pay.kind === 'project') throw new EngineError('invalid', 'Change project terms in the negotiation, so your partner can respond.');

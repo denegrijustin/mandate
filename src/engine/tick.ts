@@ -1,4 +1,5 @@
 import type { GameState, PursuitId } from './types.ts';
+import { payCash, placeOf } from './place.ts';
 import { generalDay, parts, termStart } from './calendar.ts';
 import { clamp, normal, pick, roll } from './rng.ts';
 import { interrupt, learn, news, post, record, shiftOpinion, staffEffect } from './core.ts';
@@ -12,8 +13,9 @@ import { dailyEffects, weeklyEvents } from './events.ts';
 import { makePromises, monthlyAreas, settlePromises, weeklyOpinion } from './opinion.ts';
 import { weeklyRoutine } from './routine.ts';
 import { endOfficeStaff, inviteInnerCircle, openSeats, weeklyStaff } from './staffing.ts';
-import { makeMember, OFFICE_NAMES } from './world.ts';
+import { makeMember } from './world.ts';
 import { personName } from './people.ts';
+import { surface } from './agenda.ts';
 
 export const PURSUITS: Record<PursuitId, { name: string; about: string; pay: number }> = {
   nonprofit: { name: 'Lead a local nonprofit', about: 'Builds trust and charm. Neighborhoods get to know you.', pay: 5_200 },
@@ -35,7 +37,7 @@ export function tick(s: GameState) {
     if (!s.race) s.player.energy = clamp(s.player.energy + 6, 0, 100);
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }
-  if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); region(s); career(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
+  if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
   openRace(s, y);
 }
 function openRace(s: GameState, y: number) {
@@ -51,15 +53,15 @@ function changeOffice(s: GameState) {
     if (!same && o.id === 'mayor') leaveMayor(s);
     if (office === 'council' && !same) s.council.splice(s.council.findIndex((c) => c.ward === null && c.nextElection % 4 === 1), 1);
     if (o.id === 'council' && !same) s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
-    s.office = { id: office, since: s.day, until: office === 'kansas-house' ? termStart(parts(s.day).y + 2) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
-    record(s, { kind: 'career', title: `You take office: ${OFFICE_NAMES[office]}`, importance: 3 }); s.careerLog.push({ day: s.day, text: `Sworn in: ${OFFICE_NAMES[office]}` });
+    s.office = { id: office, since: s.day, until: office === 'state-house' ? termStart(parts(s.day).y + placeOf(s).info.every) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
+    record(s, { kind: 'career', title: `You take office: ${placeOf(s).offices[office]}`, importance: 3 }); s.careerLog.push({ day: s.day, text: `Sworn in: ${placeOf(s).offices[office]}` });
     makePromises(s, s.player.priorities, s.office.until! - 30);
     if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
     if (office === 'mayor') { if (!same) takeOffice(s); s.mayorName = s.player.name; }
-    interrupt(s, 'result', `You are sworn in: ${OFFICE_NAMES[office]}`, office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.', 'briefing');
+    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.', 'briefing');
   } else if (o.until !== null && s.day >= o.until) {
     if (o.id === 'mayor') leaveMayor(s); if (o.id === 'council') s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
-    s.careerLog.push({ day: s.day, text: `Left office: ${OFFICE_NAMES[o.id]}` }); record(s, { kind: 'career', title: `Your term ends: ${OFFICE_NAMES[o.id]}`, importance: 3 });
+    s.careerLog.push({ day: s.day, text: `Left office: ${placeOf(s).offices[o.id]}` }); record(s, { kind: 'career', title: `Your term ends: ${placeOf(s).offices[o.id]}`, importance: 3 });
     s.office = { id: 'resident', since: s.day, until: null }; interrupt(s, 'result', 'Your term has ended', 'Choose what to do next. The city keeps moving.', 'career');
   }
 }
@@ -77,13 +79,9 @@ function councilTerms(s: GameState, y: number) {
     const n = makeMember(s, c.seat, c.ward, c.nextElection + 4); news(s, 'ledger', `${n.name} joins the council`, `${n.name} replaces ${c.name} in the ${c.seat} seat.`); return n;
   });
 }
-const REGION: { city: string; note: string }[] = [
-  { city: 'Overland Park', note: 'approves a new office park near the highway' }, { city: 'Lenexa', note: 'opens a civic plaza and public market' }, { city: 'Shawnee', note: 'delays a trail bridge after bids come in high' }, { city: 'Gardner', note: 'courts a logistics company with land near the rail hub' },
-  { city: 'De Soto', note: 'adds water lines as factory workers move in' }, { city: 'Spring Hill', note: 'debates a new school site' }, { city: 'Leawood', note: 'raises its street budget' }, { city: 'Kansas City, Kansas', note: 'plans riverfront housing' }, { city: 'Kansas City, Missouri', note: 'extends a streetcar study' }, { city: 'Lee’s Summit', note: 'annexes farmland for new homes' }, { city: 'Independence', note: 'repairs an aging power plant' },
-];
-/** The wider world moves on its own, and some of it reaches Olathe. */
+/** The wider world moves on its own, and some of it reaches your town. */
 function region(s: GameState) {
-  const recent = s.world.region.slice(0, 5).map((x) => x.note), r = pick(s.rng, 'world', REGION.filter((x) => !recent.includes(x.note))); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length);
+  const recent = s.world.region.slice(0, 5).map((x) => x.note), r = pick(s.rng, 'world', placeOf(s).region.filter((x) => !recent.includes(x.note))); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length);
   if (roll(s.rng, 'world') < 0.035) {
     const shocks = [
       { t: 'Shipping delays raise building costs', b: 'A port closure abroad slowed deliveries of steel and electrical parts. Local projects may cost more.', f: () => { s.economy.costIndex *= 1.025; s.economy.inflation += 0.004; } },
@@ -95,7 +93,7 @@ function region(s: GameState) {
   }
 }
 function career(s: GameState) {
-  if (s.office.id === 'mayor') post(s, 'personal', 1_900, 'Mayor’s pay (estimate)'); else if (s.office.id === 'council') post(s, 'personal', 1_300, 'Council pay (estimate)'); else if (s.office.id === 'kansas-house') post(s, 'personal', 2_400, 'Legislative pay (estimate)');
+  if (s.office.id === 'mayor') post(s, 'personal', payCash(s, 1_900), 'Mayor’s pay (estimate)'); else if (s.office.id === 'council') post(s, 'personal', payCash(s, 1_300), 'Council pay (estimate)'); else if (s.office.id === 'state-house') post(s, 'personal', 2_400, 'Legislative pay (estimate)');
   const p = s.pursuit; if (!p || s.office.id !== 'resident') return;
   if (PURSUITS[p].pay) post(s, 'personal', PURSUITS[p].pay, PURSUITS[p].name);
   if (p === 'nonprofit') { learn(s, 'trust', 0.7); learn(s, 'charisma', 0.4); shiftOpinion(s, null, 0.006, 'Your nonprofit work'); }

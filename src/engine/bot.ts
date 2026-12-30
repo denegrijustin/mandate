@@ -1,10 +1,10 @@
 import type { Command, GameState, NewCareerOptions } from './bot-types.ts';
+import { placeOf } from './place.ts';
 import { run } from './engine.ts';
 import { batchable, isOpen, problem } from './proposals.ts';
 import { templateOf } from './events.ts';
 import { openings } from './campaign.ts';
 import { quote } from './projects.ts';
-import { PROJECT } from './content/projects.ts';
 
 /** A plain autopilot used by tests, balancing and demonstration saves. It has no special powers:
  *  every step goes through the same commands a player uses. */
@@ -23,7 +23,7 @@ export function campaignWeek(s: GameState, style: Style = 'steady'): GameState {
 }
 export function officeWeek(s: GameState): GameState {
   for (const p of Object.values(s.proposals).filter(isOpen)) {
-    if (p.payload.kind === 'decision' && !p.payload.choice) { const t = templateOf(p.payload.templateId)!; s = attempt(s, { type: 'proposal.modify', id: p.id, payload: { ...p.payload, choice: t.options[0]!.id } }); }
+    if (p.payload.kind === 'decision' && !p.payload.choice) { const t = templateOf(p.payload.templateId, s)!; s = attempt(s, { type: 'proposal.modify', id: p.id, payload: { ...p.payload, choice: t.options[0]!.id } }); }
     if (p.kind === 'budget' && p.status === 'pending' && p.rev === 1 && p.payload.kind === 'budget' && problem(s, p)) s = attempt(s, { type: 'budget.revise', draft: { ...p.payload.draft, mill: Math.min(32, Math.round((p.payload.draft.mill + 0.75) * 100) / 100) } });
     const q = s.proposals[p.id]!; if (isOpen(q) && !(batchable(q) && q.kind === 'appointment' && s.day % 2)) s = attempt(s, { type: 'proposal.approve', id: q.id, rev: q.rev });
   }
@@ -31,7 +31,7 @@ export function officeWeek(s: GameState): GameState {
   return s;
 }
 export function pushProject(s: GameState, template: string, site: string): GameState {
-  const d = PROJECT[template]!, terms = { template, site, scope: d.defaultScope, cityShare: Math.min(d.maxCityShare, d.minCityShare + 0.12), financing: d.financing[0]!, community: 0.1 };
+  const d = placeOf(s).project[template]!, terms = { template, site: d.sites.some((x) => x.id === site) ? site : d.sites[0]!.id, scope: d.defaultScope, cityShare: Math.min(d.maxCityShare, d.minCityShare + 0.12), financing: d.financing[0]!, community: 0.1 };
   if (quote(s, terms).city > s.finance.balances.general) terms.cityShare = d.minCityShare;
   s = attempt(s, { type: 'project.open', terms });
   let p = Object.values(s.projects).at(-1); if (!p || p.stage !== 'negotiation') return s;

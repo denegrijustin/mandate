@@ -1,28 +1,30 @@
 import type { CampaignAction, Candidate, CohortId, GameState, IssueId, OfficeId, Party, Poll, Race } from './types.ts';
+import { areaName, campCash, placeOf } from './place.ts';
 import { EngineError } from './types.ts';
-import { ACTIONS, ADULT_SHARE, BACKGROUNDS, COHORTS, ISSUES, OFFICE_NAMES, ORGS, REGISTERED_SHARE } from './content/scenario.ts';
+import { ACTIONS, ADULT_SHARE, BACKGROUNDS, COHORTS, ISSUES, ORGS, REGISTERED_SHARE } from './content/scenario.ts';
 import { clamp, int, normal, peek, peekNormal, pick, roll } from './rng.ts';
 import { DIFF, area, interrupt, learn, money, newId, news, post, record, shiftOpinion, skill, staffEffect } from './core.ts';
 import { filingDay, generalDay, parts, primaryDay, toDay } from './calendar.ts';
 import { openSeats } from './staffing.ts';
-import { AREA_NAME } from './content/geo.ts';
 import { personName } from './people.ts';
+import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
 export const SLOTS = (s: GameState) => (s.office.id === 'resident' ? 5 : 3);
-export const HOUSE_DISTRICT = ['northgate', 'original-town', 'indian-creek'];
+export const orgName = (s: GameState, id: string) => placeOf(s).orgs[id] ?? id;
+export const adCap = (s: GameState) => campCash(s, 40_000);
 export interface Opening { office: OfficeId; title: string; year: number; files: number; general: number; eligible: boolean; why: string; needs: string; sacrifice: string }
 /** Races the player could enter now. Closed or unlawful options explain why. */
 export function openings(s: GameState): Opening[] {
-  const { y } = parts(s.day), out: Opening[] = [];
+  const { y } = parts(s.day), pl = placeOf(s), out: Opening[] = [];
   const add = (office: OfficeId, year: number, needs: string, sacrifice: string) => {
     const f = filingDay(year), opens = toDay(year, 1, 2);
     const why = s.retired ? 'You retired.' : s.race ? 'You are already running.' : s.elected ? 'You just won an election.' : s.player.age < 18 ? 'You must be 18.' : office === 'council' && s.office.id === 'mayor' ? 'You already lead the council as mayor.' : s.office.id === office && s.office.until !== null && s.office.until > generalDay(year) + 90 ? 'Your current term runs past this election.' : s.day > f ? 'Filing has closed.' : s.day < opens ? `Filing opens in January ${year}.` : '';
-    out.push({ office, title: OFFICE_NAMES[office], year, files: f, general: generalDay(year), eligible: !why, why, needs, sacrifice });
+    out.push({ office, title: placeOf(s).offices[office], year, files: f, general: generalDay(year), eligible: !why, why, needs, sacrifice });
   };
   const next = (ok: (yr: number) => boolean) => { let yr = y; while (!ok(yr) || s.day > filingDay(yr)) yr++; return yr; };
-  add('mayor', next((x) => x % 4 === 3), '18 or older, U.S. citizen, registered voter, Olathe resident', s.office.id === 'mayor' ? 'Campaigning takes time from the job.' : 'Five months of long days');
-  add('council', next((x) => x % 4 === 1), '18 or older, U.S. citizen, registered voter, Olathe resident', 'You would share power with six others.');
-  add('kansas-house', next((x) => x % 2 === 0), 'Registered voter living in the district (illustrative district)', s.office.id === 'mayor' ? 'If you win, you must leave the mayor’s office.' : 'Months each year in Topeka');
+  add('mayor', next((x) => x % 4 === 3), `18 or older, U.S. citizen, registered voter, ${pl.name} resident`, s.office.id === 'mayor' ? 'Campaigning takes time from the job.' : 'Five months of long days');
+  add('council', next((x) => x % 4 === 1), `18 or older, U.S. citizen, registered voter, ${pl.name} resident`, 'You would share power with six others.');
+  if (pl.info.chamber) add('state-house', next((x) => x % pl.info.every === pl.info.rem), 'Registered voter living in the district (illustrative district)', s.office.id === 'mayor' ? 'If you win, you must leave the mayor’s office.' : `Months each year in ${pl.info.capital}`);
   return out.sort((a, b) => a.general - b.general);
 }
 const issueIds = Object.keys(ISSUES) as IssueId[];
@@ -33,12 +35,12 @@ function rival(s: GameState, i: number, areaIds: string[], partisan: Party | nul
   const pri: IssueId[] = []; while (pri.length < 3) { const x = pick(s.rng, 'race', issueIds); if (!pri.includes(x)) pri.push(x); }
   return {
     id: newId(s, 'cand'), name: personName(s), portrait: int(s.rng, 'race', 0, 11), isPlayer: false, party: partisan ?? pick(s.rng, 'race', ['Democratic', 'Republican', 'Independent'] as const), position: pos, priorities: pri, bio: `${pick(s.rng, 'race', jobs)}, ${int(s.rng, 'race', 34, 66)}`,
-    funds: Math.round((strategy === 'money' ? 30_000 : 14_000) * DIFF[s.difficulty].rival), valence: normal(s.rng, 'race', 0.06, 0.09) * DIFF[s.difficulty].rival, known: Object.fromEntries(areaIds.map((a) => [a, clamp(base + (a === home ? 0.14 : 0) + r() * 0.05, 0, 1)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, a === home ? 0.08 : 0])),
+    funds: Math.round(campCash(s, strategy === 'money' ? 30_000 : 14_000) * DIFF[s.difficulty].rival), valence: normal(s.rng, 'race', 0.06, 0.09) * DIFF[s.difficulty].rival, known: Object.fromEntries(areaIds.map((a) => [a, clamp(base + (a === home ? 0.14 : 0) + r() * 0.05, 0, 1)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, a === home ? 0.08 : 0])),
     endorsements: [], strategy, volunteers: strategy === 'ground' ? 26 : 12, lastMove: 'Filed to run', eliminated: false, formerAideId: null,
   };
 }
 export function startRace(s: GameState, office: OfficeId, year: number): Race {
-  const house = office === 'kansas-house', areaIds = house ? HOUSE_DISTRICT : s.areas.map((a) => a.id), bg = BACKGROUNDS[s.player.profession], sitting = s.office.id !== 'resident', past = s.elections.filter((e) => e.playerRan && e.kind === 'general').length;
+  const house = office === 'state-house', areaIds = house ? placeOf(s).district : s.areas.map((a) => a.id), bg = BACKGROUNDS[s.player.profession], sitting = s.office.id !== 'resident', past = s.elections.filter((e) => e.playerRan && e.kind === 'general').length;
   const me: Candidate = {
     id: 'player', name: s.player.name, portrait: s.player.portrait, isPlayer: true, party: s.player.party, position: { ...s.player.position }, priorities: [...s.player.priorities], bio: bg.name, funds: 0, valence: 0,
     known: Object.fromEntries(areaIds.map((a) => [a, clamp((s.office.id === 'mayor' ? 0.82 : s.office.id === 'council' ? 0.45 : bg.known) + past * 0.09 + (s.pursuit === 'commentator' ? 0.08 : 0), 0, 0.92)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, 0])), endorsements: [], strategy: 'ground', volunteers: bg.org === 'neighbors' ? 22 : 10 + past * 4, lastMove: '', eliminated: false, formerAideId: null,
@@ -47,10 +49,13 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
   // A dismissed aide with ambition may come back as an opponent.
   const foe = Object.values(s.people).find((p) => p.employment.length && p.status === 'elsewhere' && p.relationship < -0.3 && p.ambition > 55);
   if (foe && !house) { const c = rivals[0]!; c.name = foe.name; c.formerAideId = foe.id; c.portrait = foe.portrait; c.bio = 'former member of your staff'; foe.employment.push({ roleId: 'opponent', from: s.day, to: null }); foe.ambition = 0; interrupt(s, 'notice', `${foe.name} is running against you`, 'They used to work for you and know how you operate.', 'race'); }
+  // Away from the guided scenario at least one rival carries the other party's banner.
+  if (s.agenda && !house && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
+  if (s.agenda) for (const c of rivals) c.stances = rivalStances(s, { office }, c);
   const general = generalDay(year), needPrimary = !house && rivals.length + 1 > 2, primary = needPrimary ? primaryDay(year) : null;
-  if (s.finance.balances.campaign === 0) { const start = Math.round(bg.funds * (sitting ? 1.8 : 1)); post(s, 'campaign', start, 'Starting money from supporters'); }
+  if (s.finance.balances.campaign === 0) { const start = Math.round(campCash(s, bg.funds) * (sitting ? 1.8 : 1)); post(s, 'campaign', start, 'Starting money from supporters'); }
   const race: Race = {
-    id: newId(s, 'race'), office, title: OFFICE_NAMES[office], year, phase: needPrimary ? 'primary' : 'general', primary, general, candidates: [me, ...rivals], areaIds, nonpartisan: !house, debates: [...(primary ? [{ day: primary - 13, done: false }] : []), { day: general - 20, done: false }], prep: 0,
+    id: newId(s, 'race'), office, title: placeOf(s).offices[office], year, phase: needPrimary ? 'primary' : 'general', primary, general, candidates: [me, ...rivals], areaIds, nonpartisan: !house, debates: [...(primary ? [{ day: primary - 13, done: false }] : []), { day: general - 20, done: false }], prep: 0,
     plan: [], adSpend: { areaId: 'all', weekly: 0 }, polls: [], promises: [...s.player.priorities], log: [{ day: s.day, text: 'You filed to run.' }],
     orgs: Object.keys(ORGS).map((id, i) => ({ id, relations: Object.fromEntries([['player', bg.org === id ? 0.35 : 0], ...rivals.map((c) => [c.id, roll(s.rng, 'race') * 0.2])]), decides: (primary && i % 2 === 0 ? primary - 20 + i : general - 40 + i * 4), choice: null })),
   };
@@ -61,8 +66,8 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
 }
 /** How well a candidate's views and priorities match one voter group in one area. */
 export function fit(s: GameState, c: Candidate, areaId: string, k: CohortId): number {
-  const a = area(s, areaId), h = COHORTS[k], d = Math.hypot(c.position.tax - clamp(h.tax + a.lean.tax, -1, 1), c.position.growth - clamp(h.growth + a.lean.growth, -1, 1));
-  return 0.55 * (1 - d / 1.6) + 0.75 * c.priorities.reduce((n, i) => n + (h.issues[i] ?? 0), 0);
+  const a = area(s, areaId), h = COHORTS[k], loud = salience(s), d = Math.hypot(c.position.tax - clamp(h.tax + a.lean.tax, -1, 1), c.position.growth - clamp(h.growth + a.lean.growth, -1, 1));
+  return 0.55 * (1 - d / 1.6) + 0.75 * c.priorities.reduce((n, i) => n + (h.issues[i] ?? 0) * (loud?.[i] ?? 1), 0);
 }
 /** Expected vote shares for one group. Used by elections and, with added error, by polls. */
 export function shares(s: GameState, r: Race, areaId: string, k: CohortId, shock: Record<string, number> = {}): Record<string, number> {
@@ -71,15 +76,14 @@ export function shares(s: GameState, r: Race, areaId: string, k: CohortId, shock
     let u = 1.5 * fit(s, c, areaId, k) + 1.4 * c.valence + 1.55 * (c.persuasion[areaId] ?? 0) + (shock[c.id] ?? 0);
     for (const o of c.endorsements) u += (ORGS[o]!.reach[k] ?? 0) * 1.5;
     if (c.isPlayer) { u += (skill(s, 'charisma') + skill(s, 'trust') - 0.9) * 0.3; if (s.office.id !== 'resident') u += area(s, areaId).approval[k] * 1.9 + 0.08; else u += area(s, areaId).approval[k] * 0.6; }
-    if (!r.nonpartisan) u += c.party === 'Independent' || c.party === 'Libertarian' ? -0.7 : (c.party === 'Democratic' ? 1 : -1) * (area(s, areaId).lean.tax * 0.8 + (h2(k)) * 0.35);
+    u += partyPull(s, r.office, c.party, areaId, COHORTS[k].tax) + stanceAppeal(s, r, c, k);
     w[c.id] = Math.pow(clamp(c.known[areaId] ?? 0, 0.02, 1), 0.85) * Math.exp(u); sum += w[c.id]!;
   }
   for (const id of Object.keys(w)) w[id]! /= sum;
   return w;
 }
-const h2 = (k: CohortId) => COHORTS[k].tax;
 export function turnoutRate(s: GameState, r: Pick<Race, 'office' | 'phase'>, areaId: string, k: CohortId): number {
-  const base = r.office === 'kansas-house' ? 0.5 : r.phase === 'primary' ? 0.115 : 0.258;
+  const base = r.office === 'state-house' ? 0.5 : r.phase === 'primary' ? 0.115 : 0.258;
   return clamp(base * COHORTS[k].turnout * area(s, areaId).turnout, 0.01, 0.92);
 }
 export const registered = (pop: number) => Math.round(pop * ADULT_SHARE * REGISTERED_SHARE);
@@ -98,24 +102,24 @@ export function setPlan(s: GameState, plan: CampaignAction[]) {
 }
 export function setAds(s: GameState, areaId: string | 'all', weekly: number) {
   const r = s.race; if (!r) throw new EngineError('invalid', 'You are not running for office.');
-  if (!Number.isInteger(weekly) || weekly < 0 || weekly > 40_000 || (areaId !== 'all' && !r.areaIds.includes(areaId))) throw new EngineError('invalid', 'Weekly ads must be between $0 and $40,000.');
+  if (!Number.isInteger(weekly) || weekly < 0 || weekly > adCap(s) || (areaId !== 'all' && !r.areaIds.includes(areaId))) throw new EngineError('invalid', 'Weekly ads must be between $0 and ' + money(adCap(s)) + '.');
   r.adSpend = { areaId, weekly };
 }
 const up = (x: number, rate: number, cap = 1) => x + Math.max(0, cap - x) * clamp(rate, 0, 0.5);
 function reach(c: Candidate, areaId: string, known: number, persuade: number) { c.known[areaId] = up(c.known[areaId] ?? 0, known, 0.97); c.persuasion[areaId] = up(c.persuasion[areaId] ?? 0, persuade, 0.75); }
 /** Ads fade as spending grows, and a citywide buy reaches each area much more thinly than a focused one. */
-function ads(c: Candidate, r: Race, areaId: string | 'all', spend: number, power: number) { const ids = areaId === 'all' ? r.areaIds : [areaId], x = (Math.sqrt(spend / 3000) / ids.length ** 0.62) * power; for (const id of ids) reach(c, id, 0.09 * x, 0.014 * x); }
+function ads(s: GameState, c: Candidate, r: Race, areaId: string | 'all', spend: number, power: number) { const ids = areaId === 'all' ? r.areaIds : [areaId], x = (Math.sqrt(spend / campCash(s, 3000)) / ids.length ** 0.62) * power; for (const id of ids) reach(c, id, 0.09 * x, 0.014 * x); }
 function doAction(s: GameState, r: Race, a: CampaignAction) {
-  const me = r.candidates[0]!, d = ACTIONS[a.type], pl = s.player;
-  if (s.finance.balances.campaign < d.cost) { r.log.push({ day: s.day, text: `Skipped: ${d.name.toLowerCase()}. The campaign is out of money.` }); return; }
-  if (d.cost) post(s, 'campaign', -d.cost, d.name);
+  const me = r.candidates[0]!, d = ACTIONS[a.type], pl = s.player, cost = campCash(s, d.cost);
+  if (s.finance.balances.campaign < cost) { r.log.push({ day: s.day, text: `Skipped: ${d.name.toLowerCase()}. The campaign is out of money.` }); return; }
+  if (cost) post(s, 'campaign', -cost, d.name);
   const eff = (0.45 + 0.55 * clamp(pl.energy / 70)) * (1 + staffEffect(s, 'campaign-manager') * 0.22), field = 1 + staffEffect(s, 'field-director') * 0.35, comms = 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.35;
   pl.energy = clamp(pl.energy - d.energy * (1.25 - skill(s, 'endurance') * 0.5), 0, 100);
   switch (a.type) {
     case 'doors': { const crew = 0.55 + Math.sqrt(me.volunteers) / 8; reach(me, a.areaId!, 0.084 * eff * crew * field, 0.076 * eff * crew * field * (0.7 + skill(s, 'charisma') * 0.6)); learn(s, 'charisma', 0.35); break; }
     case 'townhall': reach(me, a.areaId!, 0.125 * eff, 0.06 * eff * (0.5 + skill(s, 'speaking'))); learn(s, 'speaking', 0.7); learn(s, 'trust', 0.3); break;
     case 'press': for (const id of r.areaIds) reach(me, id, 0.016 * eff * comms, 0.012 * eff * comms); me.valence = up(me.valence, 0.025 * eff * comms, 0.4); learn(s, 'economics', 0.3); break;
-    case 'calls': { const k = r.areaIds.reduce((n, x) => n + me.known[x]!, 0) / r.areaIds.length, raised = Math.round((600 + 2_500 * (k + 0.2) * (0.6 + skill(s, 'economics') * 0.5 + skill(s, 'charisma') * 0.4)) * eff * (0.75 + roll(s.rng, 'race') * 0.5) * 0.68 ** r.plan.slice(0, Math.max(0, r.plan.indexOf(a))).filter((x) => x.type === 'calls').length); post(s, 'campaign', raised, 'Donations from calls'); break; }
+    case 'calls': { const k = r.areaIds.reduce((n, x) => n + me.known[x]!, 0) / r.areaIds.length, raised = Math.round(placeOf(s).camp * (600 + 2_500 * (k + 0.2) * (0.6 + skill(s, 'economics') * 0.5 + skill(s, 'charisma') * 0.4)) * eff * (0.75 + roll(s.rng, 'race') * 0.5) * 0.68 ** r.plan.slice(0, Math.max(0, r.plan.indexOf(a))).filter((x) => x.type === 'calls').length); post(s, 'campaign', raised, 'Donations from calls'); break; }
     case 'volunteers': me.volunteers += Math.round((2 + skill(s, 'charisma') * 4) * eff * field); break;
     case 'debate-prep': r.prep = Math.min(3, r.prep + eff * comms); learn(s, 'speaking', 0.4); break;
     case 'endorsement': { const o = r.orgs.find((x) => x.id === a.orgId)!; if (!o.choice) o.relations.player = Math.min(1, (o.relations.player ?? 0) + 0.13 * eff * (0.7 + skill(s, 'negotiation') * 0.6)); break; }
@@ -126,13 +130,13 @@ function doAction(s: GameState, r: Race, a: CampaignAction) {
 function rivalWeek(s: GameState, r: Race, c: Candidate) {
   const lvl = DIFF[s.difficulty].rival, eff = 0.92 * lvl, me = r.candidates[0]!;
   const need = [...r.areaIds].sort((a, b) => value(s, r, c, b) - value(s, r, c, a)), t1 = need[0]!, t2 = need[1] ?? t1, hot = [...r.areaIds].sort((a, b) => me.persuasion[b]! - me.persuasion[a]!)[0]!;
-  const crew = 0.55 + Math.sqrt(c.volunteers) / 8, base = 1_700 * eff + c.known[t1]! * 2_000; c.funds += Math.round(base * (c.strategy === 'money' ? 1.7 : 0.8));
-  if (c.strategy === 'ground') { reach(c, t1, 0.12 * eff * crew, 0.11 * eff * crew); reach(c, t2, 0.07 * eff * crew, 0.06 * eff * crew); c.volunteers += 1; c.lastMove = `Knocked on doors in ${AREA_NAME[t1]}`; }
+  const crew = 0.55 + Math.sqrt(c.volunteers) / 8, base = (1_700 * eff + c.known[t1]! * 2_000) * placeOf(s).camp; c.funds += Math.round(base * (c.strategy === 'money' ? 1.7 : 0.8));
+  if (c.strategy === 'ground') { reach(c, t1, 0.12 * eff * crew, 0.11 * eff * crew); reach(c, t2, 0.07 * eff * crew, 0.06 * eff * crew); c.volunteers += 1; c.lastMove = `Knocked on doors in ${areaName(s, t1)}`; }
   else if (c.strategy === 'media') { for (const id of r.areaIds) reach(c, id, 0.034 * eff, 0.022 * eff); reach(c, t1, 0.09 * eff, 0.04 * eff); c.valence = up(c.valence, 0.02, 0.3); c.lastMove = 'Released a plan and did interviews'; }
-  else { reach(c, t1, 0.07 * eff, 0.05 * eff); reach(c, t2, 0.07 * eff, 0.04 * eff); c.lastMove = `Met donors, then campaigned in ${AREA_NAME[t1]}`; }
-  const spend = Math.min(c.funds, c.strategy === 'money' ? 5_200 : 1_800); c.funds -= spend; ads(c, r, c.strategy === 'money' ? 'all' : t1, spend, 0.95);
-  if (me.persuasion[hot]! > 0.22 && roll(s.rng, 'race') < 0.35) { reach(c, hot, 0.05 * eff, 0.06 * eff); c.lastMove = `Answered your push in ${AREA_NAME[hot]}`; }
-  if (roll(s.rng, 'race') < 0.1 * lvl) { const id = pick(s.rng, 'race', r.areaIds); me.persuasion[id] = clamp(me.persuasion[id]! - 0.03, -0.4, 0.75); c.lastMove = `Criticized your record in ${AREA_NAME[id]}`; }
+  else { reach(c, t1, 0.07 * eff, 0.05 * eff); reach(c, t2, 0.07 * eff, 0.04 * eff); c.lastMove = `Met donors, then campaigned in ${areaName(s, t1)}`; }
+  const spend = Math.min(c.funds, campCash(s, c.strategy === 'money' ? 5_200 : 1_800)); c.funds -= spend; ads(s, c, r, c.strategy === 'money' ? 'all' : t1, spend, 0.95);
+  if (me.persuasion[hot]! > 0.22 && roll(s.rng, 'race') < 0.35) { reach(c, hot, 0.05 * eff, 0.06 * eff); c.lastMove = `Answered your push in ${areaName(s, hot)}`; }
+  if (roll(s.rng, 'race') < 0.1 * lvl) { const id = pick(s.rng, 'race', r.areaIds); me.persuasion[id] = clamp(me.persuasion[id]! - 0.03, -0.4, 0.75); c.lastMove = `Criticized your record in ${areaName(s, id)}`; }
   const o = r.orgs.filter((x) => !x.choice).sort((x, y) => orgFit(c, y.id) - orgFit(c, x.id))[0]; if (o) o.relations[c.id] = Math.min(1, (o.relations[c.id] ?? 0) + 0.05 * lvl);
 }
 const value = (s: GameState, _r: Race, c: Candidate, id: string) => area(s, id).pop * (1.4 - c.known[id]! - c.persuasion[id]!) * (1 + peek(s.seed, `${c.id}/${id}/${s.day}`) * 0.3);
@@ -140,8 +144,8 @@ const orgFit = (c: Candidate, id: string) => { const o = ORGS[id]!; return 0.6 *
 export function weeklyRace(s: GameState) {
   const r = s.race; if (!r) return; const me = r.candidates[0]!;
   if (!me.eliminated) {
-    if (r.adSpend.weekly) { const spend = Math.min(r.adSpend.weekly, Math.max(0, s.finance.balances.campaign)); if (spend > 0) { post(s, 'campaign', -spend, 'Ads'); ads(me, r, r.adSpend.areaId, spend, 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.3); } }
-    const f = staffEffect(s, 'fundraiser'); if (f) post(s, 'campaign', Math.round(f * 2_300 * (0.8 + roll(s.rng, 'race') * 0.4)), 'Money raised by your fundraiser');
+    if (r.adSpend.weekly) { const spend = Math.min(r.adSpend.weekly, Math.max(0, s.finance.balances.campaign)); if (spend > 0) { post(s, 'campaign', -spend, 'Ads'); ads(s, me, r, r.adSpend.areaId, spend, 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.3); } }
+    const f = staffEffect(s, 'fundraiser'); if (f) post(s, 'campaign', Math.round(f * campCash(s, 2_300) * (0.8 + roll(s.rng, 'race') * 0.4)), 'Money raised by your fundraiser');
     s.player.energy = clamp(s.player.energy + 9, 0, 100);
   }
   for (const c of r.candidates) if (!c.isPlayer && !c.eliminated) rivalWeek(s, r, c);
@@ -153,8 +157,8 @@ export function dailyRace(s: GameState) {
   for (const o of r.orgs) if (!o.choice && s.day >= o.decides) {
     const list = r.candidates.filter((c) => !c.eliminated).map((c) => ({ c, v: orgFit(c, o.id) + (o.relations[c.id] ?? 0) + normal(s.rng, 'race', 0, 0.06) })).sort((a, b) => b.v - a.v);
     const top = list[0]; if (!top || top.v < 0.5) { o.choice = 'none'; continue; }
-    o.choice = top.c.id; top.c.endorsements.push(o.id); r.log.push({ day: s.day, text: `${ORGS[o.id]!.name} endorsed ${top.c.isPlayer ? 'you' : top.c.name}.` });
-    news(s, 'ledger', `${ORGS[o.id]!.name} backs ${top.c.name}`, `The group cited ${ISSUES[ORGS[o.id]!.issue].name.toLowerCase()} as its top concern.`); interrupt(s, 'notice', `Endorsement: ${ORGS[o.id]!.name}`, top.c.isPlayer ? 'They chose you.' : `They chose ${top.c.name}.`, 'race');
+    o.choice = top.c.id; top.c.endorsements.push(o.id); r.log.push({ day: s.day, text: `${orgName(s, o.id)} endorsed ${top.c.isPlayer ? 'you' : top.c.name}.` });
+    news(s, 'ledger', `${orgName(s, o.id)} backs ${top.c.name}`, `The group cited ${ISSUES[ORGS[o.id]!.issue].name.toLowerCase()} as its top concern.`); interrupt(s, 'notice', `Endorsement: ${orgName(s, o.id)}`, top.c.isPlayer ? 'They chose you.' : `They chose ${top.c.name}.`, 'race');
   }
   const d = r.debates.find((x) => !x.done && s.day >= x.day);
   if (d && !me.eliminated) {
@@ -185,7 +189,7 @@ export function poll(s: GameState, sample: number): Poll {
   const p: Poll = { id, day: s.day, field: `${sample} likely voters, last 4 days`, sample, margin: 0.98 / Math.sqrt(sample), shares: noisy(r.areaIds, sample, 'all'), undecided: clamp(0.36 - know * 0.3 - (r.phase === 'general' ? 0.05 : 0), 0.04, 0.4), byArea: Object.fromEntries(r.areaIds.map((a) => [a, noisy([a], sample / r.areaIds.length, a)])), source: pro ? 'Your pollster' : 'An outside firm' };
   r.polls.push(p); return p;
 }
-export const pollCost = (s: GameState, sample: number) => Math.round(sample * 9 * (1 - staffEffect(s, 'pollster') * 0.4));
+export const pollCost = (s: GameState, sample: number) => Math.round(sample * (placeOf(s).olathe ? 9 : 9 * placeOf(s).camp ** 0.7) * (1 - staffEffect(s, 'pollster') * 0.4));
 export function withdraw(s: GameState) {
   const r = s.race; if (!r) throw new EngineError('invalid', 'You are not running.');
   if (s.night && !s.night.finished) throw new EngineError('invalid', 'Votes are being counted.');

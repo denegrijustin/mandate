@@ -1,4 +1,5 @@
 import type { GameState, HistoryEvent, Proposal } from './types.ts';
+import { areaName, placeOf } from './place.ts';
 import { fmtDate, parts, toDay } from './calendar.ts';
 import { holder, money, pct } from './core.ts';
 import { isOpen } from './proposals.ts';
@@ -6,7 +7,6 @@ import { estimatedApproval, promiseProgress } from './opinion.ts';
 import { rolesFor } from './content/roles.ts';
 import { projectedRevenue, spending, debtService } from './budget.ts';
 import { leaning } from './council.ts';
-import { AREA_NAME } from './content/geo.ts';
 
 export interface BriefItem { text: string; link?: string; tone?: 'good' | 'bad' | 'plain' }
 export interface Briefing { by: string; acting: boolean; since: string; changed: BriefItem[]; matters: BriefItem[]; sign: BriefItem[]; wait: BriefItem[]; nothing: BriefItem[]; away: string | null }
@@ -25,7 +25,7 @@ export function briefing(s: GameState): Briefing {
     const gap = projectedRevenue(s, s.finance.budget.mill) - spending(s.finance.budget) - debtService(s);
     matters.push({ text: gap >= 0 ? `The city is on track to take in ${money(gap)} more than it spends this year. Reserves are ${money(s.finance.balances.general)}.` : `The city is on track to spend ${money(-gap)} more than it takes in. Reserves of ${money(s.finance.balances.general)} cover it for now.`, link: 'budget', tone: gap < 0 ? 'bad' : 'good' });
     matters.push({ text: `About ${pct(ap.approve)} approve of your work and ${pct(ap.disapprove)} disapprove, give or take ${pct(ap.margin)}.${past && now && Math.abs(now.value - past.value) > 0.015 ? ` That is ${now.value > past.value ? 'up' : 'down'} since your last briefing.` : ''}`, link: 'opinion', tone: ap.approve > ap.disapprove ? 'good' : 'bad' });
-    const weak = [...s.areas].sort((a, b) => a.stormwater - b.stormwater)[0]!; if (s.readiness < 50 && [2, 3, 4, 5].includes(parts(s.day).m)) matters.push({ text: `Storm season is close. Readiness is ${Math.round(s.readiness)} of 100 and drains are weakest in ${nameOf(weak.id)}.`, link: 'map', tone: 'bad' });
+    const weak = [...s.areas].sort((a, b) => a.stormwater - b.stormwater)[0]!; if (s.readiness < 50 && nearSeason(s)) matters.push({ text: `Storm season is close. Readiness is ${Math.round(s.readiness)} of 100 and drains are weakest in ${areaName(s, weak.id)}.`, link: 'map', tone: 'bad' });
     const vac = rolesFor('mayor', false).filter((r) => !s.seats[r.id]?.personId); if (vac.length) matters.push({ text: `${vac.length} of your positions ${vac.length === 1 ? 'is' : 'are'} vacant: ${vac.slice(0, 3).map((r) => r.title.toLowerCase()).join(', ')}${vac.length > 3 ? ' and others' : ''}.`, link: 'team', tone: 'bad' });
   } else if (s.race) { const r = s.race, next = r.phase === 'primary' ? r.primary! : r.general, p = r.polls.at(-1); matters.push({ text: `${next - s.day} days until the ${r.phase === 'primary' ? 'primary. The top two advance' : 'general election'}.`, link: 'race' }); matters.push({ text: `The campaign has ${money(s.finance.balances.campaign)} and ${r.candidates[0]!.volunteers} volunteers.`, link: 'race' }); matters.push({ text: p ? `Your last poll had you at ${pct(p.shares.player ?? 0)}, give or take ${pct(p.margin)}.` : 'You have no poll yet. You are guessing where you stand.', link: 'race' }); }
   else matters.push({ text: 'You are a private citizen. Your next move is up to you.', link: 'career' });
@@ -37,7 +37,8 @@ export function briefing(s: GameState): Briefing {
     away: s.day - since > 45 ? `It has been ${s.day - since} game days since you last read a briefing.` : null,
   };
 }
-const nameOf = (id: string) => AREA_NAME[id]!;
+/** From two months before storm season until its second month. */
+const nearSeason = (s: GameState) => { const f = placeOf(s).storm.months[0]!, m = parts(s.day).m; return [-2, -1, 0, 1].some((d) => ((f + d + 11) % 12) + 1 === m); };
 export const count = (s: GameState, p: Proposal) => 1 + s.council.filter((m) => leaning(s, m, p).score > 0.08).length;
 
 export const QUESTIONS = ['What are my most important decisions?', 'Which projects are over budget?', 'Why did approval change?', 'What could go wrong with my projects?', 'Which advisers disagree?', 'Am I keeping my promises?'] as const;

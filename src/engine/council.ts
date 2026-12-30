@@ -1,12 +1,12 @@
 import type { CouncilMember, GameState, Proposal, RollCall } from './types.ts';
+import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, normal } from './rng.ts';
 import { area, learn, money, record, shiftOpinion, skill, staffEffect } from './core.ts';
 import { DEPTS } from './content/scenario.ts';
 import { rank } from './staffing.ts';
 import { templateOf } from './events.ts';
-import { submitPledge } from './routine.ts';
-import { AREA_WARD } from './content/geo.ts';
+import { pledge, submitPledge } from './routine.ts';
 import { projectedRevenue } from './budget.ts';
 
 /** A member's leaning before any last-minute doubt, with the main reasons. Above zero means yes. */
@@ -16,7 +16,7 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
   add(m.relationship * 0.45, 'Trusts you', 'Does not trust you');
   add(m.commitments[p.id] ?? 0, 'Gave you a commitment', 'Resented the pressure');
   add(staffEffect(s, 'council-liaison', 'communication') * 0.12, 'Was well briefed by your liaison', '');
-  const pay = p.payload, fiscal = -m.position.tax, inWard = (id: string) => m.ward !== null && AREA_WARD[id] === m.ward;
+  const pay = p.payload, fiscal = -m.position.tax, inWard = (id: string) => m.ward !== null && placeOf(s).wards[id] === m.ward;
   const homeMood = p.areaIds.filter(inWard).map((id) => { const a = area(s, id); return Object.values(a.approval).reduce((x, y) => x + y, 0) / 5; });
   switch (pay.kind) {
     case 'project': {
@@ -32,7 +32,7 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
     }
     case 'emergency':
       add(0.55, 'Residents need help now', '');
-      add(-Math.max(0, fiscal) * (pay.amount / 14_000_000), '', 'Thinks the request is too large');
+      add(-Math.max(0, fiscal) * (pay.amount / (14_000_000 * placeOf(s).scale)), '', 'Thinks the request is too large');
       if (homeMood.length) add(0.3, 'Their ward was hit', '');
       break;
     case 'budget': {
@@ -44,7 +44,7 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
         if (Math.abs(ch) > 0.02) add(ch * (d === 'police' || d === 'fire' ? 1 + m.safety * 2.5 : d === 'parks' ? 1 + m.neighborhoods : 1.4), `Likes more for ${DEPTS[d].name.toLowerCase()}`, `Objects to less for ${DEPTS[d].name.toLowerCase()}`);
       }
       const gap = Object.values(pay.draft.depts).reduce((a, b) => a + b, 0) - projectedRevenue(s, pay.draft.mill);
-      add(-clamp(gap / 9_000_000, -0.3, 1.6) * (0.5 + Math.max(0, fiscal)), 'Likes the balanced plan', 'Will not spend more than the city takes in');
+      add(-clamp(gap / (9_000_000 * placeOf(s).scale), -0.3, 1.6) * (0.5 + Math.max(0, fiscal)), 'Likes the balanced plan', 'Will not spend more than the city takes in');
       break;
     }
     case 'appointment': {
@@ -55,7 +55,7 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
       break;
     }
     case 'decision': {
-      const o = templateOf(pay.templateId)?.options.find((y) => y.id === pay.choice);
+      const o = templateOf(pay.templateId, s)?.options.find((y) => y.id === pay.choice);
       add(0.12, 'Sees it as reasonable', '');
       if (o?.stance) { add(o.stance.tax * m.position.tax * 0.8, 'Agrees on spending', 'Disagrees on spending'); add(o.stance.growth * m.position.growth * 0.8, 'Agrees on growth', 'Disagrees on growth'); }
       break;
@@ -96,7 +96,7 @@ export function meet(s: GameState, memberId: string, p: Proposal | null, approac
     return power > 0.18 ? `${m.name} came away more open to it.` : power > 0.02 ? `${m.name} heard you out but made no promise.` : `${m.name} did not like being pushed.`;
   }
   submitPledge(s, m); s.player.attention--; m.commitments[p!.id] = 0.42;
-  return `${m.name} will support it in return for a neighborhood grant in their area. The $40,000 request is in your inbox and still needs your approval.`;
+  return `${m.name} will support it in return for a neighborhood grant in their area. The ${money(pledge(s))} request is in your inbox and still needs your approval.`;
 }
 export function brokenPledge(s: GameState, memberId: string) {
   const m = s.council.find((x) => x.id === memberId); if (!m) return;

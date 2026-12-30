@@ -1,5 +1,6 @@
 import type { RngState } from './rng.ts';
 import type { Day } from './calendar.ts';
+import type { PlaceSeed } from './place.ts';
 
 /** Whole U.S. dollars. Every balance and ledger entry is an integer. */
 export type Money = number;
@@ -7,7 +8,7 @@ export type CohortId = 'families' | 'renters' | 'trades' | 'professionals' | 're
 export type IssueId = 'roads' | 'housing' | 'safety' | 'taxes' | 'growth' | 'parks' | 'storm' | 'transit';
 export type SkillId = 'charisma' | 'trust' | 'negotiation' | 'administration' | 'crisis' | 'economics' | 'speaking' | 'endurance';
 export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'communication' | 'experience' | 'crisis';
-export type OfficeId = 'resident' | 'mayor' | 'council' | 'kansas-house';
+export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
 /** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
@@ -96,7 +97,7 @@ export type CampaignActionType = 'doors' | 'calls' | 'townhall' | 'press' | 'deb
 export interface CampaignAction { type: CampaignActionType; areaId?: string; orgId?: string }
 export interface Candidate {
   id: string; name: string; portrait: number; isPlayer: boolean; party: Party; position: Position; priorities: IssueId[]; bio: string; funds: Money; valence: number;
-  known: Record<string, number>; persuasion: Record<string, number>; endorsements: string[]; strategy: 'ground' | 'money' | 'media'; volunteers: number; lastMove: string; eliminated: boolean; formerAideId: string | null;
+  known: Record<string, number>; persuasion: Record<string, number>; endorsements: string[]; strategy: 'ground' | 'money' | 'media'; volunteers: number; lastMove: string; eliminated: boolean; formerAideId: string | null; stances?: Record<string, string>;
 }
 export interface Race {
   id: string; office: OfficeId; title: string; year: number; phase: 'primary' | 'general'; primary: Day | null; general: Day; candidates: Candidate[];
@@ -117,6 +118,10 @@ export interface ElectionRecord {
 export interface HistoryEvent { id: string; day: Day; kind: string; title: string; detail: string; causes: string[]; areaIds: string[]; money: Money; importance: 1 | 2 | 3 }
 export interface OpinionShift { day: Day; label: string; delta: number; areaId: string | null; causeId: string | null }
 export interface NewsItem { id: string; day: Day; outlet: string; headline: string; body: string; causeId: string | null; areaIds: string[] }
+/** One headline kept from the start-of-career search. MANDATE did not write it and links to the source. */
+export interface Headline { title: string; url: string; site: string; date: string }
+export interface AgendaItem { theme: string; level: 'local' | 'state' | 'federal'; weight: number; count: number; sources: Headline[]; /** False for a general concern that did not come from the search. */ live: boolean }
+export interface Agenda { searched: string | null; items: AgendaItem[]; surfaced: string[] }
 export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice'; title: string; detail: string; link: string | null }
 export interface PromiseRecord { id: string; issue: IssueId; text: string; made: Day; due: Day | null; start: number; status: 'open' | 'kept' | 'broken'; to: string }
 export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'; areaId: string | null; amount: number; label: string; causeId: string | null; key?: string; cohorts?: Partial<Record<CohortId, number>> }
@@ -126,6 +131,7 @@ export interface GameState {
   day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean;
   alerts: { urgent: boolean; expiring: boolean; elections: boolean; emergencies: boolean; notices: boolean };
   player: Player; office: { id: OfficeId; since: Day; until: Day | null }; pursuit: PursuitId | null;
+  /** The chosen town, or null for the guided Olathe scenario. */ place: PlaceSeed | null; agenda: Agenda | null; /** Your answer on each subject, by theme. */ stances: Record<string, string>;
   areas: AreaState[]; people: Record<string, Person>; seats: Record<string, Seat>; council: CouncilMember[]; mayorName: string; managerName: string; clerkName: string;
   proposals: Record<string, Proposal>; policies: DelegationPolicy[]; audit: AuditEntry[];
   finance: Finance; economy: Economy; projects: Record<string, Project>; storms: Storm[]; readiness: number;
@@ -170,6 +176,7 @@ export type Command =
   | { type: 'race.ads'; areaId: string | 'all'; weekly: Money }
   | { type: 'race.poll'; sample: number }
   | { type: 'race.debate'; approach: 'policy' | 'contrast' | 'personal' }
+  | { type: 'race.stance'; theme: string; approach: string | null }
   | { type: 'race.withdraw' }
   | { type: 'night.advance'; minutes: number }
   | { type: 'night.speech' }

@@ -1,9 +1,9 @@
 import type { CohortId, ElectionNight, ElectionRecord, GameState, PrecinctResult, Race } from './types.ts';
+import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, normal, peekNormal, roll } from './rng.ts';
 import { area, interrupt, learn, news, pct, post, record, shiftOpinion } from './core.ts';
 import { registered, shares, turnoutRate } from './campaign.ts';
-import { PRECINCTS } from './content/geo.ts';
 import { endCampaignStaff, rememberInnerCircle } from './staffing.ts';
 import { termStart } from './calendar.ts';
 
@@ -17,7 +17,7 @@ export function apportion(total: number, weights: number[]): number[] {
 export function castVotes(s: GameState, r: Race): PrecinctResult[] {
   const live = r.candidates.filter((c) => !c.eliminated), st = 'votes', city = Object.fromEntries(live.map((c) => [c.id, normal(s.rng, st, 0, 0.1)]));
   const areaShock = Object.fromEntries(r.areaIds.map((a) => [a, Object.fromEntries(live.map((c) => [c.id, normal(s.rng, st, 0, 0.08)]))])), mood = clamp(normal(s.rng, st, 1, 0.07), 0.8, 1.25);
-  return PRECINCTS.filter((p) => r.areaIds.includes(p.area)).map((p) => {
+  const { precincts: PRECINCTS, ballotScale } = placeOf(s); return PRECINCTS.filter((p) => r.areaIds.includes(p.area)).map((p) => {
     const a = area(s, p.area), share = p.popShare / PRECINCTS.filter((x) => x.area === p.area).reduce((n, x) => n + x.popShare, 0), reg = registered(a.pop * share);
     const shock = Object.fromEntries(live.map((c) => [c.id, city[c.id]! + areaShock[p.area]![c.id]! + normal(s.rng, st, 0, 0.09)])), w: Record<string, number> = Object.fromEntries(live.map((c) => [c.id, 0])); let ballots = 0;
     for (const k of Object.keys(a.cohorts) as CohortId[]) { const v = reg * a.cohorts[k] * turnoutRate(s, r, p.area, k) * mood, sh = shares(s, r, p.area, k, shock); ballots += v; for (const c of live) w[c.id]! += v * sh[c.id]!; }
@@ -25,7 +25,7 @@ export function castVotes(s: GameState, r: Race): PrecinctResult[] {
     const votes = apportion(ballots, live.map((c) => w[c.id]!)), early = clamp(normal(s.rng, st, 0.42, 0.06), 0.2, 0.65);
     // Advance ballots lean slightly differently from election-day ballots.
     const adv = votes.map((v) => Math.min(v, Math.round(v * clamp(early + normal(s.rng, st, 0, 0.035), 0.1, 0.8))));
-    return { id: p.id, areaId: p.area, ballots, votes: Object.fromEntries(live.map((c, i) => [c.id, votes[i]!])), advance: Object.fromEntries(live.map((c, i) => [c.id, adv[i]!])), reportAt: 28 + Math.round(roll(s.rng, st) * 150 + (ballots / 900) * 20) };
+    return { id: p.id, areaId: p.area, ballots, votes: Object.fromEntries(live.map((c, i) => [c.id, votes[i]!])), advance: Object.fromEntries(live.map((c, i) => [c.id, adv[i]!])), reportAt: 28 + Math.round(roll(s.rng, st) * 150 + (ballots / 900 / ballotScale) * 20) };
   });
 }
 export function openNight(s: GameState, r: Race) {

@@ -1,7 +1,8 @@
 import type { BudgetDraft, DeptId, GameState, Proposal } from './types.ts';
+import { placeOf } from './place.ts';
 import { interrupt, money, news, post, record, round, shiftOpinion, totalPop } from './core.ts';
 import { clamp, normal } from './rng.ts';
-import { DEPTS, OFFICE_ALLOTMENT, POP_2020 } from './content/scenario.ts';
+import { DEPTS } from './content/scenario.ts';
 import { parts, toDay } from './calendar.ts';
 import { payroll } from './staffing.ts';
 import { audit, isOpen, setStatus, submit } from './proposals.ts';
@@ -12,7 +13,7 @@ export const deptIds = Object.keys(DEPTS) as DeptId[];
 export const spending = (d: BudgetDraft) => deptIds.reduce((n, k) => n + d.depts[k], 0);
 /** Yearly general fund revenue at a given property tax rate, using today's economy. */
 export function projectedRevenue(s: GameState, mill: number): number {
-  const b = s.finance.revenueBase, growth = totalPop(s) / (POP_2020 * 1.0537);
+  const b = s.finance.revenueBase, growth = totalPop(s) / placeOf(s).popStart;
   return Math.round(b.property * (mill / 23.17) * s.economy.valueIndex * (0.5 + 0.5 * growth) + b.sales * s.economy.salesIndex * (0.4 + 0.6 * growth) + b.other * (0.5 + 0.5 * s.economy.costIndex) * growth);
 }
 export function debtService(s: GameState) { return s.finance.debts.reduce((n, d) => n + Math.min(d.annualPayment, Math.round(d.principal * (1 + d.rate))), 0); }
@@ -27,15 +28,15 @@ export function budgetProblem(s: GameState, d: BudgetDraft): string | null {
 }
 /** The city manager drafts the budget. The mayor may revise it before it goes to the council. */
 export function managerDraft(s: GameState): BudgetDraft {
-  const cur = s.finance.budget, rise = 1 + clamp(s.economy.inflation, 0.01, 0.05) + 0.006;
-  const depts = Object.fromEntries(deptIds.map((k) => [k, round(cur.depts[k] * (k === 'transfers' ? 1.015 : rise), 1000)])) as Record<DeptId, number>;
+  const cur = s.finance.budget, st = placeOf(s).scale < 0.12 ? 100 : 1000, rise = 1 + clamp(s.economy.inflation, 0.01, 0.05) + 0.006;
+  const depts = Object.fromEntries(deptIds.map((k) => [k, round(cur.depts[k] * (k === 'transfers' ? 1.015 : rise), st)])) as Record<DeptId, number>;
   depts.transfers = Math.max(depts.transfers, cur.depts.transfers);
   const d = { fy: parts(s.day).y + 1, mill: cur.mill, depts };
   const over = spending(d) + debtService(s) - projectedRevenue(s, d.mill);
   const flex: DeptId[] = ['police', 'fire', 'streets', 'parks', 'planning', 'general', 'emergency'];
   // Spare revenue is shared out only while reserves are healthy.
-  if (over < 0 && s.finance.balances.general > spending(d) * 0.28) { const sum = flex.reduce((n, k) => n + depts[k], 0); for (const k of flex) depts[k] = Math.min(round(cur.depts[k] * 1.12, 1000), round(depts[k] - (over * 0.95 * depts[k]) / sum, 1000)); }
-  if (over > 0) { const sum = flex.reduce((n, k) => n + depts[k], 0); for (const k of flex) depts[k] = Math.max(round(cur.depts[k] * 0.93, 1000), round(depts[k] - (over * depts[k]) / sum, 1000)); }
+  if (over < 0 && s.finance.balances.general > spending(d) * 0.28) { const sum = flex.reduce((n, k) => n + depts[k], 0); for (const k of flex) depts[k] = Math.min(round(cur.depts[k] * 1.12, st), round(depts[k] - (over * 0.95 * depts[k]) / sum, st)); }
+  if (over > 0) { const sum = flex.reduce((n, k) => n + depts[k], 0); for (const k of flex) depts[k] = Math.max(round(cur.depts[k] * 0.93, st), round(depts[k] - (over * depts[k]) / sum, st)); }
   return d;
 }
 const managerDraftFor = (s: GameState, fy: number): BudgetDraft => ({ ...managerDraft(s), fy });
@@ -56,7 +57,7 @@ export function executeBudget(s: GameState, p: Proposal, d: BudgetDraft) {
   const mill = d.mill / old.mill - 1;
   if (Math.abs(mill) > 0.001) shiftOpinion(s, null, -mill * 1.5, mill > 0 ? 'Higher property tax rate' : 'Lower property tax rate', ev.id, { retirees: 1.8, professionals: 1.2, families: 1, trades: 1, renters: 0.2 });
   const parks = d.depts.parks / old.depts.parks - 1.03; if (Math.abs(parks) > 0.02) shiftOpinion(s, null, parks * 0.5, parks > 0 ? 'More for parks and libraries' : 'Parks and library cuts', ev.id, { families: 1.5, renters: 1.1, retirees: 0.8, trades: 0.6, professionals: 0.8 });
-  news(s, 'ledger', `Olathe’s ${d.fy} budget takes effect`, `The plan spends ${money(spending(d))}. The property tax rate is ${d.mill.toFixed(2)} mills${mill > 0.001 ? ', up from last year' : mill < -0.001 ? ', down from last year' : ', unchanged'}.`, ev.id);
+  news(s, 'ledger', `${placeOf(s).name}’s ${d.fy} budget takes effect`, `The plan spends ${money(spending(d))}. The property tax rate is ${d.mill.toFixed(2)} mills${mill > 0.001 ? ', up from last year' : mill < -0.001 ? ', down from last year' : ', unchanged'}.`, ev.id);
 }
 function applyBudget(s: GameState, d: BudgetDraft) { s.finance.budget = structuredClone(d); }
 
@@ -64,7 +65,7 @@ function applyBudget(s: GameState, d: BudgetDraft) { s.finance.budget = structur
 export function monthlyFinance(s: GameState) {
   const f = s.finance, rev = Math.round(projectedRevenue(s, f.budget.mill) / 12), exp = Math.round(spending(f.budget) / 12);
   post(s, 'general', rev, 'Taxes and fees'); post(s, 'general', -exp, 'City operations'); f.ytd.revenue += rev; f.ytd.expense += exp;
-  for (const p of Object.values(s.projects)) if (p.stage === 'open') { const c = Math.round(operatingCost(p.terms) / 12); if (c) { post(s, 'general', -c, `Running ${p.name}`, p.proposalId); f.ytd.expense += c; } }
+  for (const p of Object.values(s.projects)) if (p.stage === 'open') { const c = Math.round(operatingCost(s, p.terms) / 12); if (c) { post(s, 'general', -c, `Running ${p.name}`, p.proposalId); f.ytd.expense += c; } }
   for (const d of f.debts) {
     const interest = Math.round((d.principal * d.rate) / 12), pay = Math.min(Math.round(d.annualPayment / 12), d.principal + interest);
     post(s, 'general', -pay, `Debt payment: ${d.label}`, d.causeId); d.principal -= pay - interest; f.ytd.debtService += pay;
@@ -92,7 +93,7 @@ export function yearEnd(s: GameState) {
 /** Moves the yearly Mayor's Office money. Whatever was left returns to the general fund first. */
 export function allotOffice(s: GameState) {
   const left = s.finance.balances.office; if (left) { post(s, 'office', -left, 'Unspent money returned'); post(s, 'general', left, 'Unspent Mayor’s Office money'); }
-  post(s, 'general', -OFFICE_ALLOTMENT, 'Mayor’s Office yearly budget'); post(s, 'office', OFFICE_ALLOTMENT, 'Yearly budget');
+  post(s, 'general', -placeOf(s).office, 'Mayor’s Office yearly budget'); post(s, 'office', placeOf(s).office, 'Yearly budget');
 }
 /** Folds ledger entries older than three years into opening balances. Totals do not change. */
 function rollUp(s: GameState) {
@@ -113,5 +114,5 @@ export function monthlyEconomy(s: GameState) {
   e.confidence = clamp(55 + (e.growth - 0.022) * 900 - (e.unemployment - 0.036) * 500 - Math.max(0, e.inflation - 0.03) * 500, 5, 95);
   e.history.push({ day: s.day, growth: e.growth, unemployment: e.unemployment, inflation: e.inflation }); if (e.history.length > 480) e.history.shift();
   const was = e.history.at(-2);
-  if (was && was.growth >= 0 && e.growth < 0) { const ev = record(s, { kind: 'economy', title: 'The regional economy is shrinking', detail: 'Expect weaker sales tax and slower hiring.', importance: 3 }); news(s, 'watch', 'Kansas City region slips into decline', 'Economists expect weaker retail sales and slower hiring. Cities that rely on sales tax may feel it first.', ev.id); interrupt(s, 'notice', 'The economy is shrinking', 'Sales tax will fall. Consider what the next budget can afford.', 'economy'); }
+  if (was && was.growth >= 0 && e.growth < 0) { const ev = record(s, { kind: 'economy', title: 'The regional economy is shrinking', detail: 'Expect weaker sales tax and slower hiring.', importance: 3 }); news(s, 'watch', placeOf(s).olathe ? 'Kansas City region slips into decline' : `${placeOf(s).stateName} economy slips into decline`, 'Economists expect weaker retail sales and slower hiring. Cities that rely on sales tax may feel it first.', ev.id); interrupt(s, 'notice', 'The economy is shrinking', 'Sales tax will fall. Consider what the next budget can afford.', 'economy'); }
 }

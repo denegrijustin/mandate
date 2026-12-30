@@ -1,4 +1,5 @@
 import type { Actor, GameState, Payload, Proposal, ProposalStatus } from './types.ts';
+import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { assertPlayer, delegated, permit, termsHash } from './authority.ts';
 import { interrupt, money, newId, record } from './core.ts';
@@ -54,9 +55,9 @@ export function problem(s: GameState, p: Proposal): string | null {
     case 'appointment': return appointmentProblem(s, p, pay);
     case 'project': return projectProblem(s, p);
     case 'budget': return budgetProblem(s, pay.draft);
-    case 'emergency': return pay.source === 'reserves' && s.finance.balances.general - pay.amount < 5_000_000 ? 'Reserves would fall below the $5 million floor.' : null;
+    case 'emergency': return pay.source === 'reserves' && s.finance.balances.general - pay.amount < 5_000_000 * placeOf(s).scale ? `Reserves would fall below the ${placeOf(s).olathe ? '$5 million' : money(5_000_000 * placeOf(s).scale)} floor.` : null;
     case 'routine': return s.finance.balances.office < p.oneTime ? 'The Mayor’s Office does not have enough money left.' : null;
-    case 'decision': return pay.choice === null ? 'Choose an option first.' : s.finance.balances.office < decisionCost(pay).office ? 'The Mayor’s Office does not have enough money left.' : null;
+    case 'decision': return pay.choice === null ? 'Choose an option first.' : s.finance.balances.office < decisionCost(s, pay).office ? 'The Mayor’s Office does not have enough money left.' : null;
   }
 }
 function assertReady(s: GameState, id: string, rev: number): Proposal {
@@ -79,10 +80,10 @@ function commitApproval(s: GameState, p: Proposal, actor: Actor, reason: string)
   if (!ok.allowed) throw new EngineError('unauthorized', ok.reason);
   p.approval = { rev: p.rev, hash: termsHash(p), actor, authority: ok.authority, scope: `${p.title}, revision ${p.rev}`, day: s.day, reason };
   audit(s, p, 'approved', actor, ok.authority, reason || 'No reason given');
-  const needsCouncil = ok.external === 'council' || (p.payload.kind === 'decision' && decisionNeedsCouncil(p.payload));
+  const needsCouncil = ok.external === 'council' || (p.payload.kind === 'decision' && decisionNeedsCouncil(s, p.payload));
   if (needsCouncil) {
     const day = p.kind === 'emergency' ? s.day + 2 : nextCouncilDay(s.day, p.kind === 'project' ? 16 : 4);
-    p.external = { body: 'Olathe City Council', day, vote: null };
+    p.external = { body: `${placeOf(s).name} City Council`, day, vote: null };
     setStatus(s, p, 'external', 'You approved it. The council votes next.');
   } else schedule(s, p);
 }
@@ -122,7 +123,7 @@ export function execute(s: GameState, p: Proposal) {
   if (!ap || ap.rev !== p.rev || ap.hash !== termsHash(p)) { setStatus(s, p, 'blocked', 'The terms no longer match what you approved.'); audit(s, p, 'blocked', 'system', 'Approval check', 'Approval does not match the current terms'); return; }
   const allowed = permit(s, p.payload);
   if (!allowed.allowed) { setStatus(s, p, 'blocked', allowed.reason); audit(s, p, 'blocked', 'system', 'Authority check', allowed.reason); return; }
-  if ((allowed.external === 'council' || (p.payload.kind === 'decision' && decisionNeedsCouncil(p.payload))) && !p.external?.vote?.passed) { setStatus(s, p, 'blocked', 'The council has not approved it.'); return; }
+  if ((allowed.external === 'council' || (p.payload.kind === 'decision' && decisionNeedsCouncil(s, p.payload))) && !p.external?.vote?.passed) { setStatus(s, p, 'blocked', 'The council has not approved it.'); return; }
   if (ap.actor !== 'player') { const d = delegated(s, p); if (!d.ok) { p.approval = null; setStatus(s, p, 'pending', `Back to you: ${d.reason}`); audit(s, p, 'delegation refused', ap.actor, 'Delegation check', d.reason); return; } }
   const why = problem(s, p);
   if (why) {

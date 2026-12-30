@@ -1,7 +1,8 @@
 import type { AccountId, CohortId, GameState, HistoryEvent, Interrupt, Money, TraitId, Person } from './types.ts';
+import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, peekNormal } from './rng.ts';
-import { OUTLETS } from './content/names.ts';
+import type { OUTLETS } from './content/names.ts';
 
 export const newId = (s: GameState, prefix: string) => `${prefix}-${s.nextId++}`;
 export const round = (x: number, step = 1) => Math.round(x / step) * step;
@@ -20,7 +21,7 @@ export function record(s: GameState, e: { kind: string; title: string; detail?: 
   return ev;
 }
 export function news(s: GameState, outlet: keyof typeof OUTLETS, headline: string, body: string, causeId: string | null = null, areaIds: string[] = []) {
-  s.news.push({ id: newId(s, 'news'), day: s.day, outlet: OUTLETS[outlet], headline, body, causeId, areaIds });
+  s.news.push({ id: newId(s, 'news'), day: s.day, outlet: placeOf(s).outlets[outlet], headline, body, causeId, areaIds });
   if (s.news.length > 240) s.news.splice(0, s.news.length - 200);
 }
 export function interrupt(s: GameState, level: Interrupt['level'], title: string, detail: string, link: string | null = null) {

@@ -1,4 +1,4 @@
-import type { AreaState, BackgroundId, CohortId, DeptId, IssueId, Money, OfficeId, SkillId, CampaignActionType } from '../types.ts';
+import type { AreaState, BackgroundId, CohortId, DeptId, IssueId, Money, SkillId, CampaignActionType } from '../types.ts';
 
 /** Facts used by the 2027 scenario. `verified` items were checked against the cited source on 2026-12-29.
  *  Anything marked provisional is a simplification and is labeled that way in the game. */
@@ -73,8 +73,6 @@ export const DEPTS: Record<DeptId, { name: string; base: Money; about: string }>
 export const REVENUE_2027 = { property: 64_440_707, sales: 78_166_490, other: 45_673_941 };
 export const RESERVES_2027 = 63_256_291;
 export const MILL_2026 = 23.17;
-export const OFFICE_ALLOTMENT = 940_000;
-export const OFFICE_NAMES: Record<OfficeId, string> = { resident: 'Olathe resident', mayor: 'Mayor of Olathe', council: 'Olathe City Council, at large', 'kansas-house': 'Kansas House of Representatives' };
 
 export const BACKGROUNDS: Record<BackgroundId, { name: string; strength: string; liability: string; skills: Partial<Record<SkillId, number>>; known: number; funds: Money; org: string }> = {
   business: { name: 'Business executive', strength: 'Raises money easily and reads a budget', liability: 'Some voters worry about whose side you are on', skills: { economics: 22, negotiation: 12, trust: -8 }, known: 0.1, funds: 32_000, org: 'commerce' },

@@ -1,9 +1,10 @@
 import type { Actor, GameState, HirePriority, Payload, Person, Proposal, TraitId } from './types.ts';
+import { placeOf, salaryStep } from './place.ts';
 import { EngineError } from './types.ts';
 import { ROLE, rolesFor } from './content/roles.ts';
 import { estimate, interrupt, learn, money, news, post, record, round } from './core.ts';
 import { clamp, peek, roll } from './rng.ts';
-import { buildPool } from './people.ts';
+import { buildPool, salaryRange } from './people.ts';
 import { assertPlayer, permit, staffingOffice } from './authority.ts';
 import { audit, close, isOpen, revise, submit } from './proposals.ts';
 type Appointment = Extract<Payload, { kind: 'appointment' }>;
@@ -14,6 +15,7 @@ export const payroll = (s: GameState, group: 'campaign' | 'mayor') =>
 const committed = (s: GameState, group: string, except?: string) => Object.values(s.proposals)
   .filter((p) => p.id !== except && p.payload.kind === 'appointment' && ['approved', 'external', 'scheduled'].includes(p.status) && ROLE[p.payload.roleId]!.group === group).reduce((n, p) => n + p.annual, 0);
 export const PAYROLL_CAP = 760_000;
+export const payrollCap = (s: GameState) => placeOf(s).payrollCap;
 
 export function openSeats(s: GameState) {
   for (const r of rolesFor(staffingOffice(s), !!s.race)) if (!s.seats[r.id]) s.seats[r.id] = { roleId: r.id, personId: null, salary: 0, since: null, interim: false, pool: buildPool(s, r.id), priority: 'balance', rejected: [] };
@@ -25,7 +27,7 @@ export const available = (s: GameState, roleId: string): Person[] => {
 export const PRIORITY_TEXT: Record<HirePriority, string> = { balance: 'a balance of strengths', competence: 'skill at the job', integrity: 'integrity', loyalty: 'loyalty', experience: 'experience', cost: 'lower cost' };
 /** Ranks candidates from what the office can know. True ability is never used here. */
 export function rank(s: GameState, roleId: string): { person: Person; score: number; why: string }[] {
-  const role = ROLE[roleId]!, pr = s.seats[roleId]?.priority ?? 'balance', [lo, hi] = role.salary;
+  const role = ROLE[roleId]!, pr = s.seats[roleId]?.priority ?? 'balance', [lo, hi] = salaryRange(s, roleId);
   return available(s, roleId).map((person) => {
     const w: Partial<Record<TraitId, number>> = { ...role.weights };
     if (pr !== 'balance' && pr !== 'cost') w[pr] = (w[pr] ?? 0) + 6;
@@ -46,7 +48,7 @@ export function appointmentProblem(s: GameState, p: Proposal, pay: Appointment):
   if (seat.personId) return `${role.title} is already filled.`;
   if (person.status !== 'available') return `${person.name} is no longer available.`;
   if (!Number.isInteger(pay.salary) || pay.salary < person.floor) return `${person.name} will not accept ${money(pay.salary)}.`;
-  if (role.group === 'mayor' && payroll(s, 'mayor') + committed(s, 'mayor', p.id) + pay.salary > PAYROLL_CAP) return `This would pass the ${money(PAYROLL_CAP)} Mayor’s Office payroll limit.`;
+  if (role.group === 'mayor' && payroll(s, 'mayor') + committed(s, 'mayor', p.id) + pay.salary > payrollCap(s)) return `This would pass the ${money(payrollCap(s))} Mayor’s Office payroll limit.`;
   if (role.group === 'campaign') {
     const month = (payroll(s, 'campaign') + committed(s, 'campaign', p.id) + pay.salary) / 12;
     if (s.finance.balances.campaign < month) return 'Not enough money: the campaign cannot cover one month of pay.';
@@ -154,9 +156,9 @@ export function raise(s: GameState, actor: Actor, roleId: string, salary: number
   assertPlayer(actor, 'A raise');
   const seat = s.seats[roleId], role = ROLE[roleId];
   if (!seat?.personId || !role || role.appointer !== 'player') throw new EngineError('unauthorized', 'You do not set that salary.');
-  const next = round(salary, 500);
+  const next = round(salary, salaryStep(s));
   if (!(next > seat.salary) || next > 400_000) throw new EngineError('invalid', 'A raise must be higher than the current salary.');
-  if (role.group === 'mayor' && payroll(s, 'mayor') + committed(s, 'mayor') - seat.salary + next > PAYROLL_CAP) throw new EngineError('funds', 'That would pass the payroll limit.');
+  if (role.group === 'mayor' && payroll(s, 'mayor') + committed(s, 'mayor') - seat.salary + next > payrollCap(s)) throw new EngineError('funds', 'That would pass the payroll limit.');
   const person = s.people[seat.personId]!, up = next / Math.max(1, seat.salary) - 1;
   seat.salary = next; person.morale = clamp(person.morale + 8 + up * 120, 0, 98); person.relationship = clamp(person.relationship + 0.1, -1, 1);
   return `${person.name} now earns ${money(next)}.`;
@@ -179,8 +181,8 @@ export function inviteInnerCircle(s: GameState) {
   for (const { personId, from } of s.innerCircle) {
     const p = s.people[personId], to = map[from], target = to ? s.seats[to] : undefined;
     if (!p || !to || !target || target.personId || p.status !== 'available' || p.morale < 45) continue;
-    const [lo, hi] = ROLE[to]!.salary;
-    p.ask = round(lo + (hi - lo) * 0.45, 500); p.floor = round(p.ask * 0.88, 500); p.relationship = clamp(p.relationship + 0.3, -1, 1); p.confidence = Math.max(p.confidence, 0.85); p.traits.loyalty = Math.min(97, p.traits.loyalty + 12);
+    const [lo, hi] = salaryRange(s, to), step = salaryStep(s);
+    p.ask = round(lo + (hi - lo) * 0.45, step); p.floor = round(p.ask * 0.88, step); p.relationship = clamp(p.relationship + 0.3, -1, 1); p.confidence = Math.max(p.confidence, 0.85); p.traits.loyalty = Math.min(97, p.traits.loyalty + 12);
     target.pool.push(p.id);
   }
   s.innerCircle = [];
