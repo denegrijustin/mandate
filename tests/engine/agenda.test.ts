@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { town } from '../town.ts';
 import { campaign, days, office, refused } from '../helpers.ts';
@@ -5,8 +6,10 @@ import { must, playDays } from '../../src/engine/bot.ts';
 import { inPlay, makeAgenda, sort, subject, type Found } from '../../src/engine/agenda.ts';
 import { THEME, THEMES } from '../../src/engine/content/themes.ts';
 import { checksum, fromText, toFile } from '../../src/engine/save.ts';
-import { read, searches, validAsk } from '../../src/app/issue-query.ts';
-import { handleIssues } from '../../worker-issues.js';
+import { localNews, lookUp, readNews, type Search } from '../../src/app/search.ts';
+import { cleanTitle } from '../../src/app/news-file.ts';
+import { TOWNS } from '../town.ts';
+import { fold, type Town } from '../../src/app/places.ts';
 
 const h = (title: string, i = 0) => ({ title, url: `https://site${i}.example/${i}`, site: `site${i}.example`, date: '20261229' });
 const found: Found = { at: 'December 29, 2026', headlines: { local: ['City council approves water rate increase', 'Residents demand pothole repairs on Main Street', 'Rent prices climb as housing shortage grows', 'Water main breaks leave homes dry'].map(h), state: ['Lawmakers debate property tax relief at statehouse', 'Governor signs school funding bill'].map(h), federal: ['Congress weighs new tariffs on imports'].map(h) } };
@@ -33,16 +36,19 @@ describe('saves', () => {
   it('upgrades a version 2 save to the Olathe scenario', () => { const r = fromText((() => { const o = JSON.parse(JSON.stringify(toFile(campaign('v2')))); o.schema = o.state.schema = 2; for (const k of ['place', 'agenda', 'stances']) delete o.state[k]; o.checksum = checksum(o.state); return JSON.stringify(o); })()); expect(r.migratedFrom).toBe(2); expect(r.state.place).toBeNull(); expect(r.state.agenda).toBeNull(); days(r.state, 10); });
   it.each([['a script link', (s: any) => { s.agenda.items[0].sources[0].url = 'javascript:alert(1)'; }], ['an unknown subject', (s: any) => { s.agenda.items[0].theme = 'constructor'; }], ['an unknown state', (s: any) => { s.place.state = 'ZZ'; }], ['a giant town', (s: any) => { s.place.pop = 1e12; }], ['a broken outline', (s: any) => { s.place.shape = [5]; }]])('refuses %s', (_n, f) => { expect(() => fromText(bad(f))).toThrow(); });
 });
-describe('search', () => {
-  it('sends only place names, and drops anything unsafe in the answer', () => {
-    const a = validAsk({ level: 'local', place: 'Coeur d’Alene" OR x', county: 'Kootenai', state: 'ID' })!, u = new URL(searches(a)[0]!); expect(u.host).toBe('api.gdeltproject.org'); expect(u.searchParams.get('query')).not.toContain('" OR x'); expect(validAsk({ level: 'local', place: 'x', county: '', state: 'constructor' })).toBeNull();
-    const l = read(JSON.stringify({ articles: [{ title: 'Road plan &amp; budget , now', url: 'https://a.example/1', domain: 'a.example', seendate: '20261229T101500Z' }, { title: 'x', url: 'javascript:alert(1)' }, { title: 5 }, null] }), a); expect(l).toEqual([{ title: 'Road plan & budget, now', url: 'https://a.example/1', site: 'a.example', date: '20261229' }]); expect(() => read('Please limit requests', a)).toThrow();
+describe('headline lists', () => {
+  const towns = TOWNS.map(([name, state, county, pop, x, y], i): Town => ({ i, name, state, county, pop, x, y, key: fold(name) })), eagle = towns.find((t) => t.name === 'Eagle' && t.state === 'ID')!, r = (t: string, i = 0) => [t, `https://a${i}.example/${i}`, '20261220'], file = (o = {}) => JSON.stringify({ updated: '2026-12-30', towns: {}, counties: {}, state: [], ...o });
+  it('drops anything that is not a plain headline', () => { const n = readNews(file({ towns: { Boise: [r('Boise council approves water plan'), ['x', 'javascript:alert(1)', '20261220'], ['y', 'https://a.example', 'soon'], 5, null] }, state: 'no' })); expect(n.towns.get('Boise')).toHaveLength(1); expect(n.state).toEqual([]); expect(() => readNews('{"a":1}')).toThrow(); expect(() => readNews('<html>')).toThrow(); });
+  it('fills a quiet town from its county and closest neighbors, and says so', () => {
+    const rich = ['Boise council approves new water system', 'Pothole repairs delayed again in Boise', 'Boise rents climb as housing shortage grows', 'Boise property tax rate debate heats up', 'Boise bus service cuts proposed', 'Boise police staffing shortage worries council'].map(r), n = readNews(file({ towns: { Eagle: [r('Eagle library hours may shrink')], Boise: rich, 'Idaho Falls': [r('Idaho Falls school closures proposed')] }, counties: { Ada: [r('Ada County weighs data center rules')] } })), l = localNews(n, eagle, towns);
+    expect(l.headlines[0]!.title).toContain('Eagle'); expect(l.nearby).toEqual(['Ada County', 'Boise']); expect(l.headlines.some((x) => x.title.includes('Idaho Falls'))).toBe(false); const b = localNews(n, towns.find((t) => t.name === 'Boise' && t.state === 'ID')!, towns); expect(b.nearby).toEqual([]);
   });
-  it('builds a valid question for every town', () => { for (const [n, st] of [['Ely', 'NV'], ['New York', 'NY'], ['Cañon City', 'CO']] as const) for (const u of searches(validAsk({ level: 'local', place: n, county: 'Some', state: st })!)) { const q = new URL(u).searchParams.get('query')!; expect(q.split('"').length % 2).toBe(1); expect(q).toMatch(/^[\x20-\x7e]+$/); } });
+  it('cleans titles', () => { expect(cleanTitle('City weighs new &#x201C;tiny home&#x201D; rules for lots | KTVB 7')).toBe('City weighs new “tiny home” rules for lots'); expect(cleanTitle('School board votes on closing two schools - The Daily Times')).toBe('School board votes on closing two schools'); });
   afterEach(() => { vi.unstubAllGlobals(); });
-  it('relays only its own questions', async () => {
-    const get = vi.fn(async (_u: string) => new Response(JSON.stringify({ articles: found.headlines.local.concat(found.headlines.state).map((x) => ({ title: x.title, url: x.url, domain: x.site, seendate: x.date })) }))); vi.stubGlobal('fetch', get); const at = (q: string, method = 'GET') => handleIssues(new Request(`https://game.example/mandate/api/issues?${q}`, { method }));
-    const ok = await at('level=local&place=Boise&county=Ada&state=ID&url=https://evil.example'); expect(ok.status).toBe(200); expect((await ok.json()).articles).toHaveLength(6); expect(new URL(get.mock.calls[0]![0]).host).toBe('api.gdeltproject.org'); expect((await at('level=local&place=&state=ID')).status).toBe(400); expect((await at('level=state&state=ID', 'POST')).status).toBe(405); expect(get).toHaveBeenCalledTimes(1);
-    get.mockResolvedValueOnce(new Response('Please limit requests')); expect((await at('level=state&state=ID')).status).toBe(502);
+  it('uses the packed copy when the daily one is out of reach, and asks only by state', async () => {
+    const asked: string[] = []; vi.stubGlobal('navigator', { onLine: true }); vi.stubGlobal('fetch', async (u: string) => { asked.push(u); if (u.startsWith('https:')) throw new Error('blocked'); return new Response(file({ towns: { Eagle: [r('Eagle library hours may shrink')] }, state: [r('Lawmakers debate state budget')] })); });
+    let last: Search | null = null; await lookUp(eagle, towns, new AbortController().signal, (s) => { last = s; }); expect(last!.stages).toEqual({ local: 'done', state: 'done', federal: 'done' }); expect(last!.found.at).toBe('December 30, 2026'); expect(asked.map((u) => u.split('/').at(-1)).sort()).toEqual(['ID.json', 'ID.json', 'US.json', 'US.json']); expect(asked.join()).not.toMatch(/Eagle/i);
   });
+  it('reports a failure when nothing can be read', async () => { vi.stubGlobal('navigator', { onLine: true }); vi.stubGlobal('fetch', async () => new Response('no', { status: 404 })); let last: Search | null = null; await lookUp(eagle, towns, new AbortController().signal, (s) => { last = s; }); expect(last!.stages).toEqual({ local: 'failed', state: 'failed', federal: 'failed' }); });
 });
+it('ships a readable list for every state and the country', () => { let full = 0; for (const st of [...new Set(TOWNS.map((t) => t[1])), 'US']) { const n = readNews(readFileSync(`static/news/${st}.json`, 'utf8')); if (n.state.length) full++; for (const t of n.towns.keys()) expect(TOWNS.some((x) => x[0] === t && x[1] === st), `${t}, ${st}`).toBe(true); } expect(full).toBeGreaterThan(45); });

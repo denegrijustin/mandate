@@ -14,10 +14,8 @@ import { Portrait, PORTRAITS } from '../../assets/registry.tsx';
 import { IssueCard, PARTY_NAME } from './Issues.tsx';
 
 const HEADS = ['Where will you run?', 'Who are you?', 'What do you stand for?', 'What are people asking for?', 'Ready to begin?'], LAST = HEADS.length - 1;
-const STAGES: Record<Stage, string> = { waiting: 'waiting', looking: 'reading now', done: 'done', failed: 'no answer', skipped: 'skipped' };
+const STAGES: Record<Stage, string> = { looking: 'reading now', done: 'done', failed: 'no recent stories found' };
 const people = (n: number) => `${n.toLocaleString('en-US')} people`;
-/** Today by the device's own clock, such as "December 29, 2026". */
-const today = () => new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 
 export function Create({ guided, onBack }: { guided: boolean; onBack: () => void }) {
   const [step, setStep] = useState(0), [us, setUs] = useState<UsData | null>(null), [lost, setLost] = useState(false), [town, setTown] = useState<Town | null>(null), [text, setText] = useState(''), [st, setSt] = useState(''), [online, setOnline] = useState(true), [seed, setSeed] = useState<PlaceSeed | null>(null), [seek, setSeek] = useState<Search | null>(null), asked = useRef(''), stop = useRef<AbortController | null>(null), [home, setHome] = useState(false);
@@ -26,7 +24,7 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
   const load = () => { setLost(false); loadUs().then((d) => { setUs(d); if (guided) setTown((t) => t ?? d.towns.find(isGuided)!); }).catch(() => setLost(true)); }; useEffect(load, []); useEffect(() => () => stop.current?.abort(), []);
   const hits = useMemo(() => (us && (text.trim() || st) ? find(us.towns, text, st) : []), [us, text, st]), near = useMemo(() => (us && town ? around(us.towns, town, 6) : []), [us, town]);
   const toggle = (i: IssueId) => up({ priorities: o.priorities.includes(i) ? o.priorities.filter((x) => x !== i) : o.priorities.length < 3 ? [...o.priorities, i] : o.priorities }), B = BACKGROUNDS[o.profession];
-  const busy = !!seek && Object.values(seek.stages).some((x) => x === 'waiting' || x === 'looking'), stage = seek?.stages.local, waiting = stage === 'waiting' || stage === 'looking', agenda = useMemo(() => makeAgenda(seed, seek?.found ?? null), [seed, seek]), local = agenda.items.filter((x) => x.level === 'local'), at = placeFrom(seed);
+  const busy = !!seek && Object.values(seek.stages).some((x) => x === 'looking'), stage = seek?.stages.local, waiting = stage === 'looking', agenda = useMemo(() => makeAgenda(seed, seek?.found ?? null), [seed, seek]), local = agenda.items.filter((x) => x.level === 'local'), at = placeFrom(seed);
   const chosen = Object.entries(o.stances ?? {}).filter(([t]) => local.some((x) => x.theme === t));
   /** The search runs once for the chosen town, while the player fills in the rest. */
   const settle = async () => {
@@ -34,7 +32,7 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
     if (asked.current !== key) {
       let made: PlaceSeed | null = null; if (!isGuided(town)) try { made = await seedOf(us.towns, town); } catch { say('That town’s map could not load. Check your connection and try again.', true); return; }
       asked.current = key; stop.current?.abort(); setSeed(made); setSeek(null); up({ stances: {}, ...(home ? {} : { hometown: `${town.name}, ${STATES[town.state]!.name}` }) });
-      if (online) { stop.current = new AbortController(); void lookUp(town, today(), stop.current.signal, setSeek); }
+      if (online) { stop.current = new AbortController(); void lookUp(town, us.towns, stop.current.signal, setSeek); }
     }
     setStep(1);
   };
@@ -47,7 +45,7 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
       {!!near.length && <div><h2 style={{ fontSize: '1.05rem', marginBottom: '.5rem' }}>Nearby</h2><div className="actions nearby">{near.map((t) => <Btn key={t.i} onClick={() => setTown(t)}>{t.name}{t.state !== town!.state ? `, ${t.state}` : ''}</Btn>)}</div></div>}
       <div className="stack"><div className="finder"><label className="field"><span>Or search by name</span><input value={text} type="search" autoComplete="off" onChange={(e) => setText(e.target.value)} /></label><label className="field"><span>State</span><select value={st} onChange={(e) => setSt(e.target.value)}><option value="">Any state</option>{Object.entries(STATES).sort((a, b) => (a[1].name < b[1].name ? -1 : 1)).map(([k, x]) => <option key={k} value={k}>{x.name}</option>)}</select></label></div>
         {(text.trim() || st) && (hits.length ? <ul className="rows" aria-label="Matching towns">{hits.map((t) => <li key={t.i} className="press"><button type="button" aria-pressed={town === t} onClick={() => { setTown(t); setText(''); setSt(''); }}><span className="grow"><span className="row-title">{t.name}, {t.state}</span><span className="row-sub">{t.county ? `${t.county}. ` : ''}{people(t.pop)}</span></span></button></li>)}</ul> : <p className="soft">No town matches. Try fewer letters, or tap the map.</p>)}</div>
-      <label className="choice"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /><b>{online ? '✓ ' : ''}Find real issues in the news</b><small>One search, now, for this town, its state and the country. It sends only place names to GDELT, a free public news index. After that you can play offline. Turn it off to use common local concerns.</small></label>
+      <label className="choice"><input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /><b>{online ? '✓ ' : ''}Find real issues in the news</b><small>One look, now, at the last 60 days of headlines for this town, its state and the country, updated daily from the GDELT Project’s open news data. It downloads one list for your state and sends nothing about you. After that you can play offline. Turn it off to use common local concerns.</small></label>
       <p className="soft small">Town limits © OpenStreetMap contributors, Overture Maps Foundation. Places and populations: GeoNames and Overture. State lines: US Census Bureau.</p></>
       : lost ? <div className="note bad"><p>The map could not load. Check your connection and try again.</p><Btn onClick={load} style={{ marginTop: '.6rem' }}>Try again</Btn></div> : <p role="status">Loading the map…</p>)}
     {step === 1 && <><label className="field"><span>Name</span><input value={o.name} maxLength={60} autoComplete="off" onChange={(e) => up({ name: e.target.value })} /></label>
@@ -71,6 +69,6 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
     <div className="actions"><Btn onClick={() => (step ? setStep(step - 1) : onBack())}>Back</Btn>{step < LAST ? <Btn kind="primary" disabled={!ready} onClick={() => (step ? setStep(step + 1) : void settle())}>Continue</Btn> : <Btn kind="primary" onClick={go}>{o.start === 'campaign' ? 'File to run' : 'Take the oath'}</Btn>}</div></main>;
 }
 function Status({ seek, town, state, late }: { seek: Search | null; town: string; state: string; late?: boolean }) {
-  if (!seek) return <p className="note">No news search was made, so these are common concerns for a town this size.</p>; const x = seek.stages, all = Object.values(x), over = all.every((y) => y === 'done' || y === 'failed'), n = Object.values(seek.found.headlines).reduce((t, l) => t + l.length, 0);
-  return <div className="note" role="status"><b>{over ? (n ? `Search finished. ${n} stories found.` : 'The news search got no answer.') : 'Reading the news…'}</b><ul className="stages">{([['local', town], ['state', state], ['federal', 'National']] as const).map(([k, name]) => <li key={k}>{name}: {x[k] === 'done' ? `${seek.found.headlines[k].length} stories` : STAGES[x[k]]}</li>)}</ul>{over && all.includes('failed') && <p>Gaps are filled with common concerns, marked “General”. Go back to the map to try another town.</p>}{!over && <p className="small">{late ? 'You can start now, but state or national news that is still loading will be replaced with common concerns.' : 'This takes about twenty seconds.'}</p>}</div>;
+  if (!seek) return <p className="note">No news was read, so these are common concerns for a town this size.</p>; const x = seek.stages, all = Object.values(x), over = !all.includes('looking'), n = Object.values(seek.found.headlines).reduce((t, l) => t + l.length, 0), near = seek.nearby;
+  return <div className="note" role="status"><b>{over ? (n ? `${n} recent stories found.` : 'No recent stories could be read.') : 'Reading the news…'}</b><ul className="stages">{([['local', town], ['state', state], ['federal', 'National']] as const).map(([k, name]) => <li key={k}>{name}: {x[k] === 'done' ? `${seek.found.headlines[k].length} stories` : STAGES[x[k]]}</li>)}</ul>{!!near.length && <p>{town} has little news of its own, so some stories come from {near.length > 3 ? `${near.slice(0, 3).join(', ')} and other places nearby` : near.length > 1 ? `${near.slice(0, -1).join(', ')} and ${near.at(-1)}` : near[0]}.</p>}{over && all.includes('failed') && <p>Gaps are filled with common concerns, marked “General”.</p>}{over && n > 0 && <p className="small">Headlines gathered through {seek.found.at}.</p>}{!over && late && <p className="small">You can start now, but news that is still loading will be replaced with common concerns.</p>}</div>;
 }

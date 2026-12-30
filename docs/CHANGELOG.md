@@ -15,10 +15,16 @@
 - A picture of a real place shown in another town's career carries a caption that says where it is
 - The scene of a meeting with the Blackfeet Nation is held back, because its own guide asks for a review by the nation's representatives first
 
+## 0.2.1, real headlines
+
+- Fixed: careers started without real issues, because the live news index refused or timed out. The game now reads daily headline lists made from GDELT's open data
+- A town with little news of its own borrows stories from its county and closest towns, and says so
+- The search takes about a second instead of twenty, and works offline from a packed copy
+
 ## 0.2.0, start anywhere
 
 - Tap anywhere on a US map, or search by name, to run for mayor in any of 13,071 towns
-- One news search at the start for the town, its state and the country, saved with the career. Headlines link to their publishers. It can be skipped
+- One look at the news at the start for the town, its state and the country, saved with the career. Headlines link to their publishers. It can be skipped
 - 38 subjects, each with what you can and cannot do and three answers with costs, supporters and critics
 - Up to four positions per campaign, positions for rivals, and a cost for changing your mind
 - Party now moves some votes in city races, by local lean
