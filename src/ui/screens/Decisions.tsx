@@ -37,7 +37,7 @@ export function effect(s: GameState, p: Proposal): string {
     case 'decision': { const o = templateOf(pay.templateId, s)?.options.find((x) => x.id === pay.choice); return !o ? 'Choose an option first.' : decisionNeedsCouncil(s, pay) ? `Sends “${o.label}” to the council, because it uses ${money(o.general!)} from the general fund.` : `Carries out “${o.label}”${o.office ? ` for ${money(o.office)} from your office budget` : ''}.`; }
   }
 }
-const proposalScene = ({ payload: x }: Proposal) => x.kind === 'emergency' ? 'scene.storm' : x.kind === 'decision' && x.templateId === 'signal-timing' ? 'scene.crossing' : x.kind === 'routine' && x.category !== 'studies' ? 'scene.neighborhood' : null;
+const proposalScene = ({ payload: x }: Proposal) => x.kind === 'emergency' ? 'storm' : x.kind === 'decision' ? x.templateId.replace(/^issue:/, '') : x.kind === 'routine' && x.category !== 'studies' ? 'neighborhood' : null;
 export function ProposalSheet({ id }: { id: string }) {
   const s = useGame(), p = Object.hasOwn(s.proposals, id) ? s.proposals[id] : undefined, [deferDays, setDefer] = useState(7); if (!p) return <Sheet title="Request"><p>This request was closed and filed away.</p></Sheet>;
   const live = isOpen(p), why = live ? problem(s, p) : null, pay = p.payload, ok = permit(s, pay), needs = ok.allowed && (ok.external === 'council' || (pay.kind === 'decision' && decisionNeedsCouncil(s, pay))), pr = projectOf(s, p), canMeet = s.office.id === 'mayor' && needs && (live || (p.status === 'external' && !p.external?.vote)), person = pay.kind === 'appointment' ? s.people[pay.personId] : null, unset = pay.kind === 'decision' && !pay.choice;

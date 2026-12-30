@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased, more artwork
+
+- Every town now has pictures. Rooms outside Olathe use close views with no skyline, emblem or landmark
+- 35 of the 36 scenes are in the game: on issues, decisions, the World tab and the title page, with Montana and Washington scenes in careers there
+- A picture of a real place shown in another town's career carries a caption that says where it is
+- The scene of a meeting with the Blackfeet Nation is held back, because its own guide asks for a review by the nation's representatives first
+
 ## 0.2.0, start anywhere
 
 - Tap anywhere on a US map, or search by name, to run for mayor in any of 13,071 towns
