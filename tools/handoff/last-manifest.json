@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "build": "0.2.0+a3f1cfb8",
- "sourceRevision": "a3f1cfb809ec20d9b71ae1e15e4666119d4913ef",
+ "build": "0.2.0+db66a8d9.dirty",
+ "sourceRevision": "db66a8d9b4927ee9c1c8c1b2b21d8f4181d5c2db",
  "assets": [
   {
    "id": "portrait.00",
@@ -928,7 +928,7 @@
   },
   {
    "id": "scene.any.mayor",
-   "description": "Mayoral desk, close view",
+   "description": "Mayoral desk before a window on a town square",
    "purpose": "Sets the mood of a screen. Decoration only.",
    "screen": "office, any town",
    "category": "scene",
@@ -956,10 +956,10 @@
    "destination": "static/art/scene.any.mayor.webp",
    "replacement": "Add the file, then set src: './art/scene.any.mayor.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "interim",
-   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.any.mayor.svg",
-   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.any.mayor.webp",
+   "interim": null,
    "shows": "No particular place",
    "focus": "50% 50%"
   },

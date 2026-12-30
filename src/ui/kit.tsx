@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { back, closeAll, getApp, open, useApp } from '../app/store.ts';
 
+export type Look = 'hall' | 'ops' | 'desk';
 export const Section = ({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) => <section><div className="sec-head"><h2>{title}</h2>{aside}</div>{children}</section>;
 export function Btn({ kind = '', block, ...p }: { kind?: '' | 'primary' | 'gold' | 'danger' | 'link'; block?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) { return <button type="button" {...p} className={`btn ${kind} ${block ? 'block' : ''}`} />; }
 export const Go = ({ to, title, sub, left, right }: { to: string; title: ReactNode; sub?: ReactNode; left?: ReactNode; right?: ReactNode }) => <li className="press"><button type="button" onClick={() => open(to)}>{left}<span className="grow"><span className="row-title">{title}</span>{sub && <span className="row-sub">{sub}</span>}</span>{right}</button></li>;
@@ -13,11 +14,11 @@ export const Range = ({ label, value, min, max, step, show, onChange }: { label:
 /** Lives inside the open page, because a modal page hides everything behind it. */
 export function Note() { const { toast } = useApp(); return <div aria-live="assertive" role="status">{toast && <p className={`toast${toast.bad ? ' bad' : ''}`}>{toast.text}</p>}</div>; }
 /** Full-height page over the game. The browser's own dialog handles focus and Escape. */
-export function Sheet({ title, children, foot, tone = '', wide, locked }: { title: string; children: ReactNode; foot?: ReactNode; tone?: string; wide?: boolean; locked?: boolean }) {
+export function Sheet({ title, children, foot, look = 'hall', wide, locked }: { title: string; children: ReactNode; foot?: ReactNode; /** See the three looks in tokens.css. */ look?: Look; wide?: boolean; locked?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), body = useRef<HTMLDivElement>(null), deep = getApp().stack.length > 1;
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal?.(); return () => d?.close?.(); }, []);
   useEffect(() => { if (body.current) body.current.scrollTop = 0; }, [title]);
-  return <dialog ref={ref} className={`sheet ${tone} ${wide ? 'wide' : ''}`} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!locked) back(); }}>
+  return <dialog ref={ref} data-look={look} className={`sheet ${wide ? 'wide' : ''}`} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!locked) back(); }}>
     <header className="sheet-head">{deep && !locked && <button type="button" onClick={back}>Back</button>}<h2>{title}</h2>{!locked && <button type="button" onClick={closeAll}>Close</button>}</header>
     <div className="sheet-body" ref={body}>{children}</div>{foot && <footer className="sheet-foot">{foot}</footer>}<Note />
   </dialog>;

@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased, three looks
+
+- Each kind of screen has its own look. City Hall for the office, staff, budget and council. Situation Room for the map, storms and emergency money. Election Desk for returns and news
+- The clock bar and the tabs stay the same on every screen
+- A new mayor's office picture for every town except Olathe, which keeps its own
+- Headings, labels and buttons use Barlow Condensed, stored in the game so it works offline
+- The top bar, clock and map heading no longer overlap at the largest text size
+
 ## Unreleased, more artwork
 
 - Every town now has pictures. Rooms outside Olathe use close views with no skyline, emblem or landmark

@@ -11,7 +11,7 @@ Source is in `13_COMPONENT_SOURCE/reference/src`.
 | `Choices` | `legend`, `value`, `options`, `two` | one or two columns | Native radio group. Arrow keys work |
 | `Range` | `label`, `min`, `max`, `step`, `show` | none | Speaks the shown value |
 | `Meter` | `value`, `color`, `label` | none | Image role with percent |
-| `Sheet` | `title`, `foot`, `tone`, `wide`, `locked` | ivory, navy | Native modal dialog. Escape goes back |
+| `Sheet` | `title`, `foot`, `look`, `wide`, `locked` | hall, ops, desk. See `looks` in `04_DESIGN_TOKENS.json` | Native modal dialog. Escape goes back |
 | `Note` | none | normal, bad | Live region |
 | `Line`, `ApprovalBar`, `Bars` | see `charts.tsx` | light surface | Values are always written beside marks |
 | `MapView` | see `06_MAP_SPECIFICATIONS.md` | light, dark, short | Each area can be focused and pressed |

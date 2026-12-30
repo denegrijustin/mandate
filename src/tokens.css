@@ -1,14 +1,56 @@
-/* Design tokens. Names match visual-handoff/04_DESIGN_TOKENS.json. Change values here, not in components. */
+/* Design tokens. Names match visual-handoff/04_DESIGN_TOKENS.json. Change values here, not in components.
+   There are three looks, one for each kind of screen. An element with data-look, and everything in it, uses that look:
+     hall  City Hall: office, staff, budget, council and everything else. The default, and always the top bar and tabs
+     ops   Situation Room: the map, storms and emergency money
+     desk  Election Desk: returns and news
+   --serif is the display face of the look, so in ops and desk it is not a serif. */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 600; font-display: swap; src: url('./assets/fonts/barlow-condensed-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('./assets/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-style: italic; font-display: swap; src: url('./assets/fonts/barlow-condensed-latin-700-italic.woff2') format('woff2'); }
 :root {
-  --navy-900: #0b1626; --navy-800: #0f1d33; --navy-700: #182b47; --navy-600: #26405f; --navy-line: #35506f;
-  --ivory: #fbf6ea; --ivory-deep: #f1e9d6; --paper-line: #d9cdb2; --paper-strong: #8d8061;
-  --ink: #1b2430; --ink-soft: #55534a; --on-navy: #f4eedd; --on-navy-soft: #b9c3d1;
-  --gold: #d9a83f; --gold-deep: #7c5a10; --burgundy: #8c2038; --burgundy-soft: #f4dfe0; --green: #1f6b4e; --green-soft: #dfeee1; --amber-soft: #f8e8c3; --focus: #2c64b4;
-  --series-1: #2c64b4; --series-2: #c07f10; --series-3: #a32a48; --series-4: #1f8a70;
-  --seq-1: #e4ecf2; --seq-2: #b4cadb; --seq-3: #7ea3c2; --seq-4: #4a7aa3; --seq-5: #1f4f7a;
-  --app-strongApp: #1f6b4e; --app-weakApp: #8fbf9f; --app-undecided: #cfc8b6; --app-weakDis: #dda0a5; --app-strongDis: #8c2038;
-  --serif: 'Iowan Old Style', 'Palatino Nova', Palatino, 'Book Antiqua', Charter, Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.25rem; --tap: 2.75rem; --radius: 4px; --shadow: 0 -8px 40px rgb(5 12 24 / .45); --fast: 160ms; --slow: 320ms;
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.25rem; --tap: 2.75rem; --radius: 2px; --shadow: 0 -8px 40px rgb(5 18 14 / .45); --fast: 160ms; --slow: 320ms;
+  --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif; --label: 'Barlow Condensed', 'Arial Narrow', var(--sans);
 }
-.contrast { --ink-soft: #2b2a25; --paper-line: #6e6349; --paper-strong: #3c3521; --on-navy-soft: #f4eedd; --navy-line: #8fa5be; --ivory: #ffffff; --ivory-deep: #f4f0e4; --gold: #ffcf5c; --burgundy: #74122a; --green: #0f5138; --app-weakApp: #6aa57d; --app-weakDis: #c76f78; }
-@media (prefers-contrast: more) { :root { --ink-soft: #2b2a25; --paper-line: #6e6349; --on-navy-soft: #f4eedd; --navy-line: #8fa5be; } }
+:root, [data-look='hall'] {
+  --navy-900: #0b211d; --navy-800: #102e29; --navy-700: #1b423a; --navy-600: #2a5a50; --navy-line: #4a7468;
+  --ivory: #f6ecd7; --ivory-deep: #e7d7b9; --paper-line: #cdb98f; --paper-strong: #006763; --field: #fffaf0;
+  --ink: #102e29; --ink-soft: #3c524a; --on-navy: #fff9ec; --on-navy-soft: #c3d3c8;
+  --gold: #f7d58a; --gold-deep: #801d30; --burgundy: #801d30; --burgundy-soft: #f0d3cc; --green: #00554e; --green-soft: #d3e4cf; --amber-soft: #f6dc9c; --amber-ink: #5a3f04; --focus: #006763;
+  --act: #006763; --on-act: #fff9ec; --alarm: #801d30; --on-alarm: #fff9ec; --mark: #00716c;
+  --series-1: #24538a; --series-2: #b5730c; --series-3: #a32a48; --series-4: #1f8a70;
+  --seq-1: #e0ead3; --seq-2: #aadac7; --seq-3: #61b6a6; --seq-4: #218577; --seq-5: #00554e;
+  --app-strongApp: #1f6b4e; --app-weakApp: #8fbf9f; --app-undecided: #cfc8b6; --app-weakDis: #dda0a5; --app-strongDis: #8c2038;
+  --hit-high: #801d30; --hit-mid: #b9606f; --hit-low: #dda0a5; --hit-done: #8fbf9f;
+  --map-bg: #e9dcc0; --map-land: #fbf4e4; --map-line: #102e29; --map-text: #102e29; --map-halo: rgb(251 244 228 / .92); --map-road: #a99b78; --map-highway: #a8720f; --map-rail: #6e6656; --map-water: #5f93b8; --map-park: #5f9a6b; --map-pick: #d9861f;
+  --serif: 'Iowan Old Style', 'Palatino Nova', Palatino, 'Book Antiqua', Charter, Georgia, serif; --head-weight: 700; --head-style: normal; --head-size: 1;
+}
+[data-look='ops'] {
+  --navy-900: #0b0e0d; --navy-800: #151918; --navy-700: #22302c; --navy-600: #2f4a42; --navy-line: #4a7468;
+  --ivory: #102e29; --ivory-deep: #174b40; --paper-line: #37685c; --paper-strong: #aadac7; --field: #0b211d;
+  --ink: #fff9ec; --ink-soft: #c9d8cd; --on-navy: #fff9ec; --on-navy-soft: #c3d3c8;
+  --gold: #f7d58a; --gold-deep: #f7d58a; --burgundy: #ffbca8; --burgundy-soft: #542a22; --green: #aadac7; --green-soft: #1d5a4c; --amber-soft: #524013; --amber-ink: #f7d58a; --focus: #f7d58a;
+  --act: #aadac7; --on-act: #0b211d; --alarm: #f7d58a; --on-alarm: #151918; --mark: #aadac7;
+  --series-1: #7fb0ea; --series-2: #e0a23a; --series-3: #e07f93; --series-4: #45b598;
+  --seq-1: #244c4b; --seq-2: #32756e; --seq-3: #54a294; --seq-4: #8bceb9; --seq-5: #d5efd8;
+  --app-strongApp: #8bceb9; --app-weakApp: #4b9482; --app-undecided: #7d8b84; --app-weakDis: #c07f78; --app-strongDis: #ffbca8;
+  --hit-high: #ffdf9a; --hit-mid: #d8973a; --hit-low: #96602a; --hit-done: #3f8f7f;
+  --map-bg: #0b211d; --map-land: #1b423a; --map-line: #d5efd8; --map-text: #fff9ec; --map-halo: rgb(11 25 22 / .9); --map-road: #6f9187; --map-highway: #e8b04a; --map-rail: #8ea39b; --map-water: #4f86b0; --map-park: #1f8a70; --map-pick: #ff8f5a;
+  --serif: var(--label); --head-weight: 700; --head-style: normal; --head-size: 1.16;
+}
+[data-look='desk'] {
+  --navy-900: #0d1c2b; --navy-800: #14283d; --navy-700: #1f3a55; --navy-600: #2f5278; --navy-line: #5a7896;
+  --ivory: #fff9ec; --ivory-deep: #dfe8ec; --paper-line: #bccbd6; --paper-strong: #24538a; --field: #ffffff;
+  --ink: #14283d; --ink-soft: #43566a; --on-navy: #fff9ec; --on-navy-soft: #c4d1de;
+  --gold: #f7d58a; --gold-deep: #a43230; --burgundy: #a02c2b; --burgundy-soft: #f6dcd6; --green: #1a5f47; --green-soft: #d8eadd; --amber-soft: #f8e3b0; --amber-ink: #5a3f04; --focus: #24538a;
+  --act: #24538a; --on-act: #fff9ec; --alarm: #a43230; --on-alarm: #fff9ec; --mark: #24538a;
+  --series-1: #24538a; --series-2: #b5730c; --series-3: #a32a48; --series-4: #1f8a70;
+  --seq-1: #e1ebf4; --seq-2: #a8cce7; --seq-3: #709ccb; --seq-4: #376b9e; --seq-5: #193966;
+  --app-strongApp: #1f6b4e; --app-weakApp: #8fbf9f; --app-undecided: #cfc8b6; --app-weakDis: #dda0a5; --app-strongDis: #8c2038;
+  --hit-high: #801d30; --hit-mid: #b9606f; --hit-low: #dda0a5; --hit-done: #8fbf9f;
+  --map-bg: #dfe8ec; --map-land: #fbf7ee; --map-line: #14283d; --map-text: #14283d; --map-halo: rgb(255 249 236 / .92); --map-road: #93a5b5; --map-highway: #a8720f; --map-rail: #6d7a86; --map-water: #5f93b8; --map-park: #5f9a6b; --map-pick: #e08a1e;
+  --serif: var(--label); --head-weight: 700; --head-style: italic; --head-size: 1.16;
+}
+.contrast, .contrast [data-look='hall'] { --ink-soft: #1c302b; --paper-line: #5f5636; --paper-strong: #00403d; --act: #00403d; --on-navy-soft: #fff9ec; --navy-line: #9cc0b4; --ivory: #ffffff; --ivory-deep: #f4ecd9; --field: #ffffff; --gold: #ffe09a; --gold-deep: #66101f; --burgundy: #66101f; --alarm: #66101f; --green: #00403d; --app-weakApp: #6aa57d; --app-weakDis: #c76f78; }
+.contrast [data-look='desk'] { --ink-soft: #1d3044; --paper-line: #52677a; --paper-strong: #14365f; --act: #14365f; --on-navy-soft: #fff9ec; --navy-line: #a5bdd4; --ivory: #ffffff; --ivory-deep: #eaf0f3; --gold: #ffe09a; --gold-deep: #7d1816; --burgundy: #7d1816; --alarm: #7d1816; --green: #0f4633; --app-weakApp: #6aa57d; --app-weakDis: #c76f78; }
+.contrast [data-look='ops'] { --ink: #ffffff; --ink-soft: #f2f7f1; --paper-line: #8fbdae; --paper-strong: #d5efd8; --act: #d5efd8; --on-navy-soft: #ffffff; --navy-line: #a9cfc2; --ivory: #04110e; --ivory-deep: #0f332b; --field: #000000; --gold: #ffe09a; --gold-deep: #ffe09a; --burgundy: #ffd0c2; --green: #d5efd8; }
+@media (prefers-contrast: more) { :root, [data-look='hall'] { --ink-soft: #1c302b; --paper-line: #5f5636; --on-navy-soft: #fff9ec; } [data-look='desk'] { --ink-soft: #1d3044; --paper-line: #52677a; --on-navy-soft: #fff9ec; } [data-look='ops'] { --ink-soft: #f2f7f1; --paper-line: #8fbdae; --on-navy-soft: #ffffff; } }

@@ -23,12 +23,15 @@ USED = {1: 'office.home', 2: 'canvass', 3: 'office.campaign', 4: 'debate', 5: 'n
         21: 'stockyard', 22: 'air-base', 23: 'housing', 25: 'union-station', 26: 'capitol-hill', 27: 'house-floor', 28: 'hearing', 29: 'lobby-lunch', 30: 'press-club',
         31: 'inauguration', 32: 'oval-office', 33: 'situation-room', 34: 'rose-garden', 35: 'state-dinner', 36: 'south-lawn'}
 # The lower part of four Olathe scenes, starting below the view and the emblems, so nothing in it says which town it is.
-ANY = {1: ('any.home', 285), 3: ('any.campaign', 278), 6: ('any.council', 262), 7: ('any.mayor', 262)}
+ANY = {1: ('any.home', 285), 3: ('any.campaign', 278), 6: ('any.council', 262)}
+# Finished art, delivered as its own file. Cutting the boards again must leave it alone.
+FINISHED = {'scene.any.mayor'}
 
 def main(src: Path) -> None:
     out = []
     for old in [*ROOT.glob('static/art/scene.*.webp'), *ROOT.glob('art/concepts/*.webp')]:
-        old.unlink()
+        if old.stem not in FINISHED:
+            old.unlink()
     for i, loc in enumerate(json.loads((src / 'locations.json').read_text()), 1):
         (x0, x1), (y0, y1) = X[loc['column'] - 1], Y[loc['row'] - 1]
         im = Image.open(src / loc['board']).convert('RGB').crop((x0, y0 + TOP.get(i, NUMBER), x1, y1))
