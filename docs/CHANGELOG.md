@@ -11,10 +11,16 @@
 - Rivals are a little weaker at Civic and Politician, and "Suggest a week for me" gives better plans
 - Saves from earlier versions open with all help off
 
+## 0.2.1, real headlines
+
+- Fixed: careers started without real issues, because the live news index refused or timed out. The game now reads daily headline lists made from GDELT's open data
+- A town with little news of its own borrows stories from its county and closest towns, and says so
+- The search takes about a second instead of twenty, and works offline from a packed copy
+
 ## 0.2.0, start anywhere
 
 - Tap anywhere on a US map, or search by name, to run for mayor in any of 13,071 towns
-- One news search at the start for the town, its state and the country, saved with the career. Headlines link to their publishers. It can be skipped
+- One look at the news at the start for the town, its state and the country, saved with the career. Headlines link to their publishers. It can be skipped
 - 38 subjects, each with what you can and cannot do and three answers with costs, supporters and critics
 - Up to four positions per campaign, positions for rivals, and a cost for changing your mind
 - Party now moves some votes in city races, by local lean

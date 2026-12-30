@@ -11,7 +11,7 @@ import { makePromises, weeklyOpinion } from './opinion.ts';
 import { EngineError } from './types.ts';
 import { approachOf, MAX_STANCES } from './agenda.ts';
 import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
-export const SCHEMA = 4, GAME_VERSION = '0.2.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 4, GAME_VERSION = '0.2.1', DATA_VERSION = 'us-2027.1';
 
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];
