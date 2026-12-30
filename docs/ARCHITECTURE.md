@@ -16,7 +16,9 @@
 
 **Place** (`place.ts`). A save keeps a small seed for the chosen town: name, state, county, population, outline and neighbors. Areas, precincts, budget, prices and projects are worked out from it the same way every time. Olathe is the one hand-built place, used when the seed is null.
 
-**Issues** (`agenda.ts`, `content/themes.ts`, `src/app/search.ts`, `src/app/issue-query.ts`, `worker-issues.js`). One search per career, before it starts, outside the engine. Results become plain data in the save. The page asks the relay first when it is hosted under `/mandate/`, then the news index directly, then falls back to common concerns. The relay builds its own question from a level, a state and place names, so it cannot fetch anything else.
+**Issues** (`agenda.ts`, `content/themes.ts`, `src/app/search.ts`, `tools/news/build.ts`). A daily job reads GDELT's open news files and writes one headline list per state, plus one for the country, to the `news-data` branch. When a career starts, the page downloads its state's list and the national one, or the packed copy in `static/news/` when offline. It picks the town's stories, then the county's, then nearby towns'. Results become plain data in the save. The engine never touches the network.
+
+The live GDELT search API was tried first and dropped: it answers slowly, limits by address and resets connections, both from Cloudflare and from ordinary servers. Google and Bing news feeds work but their terms allow personal feed readers only.
 
 ## Layout
 

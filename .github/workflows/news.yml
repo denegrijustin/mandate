@@ -1,0 +1,43 @@
+# Refreshes the headline lists that a new career reads. Free: public repository, open data, no keys.
+# The lists live on their own branch, news-data, with no history, so they never touch the game's code or deploys.
+name: Refresh headlines
+on:
+  schedule:
+    - cron: "20 10 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/news.yml", "tools/news/**"]
+permissions:
+  contents: write
+concurrency: news
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Start from the last lists
+        run: |
+          mkdir -p "$RUNNER_TEMP/news"
+          if git fetch --depth 1 origin news-data; then git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/news"
+          else cp static/news/*.json tools/news/outlets.json "$RUNNER_TEMP/news/"; fi
+      - name: Add the latest news
+        run: |
+          days=$(node -p "Math.min(14, Math.max(2, Math.ceil((Date.now() - Date.parse(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP + '/news/US.json')).updated)) / 864e5) + 1))")
+          node tools/news/build.ts "$RUNNER_TEMP/news" "$days" "$RUNNER_TEMP/news"
+      - name: Publish
+        run: |
+          cd "$RUNNER_TEMP/news"
+          echo "Headline lists for MANDATE, made from the GDELT Project's open data (https://www.gdeltproject.org/). Each headline belongs to its publisher." > README.md
+          git init -q -b news-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Headlines, $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" news-data

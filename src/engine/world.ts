@@ -10,7 +10,7 @@ import { takeOffice } from './tick.ts';
 import { makePromises, weeklyOpinion } from './opinion.ts';
 import { EngineError } from './types.ts';
 import { approachOf, MAX_STANCES } from './agenda.ts';
-export const SCHEMA = 3, GAME_VERSION = '0.2.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 3, GAME_VERSION = '0.2.1', DATA_VERSION = 'us-2027.1';
 
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];
