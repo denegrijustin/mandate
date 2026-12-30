@@ -1,0 +1,12 @@
+/* The start-anywhere screens: national map, town finder and issue cards. */
+.page.create { max-width: 46rem; }
+.map.us-map { background: var(--ivory-deep); touch-action: pan-y; } .map.us-map.zoomed { touch-action: none; }
+.map.us-map svg { height: auto; aspect-ratio: 975 / 610; cursor: pointer; } .map.us-map .map-tools svg { aspect-ratio: auto; height: 16px; width: 16px; margin: auto; }
+.finder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .75rem; }
+.nearby .btn { flex: 0 1 auto; font-weight: 500; border-color: var(--paper-strong); }
+.issue { border-bottom: 1px solid var(--paper-line); } .issue summary { display: flex; gap: .75rem; align-items: center; min-height: var(--tap); padding: .7rem 0; cursor: pointer; list-style: none; } .issue summary::-webkit-details-marker { display: none; }
+.issue summary::after { content: ''; width: .5rem; height: .5rem; border: solid var(--paper-strong); border-width: 0 2px 2px 0; transform: rotate(45deg); flex: none; margin: -.25rem .3rem 0 0; } .issue[open] summary::after { transform: rotate(-135deg); margin-top: .25rem; } .issue > .stack { padding-bottom: 1.1rem; }
+.sources li { display: flex; flex-direction: column; } .sources a { display: flex; align-items: center; min-height: var(--tap); overflow-wrap: anywhere; } .stages { margin: .3rem 0; }
+.title-map svg path { vector-effect: non-scaling-stroke; }
+.us-map .map-tools { position: static; display: flex; justify-content: flex-end; border-radius: 0; border-top: 1px solid var(--paper-line); background: none; }
+.us-map .map-tools button { border-left: 1px solid var(--paper-line); }

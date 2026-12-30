@@ -1,6 +1,6 @@
 # MANDATE
 
-A single-player political career simulation. You begin as an unknown resident of Olathe, Kansas. This release covers the city: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
+A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city government: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
 
 It runs in a browser, saves on your device, and needs no account, service or connection after the first load.
 

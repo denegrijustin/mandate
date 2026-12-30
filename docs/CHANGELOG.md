@@ -1,6 +1,17 @@
 # Release notes
 
-## Unreleased, artwork
+## 0.2.0, start anywhere
+
+- Tap anywhere on a US map, or search by name, to run for mayor in any of 13,071 towns
+- One news search at the start for the town, its state and the country, saved with the career. Headlines link to their publishers. It can be skipped
+- 38 subjects, each with what you can and cannot do and three answers with costs, supporters and critics
+- Up to four positions per campaign, positions for rivals, and a cost for changing your mind
+- Party now moves some votes in city races, by local lean
+- State subjects arrive after a few months in office and national ones later, as decisions with their headlines
+- Budgets, salaries, projects, storms and rules of thumb scale from towns of 1,000 to New York
+- Saves from 0.1.0 still open and stay in Olathe
+
+## 0.2.0, artwork
 
 - Eleven illustrated Olathe scenes: campaign headquarters, mayor's office, diner, council chamber, canvass, debate, storm shelter, election night, transit, rail crossing and market
 - 25 more scenes for state, federal and stadium play, cataloged in `src/data/scenes.json` and kept out of the build until those screens exist

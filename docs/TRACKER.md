@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.1.0. Milestone 1, municipal foundation.
+Version 0.2.0. Milestones 1, municipal foundation, and 2, start anywhere.
 
 ## Section 03 of the brief
 
@@ -14,7 +14,7 @@ Version 0.1.0. Milestone 1, municipal foundation.
 | 6 | Chief of staff briefing with an acting officer | Works |
 | 7 | Project terms, council vote, building, debt, results | Works. Three project types with three sites each |
 | 8 | Storm, readiness, response, emergency money | Works |
-| 9 | Budgets, re-election, higher office, export | Works. Council and Kansas House are light: votes and reputation, no staff |
+| 9 | Budgets, re-election, higher office, export | Works. Council and state house are light: votes and reputation, no staff |
 | 10 | Package and visual handoff | Works |
 
 ## Known gaps in this milestone
@@ -27,25 +27,28 @@ Version 0.1.0. Milestone 1, municipal foundation.
 - One hazard family: severe storms, tornadoes and flooding.
 - A tie is settled by lot and a recount triggers at half a percent. Both are simplified.
 
-## Next: start anywhere
+## Milestone 2, start anywhere
 
-JD's direction, December 29, 2026: click anywhere on a US map, choose a party, and campaign for local office on the real issues people there raise, with a view of what you could do about each. One search when the career starts covers local, state and federal issues. State and federal issues arrive as the career rises.
+JD's direction, December 29, 2026: click anywhere on a US map, choose a party, and campaign for local office on the real issues people there raise, with a view of what you could do about each. One search when the career starts covers local, state and federal issues, and the later ones arrive as the career grows.
 
-1. Move Olathe's areas, rules, issues and party setting behind one `Place` contract. Nothing in the engine should name Olathe.
-2. National map with counties and cities, packaged for offline use.
-3. Search adapter. Runs once, shows its sources, saves results in the career, falls back to packaged issues when offline.
-4. Local government rules by state, with provisional labels where they are not verified.
+| Item | State |
+|---|---|
+| Tap anywhere on the national map, or search by name | Works. 13,071 towns in 50 states and DC |
+| Any town playable, sized to its population | Works. Areas, budget and conditions are estimates |
+| One news search per career: town, state, country | Works against test answers. **Not yet confirmed against the live service** |
+| Issues with headlines, what you can do, three answers each | Works. 38 subjects, sorted by keyword |
+| Party pull, up to four positions, rival positions, flip penalty | Works. State lean is a rough estimate |
+| State issues after about four months in office, national after about a year | Works |
+| Relay at `/mandate/api/issues` | Works locally. Live answers need the deployed worker |
 
-## After that
+Known gaps
+
+- Every town uses the same simplified government and a 2027 election. Real rules by state are not modeled.
+- Roads, water and parks are drawn only in Olathe. Scene art exists only for Olathe.
+- Unincorporated places without mapped limits are left out.
+- Headlines are sorted by keyword, so some land under the wrong subject.
+- State and national subjects are debates and votes in the statehouse, not a full state or national government.
+
+## Next
 
 Metro government and sports authorities, state, national, world, then longevity and release, in the order of section 21.
-
-## Feasibility of the start-of-career issue search
-
-One search at the start, for local, state and federal issues, saved with its sources into the career. Play continues offline from the saved results.
-
-- Wikipedia documents anonymous browser requests, so place background can be fetched directly.
-- News feeds generally refuse requests made by a page on another site. They need a small relay on the game's own address. The Cloudflare worker already in this repository could do that once hosting is approved.
-- GDELT's news search is free, but whether it accepts browser requests has not been confirmed. Test it before relying on it.
-- Without a connection or relay, use a bundled set of common issues by type of place, labeled as general rather than current.
-- No search result becomes a claim about a real person. Issues are shown with their source link and date.

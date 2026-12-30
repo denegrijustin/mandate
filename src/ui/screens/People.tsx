@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { open, send, swap, useGame } from '../../app/store.ts';
 import { ROLE, rolesFor } from '../../engine/content/roles.ts';
-import { available, payroll, PAYROLL_CAP, PRIORITY_TEXT, rank } from '../../engine/staffing.ts';
+import { available, payroll, payrollCap, PRIORITY_TEXT, rank } from '../../engine/staffing.ts';
 import { staffingOffice } from '../../engine/authority.ts';
 import { inbox } from '../../engine/briefing.ts';
 import { batchable } from '../../engine/proposals.ts';
@@ -10,6 +10,7 @@ import { fmtDate } from '../../engine/calendar.ts';
 import type { HirePriority, Person, TraitId } from '../../engine/types.ts';
 import { Btn, Choices, Facts, Go, Section, Sheet } from '../kit.tsx';
 import { Portrait } from '../../assets/registry.tsx';
+import { placeOf } from '../../engine/place.ts';
 import { isOpen } from '../../engine/proposals.ts';
 
 const TRAITS: [TraitId, string][] = [['competence', 'Skill'], ['integrity', 'Integrity'], ['loyalty', 'Loyalty'], ['leadership', 'Leadership'], ['communication', 'Communication'], ['experience', 'Experience'], ['crisis', 'Crisis judgment']];
@@ -20,7 +21,7 @@ export function Ratings({ p, roleId }: { p: Person; roleId: string }) {
 }
 export function TeamSheet() {
   const s = useGame(), roles = rolesFor(staffingOffice(s), !!s.race && !s.race.candidates[0]!.eliminated), box = inbox(s), batch = box.filter(batchable), vacant = roles.filter((r) => !s.seats[r.id]?.personId), mayor = staffingOffice(s) === 'mayor';
-  return <Sheet title={mayor ? 'Your team' : 'Campaign team'} foot={<div className="actions"><Btn kind="primary" disabled={!vacant.length} onClick={() => send({ type: 'staff.autofill' })}>Recommend people for every vacancy</Btn>{batch.length > 0 && <Btn onClick={() => open('batch')}>Review {batch.length} together</Btn>}</div>}><p>Choose the roles you care about yourself. Ask staff to recommend people for the rest. Nobody is hired until you approve them.</p>{mayor && <Facts items={[['Payroll', `${money(payroll(s, 'mayor'))} of ${money(PAYROLL_CAP)}`], ['Office money left', money(s.finance.balances.office)]]} />}{mayor && <p className="note">Olathe’s real mayor has no paid staff. This office is a fictional pilot program. Department heads still report to the city manager.</p>}
+  return <Sheet title={mayor ? 'Your team' : 'Campaign team'} foot={<div className="actions"><Btn kind="primary" disabled={!vacant.length} onClick={() => send({ type: 'staff.autofill' })}>Recommend people for every vacancy</Btn>{batch.length > 0 && <Btn onClick={() => open('batch')}>Review {batch.length} together</Btn>}</div>}><p>Choose the roles you care about yourself. Ask staff to recommend people for the rest. Nobody is hired until you approve them.</p>{mayor && <Facts items={[['Payroll', `${money(payroll(s, 'mayor'))} of ${money(payrollCap(s))}`], ['Office money left', money(s.finance.balances.office)]]} />}{mayor && <p className="note">{placeOf(s).olathe ? 'Olathe’s real mayor has no paid staff. This office is a fictional pilot program.' : 'This mayor’s office is part of the game and may differ from the real town.'} Department heads still report to the city manager.</p>}
     <ul className="rows">{roles.map((r) => { const seat = s.seats[r.id], p = seat?.personId ? s.people[seat.personId] : null, w = box.find((q) => q.payload.kind === 'appointment' && q.payload.roleId === r.id), go = Object.values(s.proposals).find((q) => q.payload.kind === 'appointment' && q.payload.roleId === r.id && ['external', 'scheduled'].includes(q.status)); return <Go key={r.id} to={`role:${r.id}`} left={p ? <Portrait n={p.portrait} name={p.name} /> : undefined} title={r.title} sub={p ? `${p.name}, ${money(seat!.salary)} a year. Morale ${p.morale > 65 ? 'high' : p.morale > 40 ? 'steady' : 'low'}.` : r.effect || r.about} right={<span className={`tag ${p ? 'good' : go || w ? 'warn' : 'bad'}`}>{p ? 'Filled' : go ? (go.status === 'external' ? 'Council vote' : `Starts ${fmtDate(go.startDay!)}`) : w ? 'Awaiting you' : 'Vacant'}</span>} />; })}</ul></Sheet>;
 }
 export function RoleSheet({ id }: { id: string }) {

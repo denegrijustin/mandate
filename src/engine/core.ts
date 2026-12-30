@@ -16,7 +16,7 @@ export const pct = (x: number, d = 0) => `${(x * 100).toFixed(d)}%`;
 
 /** Records a cause-linked event. Every later effect should pass this ID as its cause. */
 export function record(s: GameState, e: { kind: string; title: string; detail?: string; causes?: (string | null | undefined)[]; areaIds?: string[]; money?: Money; importance?: 1 | 2 | 3 }): HistoryEvent {
-  const ev: HistoryEvent = { id: newId(s, 'ev'), day: s.day, kind: e.kind, title: e.title, detail: e.detail ?? '', causes: (e.causes ?? []).filter((c): c is string => !!c), areaIds: e.areaIds ?? [], money: e.money ?? 0, importance: e.importance ?? 1 };
+  const ev: HistoryEvent = { id: newId(s, 'ev'), day: s.day, kind: e.kind, title: e.title, detail: e.detail ?? '', causes: (e.causes ?? []).filter((c): c is string => !!c), areaIds: e.areaIds ?? [], money: (e.money ?? 0) + 0, importance: e.importance ?? 1 };
   s.history.push(ev);
   return ev;
 }
