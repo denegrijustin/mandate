@@ -17,7 +17,7 @@ Source is in `13_COMPONENT_SOURCE/reference/src`.
 | `MapView` | see `06_MAP_SPECIFICATIONS.md` | light, dark, short | Each area can be focused and pressed |
 | `Portrait` | `n`, `name`, `big` | 46 and 92 px | Alt text from the live name |
 | `Icon` | `id` | current color | Hidden, always beside text |
-| `Scene` | `id` | empty until art exists | Decorative |
+| `Scene` | `id`, `at` (state and town) | nothing, unless art exists for that exact place | Decorative |
 
 **State:** `useGame()` returns the read-only career. `useApp()` returns tab, open sheets, speed and preferences.
 

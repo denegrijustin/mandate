@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "build": "0.1.0+a5a3e3dc",
- "sourceRevision": "a5a3e3dc315555d25146e79b7019d3b79684ea79",
+ "build": "0.1.0+276a3e2c.dirty",
+ "sourceRevision": "276a3e2cd67c426cba29b10350950147e8343275",
  "assets": [
   {
    "id": "portrait.00",
@@ -705,7 +705,7 @@
    "destination": "static/art/scene.office.mayor.webp",
    "replacement": "Add the file, then set src: './art/scene.office.mayor.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.mayor.svg"
   },
@@ -743,13 +743,13 @@
    "destination": "static/art/scene.office.campaign.webp",
    "replacement": "Add the file, then set src: './art/scene.office.campaign.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.campaign.svg"
   },
   {
    "id": "scene.office.home",
-   "description": "Kitchen table of a private citizen",
+   "description": "Corner diner where a private citizen listens to neighbors",
    "purpose": "Sets the mood of a screen. Decoration only.",
    "screen": "office",
    "category": "scene",
@@ -779,13 +779,13 @@
    "destination": "static/art/scene.office.home.webp",
    "replacement": "Add the file, then set src: './art/scene.office.home.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.home.svg"
   },
   {
    "id": "scene.election-night",
-   "description": "Broadcast set behind live results",
+   "description": "Watch party crowd, with no results painted in",
    "purpose": "Sets the mood of a screen. Decoration only.",
    "screen": "night",
    "category": "scene",
@@ -813,15 +813,15 @@
    "destination": "static/art/scene.election-night.webp",
    "replacement": "Add the file, then set src: './art/scene.election-night.webp' on this ID in ASSETS.",
    "priority": 1,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg"
   },
   {
    "id": "scene.storm",
-   "description": "Prairie storm over a suburban street",
+   "description": "Storm shelter with cots and supplies",
    "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "storm",
+   "screen": "storm, proposal (emergency funding)",
    "category": "scene",
    "format": [
     "webp",
@@ -847,7 +847,7 @@
    "destination": "static/art/scene.storm.webp",
    "replacement": "Add the file, then set src: './art/scene.storm.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg"
   },
@@ -881,9 +881,179 @@
    "destination": "static/art/scene.council.webp",
    "replacement": "Add the file, then set src: './art/scene.council.webp' on this ID in ASSETS.",
    "priority": 2,
-   "status": "placeholder",
+   "status": "final",
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.council.svg"
+  },
+  {
+   "id": "scene.canvass",
+   "description": "Volunteers on a residential street",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "race, when the week includes door knocking",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.canvass.webp",
+   "replacement": "Add the file, then set src: './art/scene.canvass.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.canvass.svg"
+  },
+  {
+   "id": "scene.debate",
+   "description": "School gym set for a public forum",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "debate",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.debate.webp",
+   "replacement": "Add the file, then set src: './art/scene.debate.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.debate.svg"
+  },
+  {
+   "id": "scene.neighborhood",
+   "description": "Farmers market",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "proposal (neighborhood grants and events)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.neighborhood.webp",
+   "replacement": "Add the file, then set src: './art/scene.neighborhood.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.neighborhood.svg"
+  },
+  {
+   "id": "scene.crossing",
+   "description": "Freight train at a street crossing",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "proposal (traffic)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.crossing.webp",
+   "replacement": "Add the file, then set src: './art/scene.crossing.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.crossing.svg"
+  },
+  {
+   "id": "scene.transit",
+   "description": "Transit open house beside a bus",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "project (rapid bus)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.transit.webp",
+   "replacement": "Add the file, then set src: './art/scene.transit.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "final",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.transit.svg"
   }
  ]
 }

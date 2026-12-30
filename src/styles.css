@@ -69,4 +69,8 @@ dialog.sheet { width: 100%; max-width: 46rem; height: 100dvh; max-height: 100dvh
 @media (forced-colors: active) { .groups i, .legend i, .meter i, .swatch { forced-color-adjust: none; } }
 
 
-.scene { position: relative; overflow: hidden; margin: 0 0 1.1rem; aspect-ratio: 16 / 7; background: var(--navy-700); border-radius: var(--radius); } .scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Scenes. The interim art is about 500 px wide, so large screens show it beside the heading, not across the page. */
+.scene { overflow: hidden; aspect-ratio: 2 / 1; width: 100%; max-height: 42vh; background: var(--navy-700); border-radius: var(--radius); } .scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sheet-body > .scene { aspect-ratio: 5 / 2; } .hero > * + * { margin-top: 1rem; }
+@media (min-width: 700px) { .hero:has(.scene) { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; } .hero > * + * { margin-top: 0; } .sheet-body > .scene { max-width: 36rem; margin-inline: auto; } }
+@media (orientation: landscape) and (max-height: 480px) { .sheet-body > .scene { display: none; } }
