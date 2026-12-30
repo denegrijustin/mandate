@@ -15,6 +15,17 @@
 - A picture of a real place shown in another town's career carries a caption that says where it is
 - The scene of a meeting with the Blackfeet Nation is held back, because its own guide asks for a review by the nation's representatives first
 
+## Next, easier to play
+
+- A new start step asks what the game should handle for you: campaign weeks, ads and polls, debates, hiring suggestions, small routine spending, council votes and the first storm response. Change it later in settings
+- Office opens with today's decisions, most pressing first, each one tap from its full view. Other tabs show a line with the count and the top one
+- Hiring, budgets, city decisions and storm repair money wait for you unless you turn on automation for them, one switch each. "Handle the routine work" leaves these four off
+- Decisions made for you wait a few days first, so you can step in. Choose whether to be shown each one, and look back at what was chosen
+- New game and restart buttons in settings. Both save your current career first
+- Choose how much campaign money you start with, from a shoestring to a war chest
+- Rivals are a little weaker at Civic and Politician, and "Suggest a week for me" gives better plans
+- Saves from earlier versions open with all help off
+
 ## 0.2.1, real headlines
 
 - Fixed: careers started without real issues, because the live news index refused or timed out. The game now reads daily headline lists made from GDELT's open data

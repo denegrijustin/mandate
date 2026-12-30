@@ -1,15 +1,17 @@
 import { useSyncExternalStore } from 'react';
 import type { Command, GameState } from '../engine/types.ts';
 import { run } from '../engine/engine.ts';
-import { autosave, storageMessage } from './storage.ts';
+import { createCareer, restartOptions } from '../engine/world.ts';
+import { fmtDate } from '../engine/calendar.ts';
+import { autosave, put, storageMessage } from './storage.ts';
 
 export type Tab = 'office' | 'map' | 'government' | 'politics' | 'world';
 export interface Toast { id: number; text: string; bad: boolean }
 export interface Prefs { contrast: boolean; motion: boolean; text: number }
-export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; prefs: Prefs; updateReady: boolean }
+export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
 const PREF = 'mandate-prefs';
 function prefs(): Prefs { try { return { contrast: false, motion: false, text: 1, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { contrast: false, motion: false, text: 1 }; } }
-let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, prefs: prefs(), updateReady: false };
+let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, prefs: prefs(), updateReady: false, fresh: false };
 const subs = new Set<() => void>();
 export const getApp = () => app;
 export function set(p: Partial<App>) { app = { ...app, ...p }; subs.forEach((f) => f()); }
@@ -31,7 +33,7 @@ export function send(cmd: Command, quiet = false): boolean {
   if (!r.ok) { say(r.error, true); return false; }
   set({ game: r.state }); if (!quiet) say(r.message); saveSoon(); return true;
 }
-const levels = { urgent: 'urgent', expiring: 'expiring', emergency: 'emergencies', election: 'elections', result: 'elections', notice: 'notices' } as const;
+const levels = { urgent: 'urgent', expiring: 'expiring', emergency: 'emergencies', election: 'elections', result: 'elections', notice: 'notices', auto: 'auto' } as const;
 /** Moves time and stops for anything the player asked to be told about. */
 export function advance(days: number) {
   const g = app.game; if (!g) return;
@@ -42,7 +44,7 @@ export function advance(days: number) {
 }
 export const setSpeed = (speed: number) => set({ speed });
 export function open(link: string) {
-  const tabs: Record<string, Tab> = { map: 'map', economy: 'world' };
+  const tabs: Record<string, Tab> = { map: 'map', economy: 'world', race: 'politics' };
   if (link === 'inbox') link = 'inbox';
   if (tabs[link]) { set({ tab: tabs[link], stack: [] }); return; }
   if (app.stack.at(-1) !== link) set({ stack: [...app.stack, link], speed: 0, toast: null });
@@ -50,7 +52,13 @@ export function open(link: string) {
 export const back = () => set({ stack: app.stack.slice(0, -1) });
 export const closeAll = () => set({ stack: [] });
 export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), link] });
-export function start(game: GameState) { set({ game, tab: 'office', stack: [], speed: 0, toast: null }); void saveNow(); }
+export function start(game: GameState) { set({ fresh: false, game, tab: 'office', stack: [], speed: 0, toast: null }); void saveNow(); }
 export async function quit() { set({ speed: 0 }); await saveNow(); set({ game: null, stack: [] }); }
+/** Keeps a permanent copy of this career, then starts over. If the copy fails, nothing changes. */
+export async function newGame(again: boolean) {
+  const g = app.game; if (!g) return; set({ speed: 0 });
+  try { await saveNow(); await put(`manual-${Date.now()}`, 'manual', `Kept on ${fmtDate(g.day)}, before a new game`, g); } catch (e) { say(storageMessage(e), true); return; }
+  if (again) { start(createCareer(restartOptions(g))); say('Your old career is saved. Back to day one.'); } else set({ game: null, stack: [], fresh: true });
+}
 export function setPrefs(p: Partial<Prefs>) { const n = { ...app.prefs, ...p }; set({ prefs: n }); try { localStorage.setItem(PREF, JSON.stringify(n)); } catch { /* Settings still apply for this session. */ } }
 if (typeof document !== 'undefined') { document.addEventListener('visibilitychange', () => { if (document.hidden) { set({ speed: 0 }); if (app.game) void saveNow(); } }); addEventListener('pagehide', () => void saveNow()); }

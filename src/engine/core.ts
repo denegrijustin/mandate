@@ -84,4 +84,4 @@ export function estimate(s: GameState, p: Person, t: TraitId): { value: number; 
   return { value: Math.round(v), low: Math.round(clamp(v - spread * 1.3, 0, 100)), high: Math.round(clamp(v + spread * 1.3, 0, 100)) };
 }
 export const reputation = (p: Person) => Math.round((p.traits.competence + p.traits.integrity + p.traits.experience) / 3);
-export const DIFF = { civic: { rival: 0.82, error: 0.6 }, politician: { rival: 1, error: 1 }, statesman: { rival: 1.12, error: 1.25 }, realism: { rival: 1.2, error: 1.5 } } as const;
+export const DIFF = { civic: { rival: 0.78, error: 0.6 }, politician: { rival: 0.95, error: 1 }, statesman: { rival: 1.12, error: 1.25 }, realism: { rival: 1.2, error: 1.5 } } as const;

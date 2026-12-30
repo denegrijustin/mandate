@@ -15,6 +15,7 @@ import { weeklyRoutine } from './routine.ts';
 import { endOfficeStaff, inviteInnerCircle, openSeats, weeklyStaff } from './staffing.ts';
 import { makeMember } from './world.ts';
 import { personName } from './people.ts';
+import { campaignHelp, standingHelp, stormHelp, weeklyHelp } from './assist.ts';
 import { surface } from './agenda.ts';
 
 export const PURSUITS: Record<PursuitId, { name: string; about: string; pay: number }> = {
@@ -30,15 +31,16 @@ export function tick(s: GameState) {
   const { y, m, d, dow } = parts(s.day);
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
-  dailyEffects(s); dailyRace(s); dailyProposals(s); dailyHazard(s); dailyRecovery(s); settlePromises(s);
+  if (dow === 1) campaignHelp(s);
+  dailyEffects(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
-    weeklyRace(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s);
+    weeklyRace(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
     if (!s.race) s.player.energy = clamp(s.player.energy + 6, 0, 100);
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }
   if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
-  openRace(s, y);
+  standingHelp(s); openRace(s, y);
 }
 function openRace(s: GameState, y: number) {
   const r = s.race;
