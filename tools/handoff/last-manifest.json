@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "build": "0.2.0+39c8c07f",
- "sourceRevision": "39c8c07f1a3cb5c0a3525c7aaf3f9a10c9a9dca6",
+ "build": "0.2.0+a3f1cfb8",
+ "sourceRevision": "a3f1cfb809ec20d9b71ae1e15e4666119d4913ef",
  "assets": [
   {
    "id": "portrait.00",
@@ -37,7 +37,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.00.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -74,7 +74,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.01.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -111,7 +111,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.02.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -148,7 +148,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.03.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -185,7 +185,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.04.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -222,7 +222,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.05.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -259,7 +259,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.06.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -296,7 +296,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.07.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -333,7 +333,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.08.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -370,7 +370,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.09.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -407,7 +407,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.10.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -444,7 +444,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/portrait.11.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -479,7 +479,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.office.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -514,7 +514,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.map.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -549,7 +549,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.government.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -584,7 +584,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.politics.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -619,7 +619,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.world.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -654,7 +654,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.inbox.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -689,7 +689,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/icon.settings.svg",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -724,7 +724,7 @@
    "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/brand.icon.png",
    "interim": null,
-   "places": [],
+   "shows": "No particular place",
    "focus": null
   },
   {
@@ -743,7 +743,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "desk: briefing",
@@ -769,9 +769,7 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.mayor.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.mayor.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "Mayor’s office, Olathe, KS",
    "focus": "50% 62%"
   },
   {
@@ -790,7 +788,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "desk: briefing",
@@ -812,9 +810,7 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.campaign.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.campaign.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "Campaign headquarters, Olathe, KS",
    "focus": "50% 62%"
   },
   {
@@ -833,7 +829,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [
     "table: career"
@@ -853,88 +849,8 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.home.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.office.home.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "Corner diner, Olathe, KS",
    "focus": "50% 70%"
-  },
-  {
-   "id": "scene.election-night",
-   "description": "Watch party crowd, with no results painted in",
-   "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "night",
-   "category": "scene",
-   "format": [
-    "webp",
-    "avif"
-   ],
-   "dimensions": {
-    "width": 1600,
-    "height": 1200
-   },
-   "aspectRatio": "4:3",
-   "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
-   "hotspots": [],
-   "hotspotStatus": "none",
-   "animation": "None. Optional motion must stop under reduced motion.",
-   "variants": [
-    "default",
-    "wanted later: night, storm, winter"
-   ],
-   "accessibility": "Decorative, empty alt text",
-   "maxKB": 220,
-   "destination": "static/art/scene.election-night.webp",
-   "replacement": "Add the file, then set src: './art/scene.election-night.webp' on this ID in ASSETS.",
-   "priority": 1,
-   "status": "interim",
-   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg",
-   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.election-night.webp",
-   "places": [
-    "KS/Olathe"
-   ],
-   "focus": "50% 50%"
-  },
-  {
-   "id": "scene.storm",
-   "description": "Storm shelter with cots and supplies",
-   "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "storm, proposal (emergency funding)",
-   "category": "scene",
-   "format": [
-    "webp",
-    "avif"
-   ],
-   "dimensions": {
-    "width": 1600,
-    "height": 1200
-   },
-   "aspectRatio": "4:3",
-   "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
-   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
-   "hotspots": [],
-   "hotspotStatus": "none",
-   "animation": "None. Optional motion must stop under reduced motion.",
-   "variants": [
-    "default",
-    "wanted later: night, storm, winter"
-   ],
-   "accessibility": "Decorative, empty alt text",
-   "maxKB": 220,
-   "destination": "static/art/scene.storm.webp",
-   "replacement": "Add the file, then set src: './art/scene.storm.webp' on this ID in ASSETS.",
-   "priority": 2,
-   "status": "interim",
-   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
-   "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg",
-   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.storm.webp",
-   "places": [
-    "KS/Olathe"
-   ],
-   "focus": "50% 60%"
   },
   {
    "id": "scene.council",
@@ -952,7 +868,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -970,9 +886,7 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.council.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.council.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "Council chamber, Olathe, KS",
    "focus": "50% 35%"
   },
   {
@@ -991,7 +905,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -1009,16 +923,14 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.canvass.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.canvass.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "Residential street, Olathe, KS",
    "focus": "50% 42%"
   },
   {
-   "id": "scene.debate",
-   "description": "School gym set for a public forum",
+   "id": "scene.any.mayor",
+   "description": "Mayoral desk, close view",
    "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "debate",
+   "screen": "office, any town",
    "category": "scene",
    "format": [
     "webp",
@@ -1030,7 +942,229 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.any.mayor.webp",
+   "replacement": "Add the file, then set src: './art/scene.any.mayor.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.any.mayor.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.any.mayor.webp",
+   "shows": "No particular place",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.any.campaign",
+   "description": "Campaign tables, close view",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office, any town",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.any.campaign.webp",
+   "replacement": "Add the file, then set src: './art/scene.any.campaign.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.any.campaign.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.any.campaign.webp",
+   "shows": "No particular place",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.any.home",
+   "description": "Diner booth, close view",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office, any town",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.any.home.webp",
+   "replacement": "Add the file, then set src: './art/scene.any.home.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.any.home.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.any.home.webp",
+   "shows": "No particular place",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.any.council",
+   "description": "Council floor and speaker’s stand, close view",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "government, any town",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.any.council.webp",
+   "replacement": "Add the file, then set src: './art/scene.any.council.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.any.council.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.any.council.webp",
+   "shows": "No particular place",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.election-night",
+   "description": "Watch party crowd, with no results painted in",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "night",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.election-night.webp",
+   "replacement": "Add the file, then set src: './art/scene.election-night.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.election-night.webp",
+   "shows": "No particular place",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.storm",
+   "description": "Storm shelter with cots and supplies",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "storm, proposal (emergency funding), issues",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.storm.webp",
+   "replacement": "Add the file, then set src: './art/scene.storm.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.storm.webp",
+   "shows": "No particular place",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.debate",
+   "description": "School gym set for a public forum",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "debate, issues",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -1048,16 +1182,14 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.debate.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.debate.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "No particular place",
    "focus": "50% 62%"
   },
   {
    "id": "scene.neighborhood",
    "description": "Farmers market",
    "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "proposal (neighborhood grants and events)",
+   "screen": "proposal (neighborhood grants and events), issues",
    "category": "scene",
    "format": [
     "webp",
@@ -1069,7 +1201,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -1087,16 +1219,14 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.neighborhood.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.neighborhood.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "No particular place",
    "focus": "50% 55%"
   },
   {
    "id": "scene.crossing",
    "description": "Freight train at a street crossing",
    "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "proposal (traffic)",
+   "screen": "proposal (traffic), issues",
    "category": "scene",
    "format": [
     "webp",
@@ -1108,7 +1238,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -1126,16 +1256,14 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.crossing.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.crossing.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "No particular place",
    "focus": "50% 45%"
   },
   {
    "id": "scene.transit",
    "description": "Transit open house beside a bus",
    "purpose": "Sets the mood of a screen. Decoration only.",
-   "screen": "project (rapid bus)",
+   "screen": "project (rapid bus), issues",
    "category": "scene",
    "format": [
     "webp",
@@ -1147,7 +1275,7 @@
    },
    "aspectRatio": "4:3",
    "transparency": false,
-   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "safeCrop": "Keep the subject inside the middle half of the height",
    "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
    "hotspots": [],
    "hotspotStatus": "none",
@@ -1165,10 +1293,896 @@
    "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
    "placeholder": "12_PLACEHOLDER_ASSETS/scene.transit.svg",
    "interim": "12_PLACEHOLDER_ASSETS/interim/scene.transit.webp",
-   "places": [
-    "KS/Olathe"
-   ],
+   "shows": "No particular place",
    "focus": "50% 60%"
+  },
+  {
+   "id": "scene.stadium",
+   "description": "Stadium model on a meeting table",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "proposal (developer’s tickets)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.stadium.webp",
+   "replacement": "Add the file, then set src: './art/scene.stadium.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.stadium.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.stadium.webp",
+   "shows": "No particular place",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.capitol",
+   "description": "Podium on the capitol steps",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "title, and filing for the Montana statehouse",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.capitol.webp",
+   "replacement": "Add the file, then set src: './art/scene.capitol.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.capitol.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.capitol.webp",
+   "shows": "State capitol, Helena, MT",
+   "focus": "50% 45%"
+  },
+  {
+   "id": "scene.union-hall",
+   "description": "Hard hats on a union hall table",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (jobs), proposal (layoffs)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.union-hall.webp",
+   "replacement": "Add the file, then set src: './art/scene.union-hall.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.union-hall.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.union-hall.webp",
+   "shows": "Union hall, Butte, MT",
+   "focus": "50% 70%"
+  },
+  {
+   "id": "scene.station",
+   "description": "Passenger train at a prairie platform",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (state roads and transit)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.station.webp",
+   "replacement": "Add the file, then set src: './art/scene.station.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.station.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.station.webp",
+   "shows": "Hi-Line station, Havre, MT",
+   "focus": "50% 55%"
+  },
+  {
+   "id": "scene.orchard",
+   "description": "Cherry stand above a lake",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "race, Montana towns",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.orchard.webp",
+   "replacement": "Add the file, then set src: './art/scene.orchard.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.orchard.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.orchard.webp",
+   "shows": "Cherry stand, Flathead Lake, MT",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.dam",
+   "description": "Hydroelectric dam and power lines",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (power and water bills)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.dam.webp",
+   "replacement": "Add the file, then set src: './art/scene.dam.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.dam.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.dam.webp",
+   "shows": "Missouri River dam, Great Falls, MT",
+   "focus": "50% 45%"
+  },
+  {
+   "id": "scene.tv-debate",
+   "description": "Television debate stage",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "debate, Montana towns",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.tv-debate.webp",
+   "replacement": "Add the file, then set src: './art/scene.tv-debate.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.tv-debate.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.tv-debate.webp",
+   "shows": "Television studio, Billings, MT",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.governor",
+   "description": "Governor’s office",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (state taxes), Montana towns",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.governor.webp",
+   "replacement": "Add the file, then set src: './art/scene.governor.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.governor.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.governor.webp",
+   "shows": "Governor’s office, Helena, MT",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.statehouse",
+   "description": "House chamber",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office (Montana representative), issues (voting rules)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.statehouse.webp",
+   "replacement": "Add the file, then set src: './art/scene.statehouse.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.statehouse.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.statehouse.webp",
+   "shows": "House chamber, Helena, MT",
+   "focus": "50% 55%"
+  },
+  {
+   "id": "scene.stockyard",
+   "description": "Livestock auction on dry range",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (drought and water)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.stockyard.webp",
+   "replacement": "Add the file, then set src: './art/scene.stockyard.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.stockyard.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.stockyard.webp",
+   "shows": "Livestock auction, Miles City, MT",
+   "focus": "50% 65%"
+  },
+  {
+   "id": "scene.air-base",
+   "description": "Wildfire air base",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (wildfire)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.air-base.webp",
+   "replacement": "Add the file, then set src: './art/scene.air-base.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.air-base.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.air-base.webp",
+   "shows": "Wildfire air base, Missoula, MT",
+   "focus": "50% 45%"
+  },
+  {
+   "id": "scene.housing",
+   "description": "Homes under construction",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (housing), proposal (apartments)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.housing.webp",
+   "replacement": "Add the file, then set src: './art/scene.housing.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.housing.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.housing.webp",
+   "shows": "Housing site, Bozeman, MT",
+   "focus": "50% 50%"
+  },
+  {
+   "id": "scene.union-station",
+   "description": "Travelers in a grand station",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (federal infrastructure)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.union-station.webp",
+   "replacement": "Add the file, then set src: './art/scene.union-station.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.union-station.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.union-station.webp",
+   "shows": "Union Station, Washington, DC",
+   "focus": "50% 70%"
+  },
+  {
+   "id": "scene.capitol-hill",
+   "description": "Row houses near the Capitol",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (Social Security), race (Washington)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.capitol-hill.webp",
+   "replacement": "Add the file, then set src: './art/scene.capitol-hill.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.capitol-hill.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.capitol-hill.webp",
+   "shows": "Capitol Hill, Washington, DC",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.house-floor",
+   "description": "House floor in session",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (prices)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.house-floor.webp",
+   "replacement": "Add the file, then set src: './art/scene.house-floor.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.house-floor.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.house-floor.webp",
+   "shows": "House floor, Washington, DC",
+   "focus": "50% 55%"
+  },
+  {
+   "id": "scene.hearing",
+   "description": "Senate hearing room",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (health costs)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.hearing.webp",
+   "replacement": "Add the file, then set src: './art/scene.hearing.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.hearing.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.hearing.webp",
+   "shows": "Senate hearing room, Washington, DC",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.lobby-lunch",
+   "description": "Restaurant booth in the rain",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (technology)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.lobby-lunch.webp",
+   "replacement": "Add the file, then set src: './art/scene.lobby-lunch.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.lobby-lunch.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.lobby-lunch.webp",
+   "shows": "K Street, Washington, DC",
+   "focus": "50% 70%"
+  },
+  {
+   "id": "scene.press-club",
+   "description": "Press conference",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "world",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.press-club.webp",
+   "replacement": "Add the file, then set src: './art/scene.press-club.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.press-club.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.press-club.webp",
+   "shows": "National Press Club, Washington, DC",
+   "focus": "50% 65%"
+  },
+  {
+   "id": "scene.inauguration",
+   "description": "Inauguration crowd",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "world, around January 20 after a presidential election",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.inauguration.webp",
+   "replacement": "Add the file, then set src: './art/scene.inauguration.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.inauguration.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.inauguration.webp",
+   "shows": "Inauguration, Washington, DC",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.oval-office",
+   "description": "Oval Office",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (immigration)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.oval-office.webp",
+   "replacement": "Add the file, then set src: './art/scene.oval-office.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.oval-office.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.oval-office.webp",
+   "shows": "Oval Office, Washington, DC",
+   "focus": "50% 55%"
+  },
+  {
+   "id": "scene.situation-room",
+   "description": "Security briefing",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (defense)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.situation-room.webp",
+   "replacement": "Add the file, then set src: './art/scene.situation-room.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.situation-room.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.situation-room.webp",
+   "shows": "Situation Room, Washington, DC",
+   "focus": "50% 60%"
+  },
+  {
+   "id": "scene.rose-garden",
+   "description": "Podium in the Rose Garden",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (climate and energy)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.rose-garden.webp",
+   "replacement": "Add the file, then set src: './art/scene.rose-garden.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.rose-garden.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.rose-garden.webp",
+   "shows": "Rose Garden, Washington, DC",
+   "focus": "50% 70%"
+  },
+  {
+   "id": "scene.state-dinner",
+   "description": "Table set for a state dinner",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "issues (trade)",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.state-dinner.webp",
+   "replacement": "Add the file, then set src: './art/scene.state-dinner.webp' on this ID in ASSETS.",
+   "priority": 3,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.state-dinner.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.state-dinner.webp",
+   "shows": "State Dining Room, Washington, DC",
+   "focus": "50% 70%"
+  },
+  {
+   "id": "scene.south-lawn",
+   "description": "Helicopter on the South Lawn",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "title",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep the subject inside the middle half of the height",
+   "responsive": "Shown 2:1 on tabs and 5:2 in sheets, cover crop, placed by the focus value. At most 576 CSS pixels wide, beside the heading from 700 px up. Hidden in sheets on a landscape phone",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.south-lawn.webp",
+   "replacement": "Add the file, then set src: './art/scene.south-lawn.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "interim",
+   "license": "Generated illustration supplied by the project owner, cut from a concept board. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.south-lawn.svg",
+   "interim": "12_PLACEHOLDER_ASSETS/interim/scene.south-lawn.webp",
+   "shows": "South Lawn, Washington, DC",
+   "focus": "50% 70%"
   }
  ]
 }
