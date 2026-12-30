@@ -1,0 +1,181 @@
+import type { RngState } from './rng.ts';
+import type { Day } from './calendar.ts';
+
+/** Whole U.S. dollars. Every balance and ledger entry is an integer. */
+export type Money = number;
+export type CohortId = 'families' | 'renters' | 'trades' | 'professionals' | 'retirees';
+export type IssueId = 'roads' | 'housing' | 'safety' | 'taxes' | 'growth' | 'parks' | 'storm' | 'transit';
+export type SkillId = 'charisma' | 'trust' | 'negotiation' | 'administration' | 'crisis' | 'economics' | 'speaking' | 'endurance';
+export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'communication' | 'experience' | 'crisis';
+export type OfficeId = 'resident' | 'mayor' | 'council' | 'kansas-house';
+export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
+export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
+/** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
+export type Position = { tax: number; growth: number };
+
+export interface Player {
+  name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId;
+  family: string; party: Party; position: Position; priorities: IssueId[]; style: 'collaborative' | 'decisive' | 'analytical';
+  ambition: 'local' | 'state' | 'national'; ethics: 'strict' | 'pragmatic';
+  skills: Record<SkillId, number>; energy: number; stress: number;
+  /** Meetings and interviews left this week. */
+  attention: number;
+}
+export type BackgroundId = 'business' | 'healthcare' | 'teacher' | 'attorney' | 'veteran' | 'organizer';
+
+export interface AreaState {
+  id: string; pop: number; households: number; housing: number; jobs: number;
+  roads: number; stormwater: number; parks: number; congestion: number; affordability: number; safety: number;
+  turnout: number; cohorts: Record<CohortId, number>; lean: Position;
+  /** Approval of the player, -1 to 1, by cohort. This is the true value. Views show an estimate. */
+  approval: Record<CohortId, number>;
+}
+export interface Person {
+  id: string; name: string; age: number; portrait: number; field: string; employer: string; bio: string; objective: string;
+  traits: Record<TraitId, number>; ambition: number; confidence: number; ask: Money; floor: Money;
+  conflict: string | null; conflictKnown: boolean; relationship: number; morale: number;
+  status: 'available' | 'employed' | 'withdrawn' | 'elsewhere'; employment: { roleId: string; from: Day; to: Day | null }[];
+}
+export interface Seat { roleId: string; personId: string | null; salary: Money; since: Day | null; interim: boolean; pool: string[]; priority: HirePriority; rejected: string[] }
+export type HirePriority = 'balance' | 'competence' | 'integrity' | 'loyalty' | 'experience' | 'cost';
+
+export type ProposalStatus = 'draft' | 'staff-review' | 'pending' | 'approved' | 'external' | 'scheduled' | 'executing' | 'completed' | 'audited'
+  | 'rejected' | 'deferred' | 'withdrawn' | 'expired' | 'blocked' | 'returned';
+export type ProposalKind = 'appointment' | 'project' | 'emergency' | 'budget' | 'routine' | 'decision';
+export type RoutineCategory = 'grants' | 'studies' | 'events';
+export type Payload =
+  | { kind: 'appointment'; roleId: string; personId: string; salary: Money; interim: boolean }
+  | { kind: 'project'; terms: ProjectTerms }
+  | { kind: 'emergency'; stormId: string; amount: Money; source: 'reserves' | 'bonds' }
+  | { kind: 'budget'; draft: BudgetDraft }
+  | { kind: 'routine'; category: RoutineCategory; vendor: string; amount: Money; risk: number; areaId: string | null; pledgeTo: string | null }
+  | { kind: 'decision'; templateId: string; choice: string | null; areaId: string | null };
+export interface Approval { rev: number; hash: number; actor: string; authority: string; scope: string; day: Day; reason: string }
+export interface Proposal {
+  id: string; rev: number; kind: ProposalKind; title: string; summary: string; ownerId: string; created: Day; due: Day | null; status: ProposalStatus;
+  payload: Payload; oneTime: Money; annual: Money; source: string; areaIds: string[];
+  recommendation: string; dissent: string[]; evidence: string[]; risks: string[]; ifNothing: string; urgent: boolean; tagged: boolean;
+  approval: Approval | null; external: { body: string; day: Day; vote: RollCall | null } | null; startDay: Day | null;
+  /** Set once when execution commits. A second execution with the same key is refused. */
+  executionKey: string | null; causeId: string | null; log: { day: Day; status: ProposalStatus; note: string }[];
+}
+export interface RollCall { yes: number; no: number; needed: number; passed: boolean; votes: { memberId: string; aye: boolean; reason: string; pivotal: boolean }[] }
+export interface AuditEntry { id: string; day: Day; proposalId: string; rev: number; hash: number; action: string; actor: string; authority: string; note: string }
+export interface DelegationPolicy { id: string; category: RoutineCategory; mode: 'personal' | 'recommend' | 'delegate'; perItem: Money; per90Days: Money; maxRisk: number; expires: Day; createdBy: string }
+
+export interface CouncilMember {
+  id: string; name: string; seat: string; ward: number | null; position: Position; safety: number; neighborhoods: number;
+  relationship: number; nextElection: number; portrait: number; commitments: Record<string, number>; bio: string;
+}
+export type DeptId = 'police' | 'fire' | 'streets' | 'parks' | 'planning' | 'emergency' | 'general' | 'transfers';
+export interface BudgetDraft { fy: number; mill: number; depts: Record<DeptId, Money> }
+export type AccountId = 'general' | 'capital' | 'office' | 'campaign' | 'personal';
+export interface LedgerEntry { id: string; day: Day; account: AccountId; amount: Money; label: string; causeId: string | null }
+export interface Debt { id: string; label: string; principal: Money; original: Money; rate: number; annualPayment: Money; issued: Day; causeId: string | null }
+export interface Finance {
+  balances: Record<AccountId, Money>; opening: Record<AccountId, Money>; ledger: LedgerEntry[]; debts: Debt[]; budget: BudgetDraft;
+  adopted: { fy: number; draft: BudgetDraft } | null; revenueBase: { property: Money; sales: Money; other: Money };
+  years: { fy: number; revenue: Money; expense: Money; debtService: Money; endReserves: Money }[]; ytd: { revenue: Money; expense: Money; debtService: Money };
+}
+export interface Economy { growth: number; inflation: number; interest: number; unemployment: number; salesIndex: number; valueIndex: number; costIndex: number; confidence: number; history: { day: Day; growth: number; unemployment: number; inflation: number }[] }
+
+export type Financing = 'bonds' | 'tif' | 'cash';
+export interface ProjectTerms { template: string; site: string; scope: number; cityShare: number; financing: Financing; community: number }
+export interface Project {
+  id: string; name: string; terms: ProjectTerms; stage: 'negotiation' | 'council' | 'design' | 'construction' | 'open' | 'failed';
+  rounds: number; patience: number; partner: string; lastReply: string; counter: ProjectTerms | null; agreed: boolean; proposalId: string | null;
+  budget: Money; cityBudget: Money; spent: Money; citySpent: Money; progress: number; months: number; forecast: { cost: Money; months: number; jobs: number; homes: number; riders: number };
+  started: Day | null; opened: Day | null; overrun: number; debtId: string | null; areaIds: string[]; actual: { jobs: number; homes: number; riders: number } | null; log: { day: Day; text: string }[];
+}
+export interface Storm {
+  id: string; day: Day; kind: string; severity: number; areas: { id: string; damage: Money; repaired: number; homes: number; outage: number }[];
+  injuries: number; responseHours: number; readiness: number; stage: 'response' | 'recovery' | 'closed'; actions: string[]; damage: Money; avoided: Money; funded: Money; proposalId: string | null; report: string[];
+}
+
+export type CampaignActionType = 'doors' | 'calls' | 'townhall' | 'press' | 'debate-prep' | 'endorsement' | 'volunteers' | 'rest';
+export interface CampaignAction { type: CampaignActionType; areaId?: string; orgId?: string }
+export interface Candidate {
+  id: string; name: string; portrait: number; isPlayer: boolean; party: Party; position: Position; priorities: IssueId[]; bio: string; funds: Money; valence: number;
+  known: Record<string, number>; persuasion: Record<string, number>; endorsements: string[]; strategy: 'ground' | 'money' | 'media'; volunteers: number; lastMove: string; eliminated: boolean; formerAideId: string | null;
+}
+export interface Race {
+  id: string; office: OfficeId; title: string; year: number; phase: 'primary' | 'general'; primary: Day | null; general: Day; candidates: Candidate[];
+  areaIds: string[]; nonpartisan: boolean; debates: { day: Day; done: boolean }[]; prep: number; plan: CampaignAction[]; adSpend: { areaId: string | 'all'; weekly: Money };
+  orgs: { id: string; relations: Record<string, number>; decides: Day; choice: string | null }[]; polls: Poll[]; promises: IssueId[]; log: { day: Day; text: string }[];
+}
+export interface Poll { id: string; day: Day; field: string; sample: number; margin: number; shares: Record<string, number>; undecided: number; byArea: Record<string, Record<string, number>>; source: string }
+export interface PrecinctResult { id: string; areaId: string; votes: Record<string, number>; ballots: number; reportAt: number; advance: Record<string, number> }
+export interface ElectionNight {
+  raceId: string; office: OfficeId; title: string; kind: 'primary' | 'general'; day: Day; minute: number; end: number; registered: number;
+  precincts: PrecinctResult[]; candidateIds: string[]; names: Record<string, string>; calledFor: string | null; calledAt: number | null; speech: 'none' | 'victory' | 'concession'; finished: boolean;
+}
+export interface ElectionRecord {
+  raceId: string; office: OfficeId; title: string; kind: 'primary' | 'general'; day: Day; totals: { id: string; name: string; votes: number }[]; byArea: Record<string, Record<string, number>>;
+  turnout: number; registered: number; ballots: number; winnerIds: string[]; playerRan: boolean; certified: Day | null; recount: string | null;
+}
+
+export interface HistoryEvent { id: string; day: Day; kind: string; title: string; detail: string; causes: string[]; areaIds: string[]; money: Money; importance: 1 | 2 | 3 }
+export interface OpinionShift { day: Day; label: string; delta: number; areaId: string | null; causeId: string | null }
+export interface NewsItem { id: string; day: Day; outlet: string; headline: string; body: string; causeId: string | null; areaIds: string[] }
+export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice'; title: string; detail: string; link: string | null }
+export interface PromiseRecord { id: string; issue: IssueId; text: string; made: Day; due: Day | null; start: number; status: 'open' | 'kept' | 'broken'; to: string }
+export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'; areaId: string | null; amount: number; label: string; causeId: string | null; key?: string; cohorts?: Partial<Record<CohortId, number>> }
+
+export interface GameState {
+  schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
+  day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean;
+  alerts: { urgent: boolean; expiring: boolean; elections: boolean; emergencies: boolean; notices: boolean };
+  player: Player; office: { id: OfficeId; since: Day; until: Day | null }; pursuit: PursuitId | null;
+  areas: AreaState[]; people: Record<string, Person>; seats: Record<string, Seat>; council: CouncilMember[]; mayorName: string; managerName: string; clerkName: string;
+  proposals: Record<string, Proposal>; policies: DelegationPolicy[]; audit: AuditEntry[];
+  finance: Finance; economy: Economy; projects: Record<string, Project>; storms: Storm[]; readiness: number;
+  race: Race | null; elected: { office: OfficeId; start: Day; areaIds: string[] } | null; incoming: { name: string; start: Day } | null; innerCircle: { personId: string; from: string }[]; night: ElectionNight | null; elections: ElectionRecord[];
+  opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
+  history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
+  careerLog: { day: Day; text: string }[]; retired: boolean;
+}
+export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
+
+export type Actor = 'player' | `staff:${string}` | 'system';
+export type Command =
+  | { type: 'time.advance'; days: number; untilInterrupt: boolean }
+  | { type: 'interrupt.clear'; id: string }
+  | { type: 'briefing.read' }
+  | { type: 'alerts.set'; alerts: GameState['alerts'] }
+  | { type: 'proposal.approve'; id: string; rev: number; reason?: string }
+  | { type: 'proposal.reject'; id: string; reason?: string }
+  | { type: 'proposal.defer'; id: string; days: number }
+  | { type: 'proposal.return'; id: string }
+  | { type: 'proposal.tag'; id: string }
+  | { type: 'proposal.modify'; id: string; payload: Payload }
+  | { type: 'proposal.opinion'; id: string }
+  | { type: 'batch.approve'; items: { id: string; rev: number }[]; expectedAnnual: Money; expectedOneTime: Money; confirm: boolean }
+  | { type: 'staff.autofill'; roleIds?: string[] }
+  | { type: 'staff.select'; roleId: string; personId: string; salary?: Money; interim?: boolean }
+  | { type: 'staff.interview'; personId: string }
+  | { type: 'staff.priority'; roleId: string; priority: HirePriority }
+  | { type: 'staff.reopen'; roleId: string }
+  | { type: 'staff.dismiss'; roleId: string }
+  | { type: 'staff.raise'; roleId: string; salary: Money }
+  | { type: 'delegation.set'; category: RoutineCategory; mode: DelegationPolicy['mode']; perItem: Money; per90Days: Money; maxRisk: number; days: number }
+  | { type: 'council.meet'; memberId: string; proposalId: string | null; approach: 'listen' | 'persuade' | 'pledge' }
+  | { type: 'project.open'; terms: ProjectTerms }
+  | { type: 'project.offer'; projectId: string; terms: ProjectTerms }
+  | { type: 'project.submit'; projectId: string }
+  | { type: 'project.drop'; projectId: string }
+  | { type: 'budget.revise'; draft: BudgetDraft }
+  | { type: 'storm.act'; stormId: string; action: StormAction }
+  | { type: 'race.file'; office: OfficeId }
+  | { type: 'race.plan'; plan: CampaignAction[] }
+  | { type: 'race.ads'; areaId: string | 'all'; weekly: Money }
+  | { type: 'race.poll'; sample: number }
+  | { type: 'race.debate'; approach: 'policy' | 'contrast' | 'personal' }
+  | { type: 'race.withdraw' }
+  | { type: 'night.advance'; minutes: number }
+  | { type: 'night.speech' }
+  | { type: 'career.pursue'; pursuit: PursuitId | null }
+  | { type: 'career.retire' };
+export type StormAction = 'declare' | 'shelters' | 'mutual-aid' | 'public-briefing';
+export type Result = { ok: true; state: GameState; message: string } | { ok: false; state: GameState; error: string; code: ErrorCode };
+export type ErrorCode = 'unauthorized' | 'invalid' | 'stale' | 'funds' | 'unavailable' | 'not-found' | 'limit';
+export class EngineError extends Error { code: ErrorCode; constructor(code: ErrorCode, message: string) { super(message); this.code = code; } }
