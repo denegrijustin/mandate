@@ -11,6 +11,10 @@ export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'c
 export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
+/** Tasks the player lets the game handle. The last four are standing approvals for real decisions. No preset turns them on. */
+export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms' | 'answer' | 'hire' | 'budget' | 'repairs';
+export type Assist = Record<AssistId, boolean>;
+export type Funding = 'shoestring' | 'standard' | 'backed' | 'warchest';
 /** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
 export type Position = { tax: number; growth: number };
 
@@ -122,14 +126,14 @@ export interface NewsItem { id: string; day: Day; outlet: string; headline: stri
 export interface Headline { title: string; url: string; site: string; date: string }
 export interface AgendaItem { theme: string; level: 'local' | 'state' | 'federal'; weight: number; count: number; sources: Headline[]; /** False for a general concern that did not come from the search. */ live: boolean }
 export interface Agenda { searched: string | null; items: AgendaItem[]; surfaced: string[] }
-export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice'; title: string; detail: string; link: string | null }
+export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice' | 'auto'; title: string; detail: string; link: string | null }
 export interface PromiseRecord { id: string; issue: IssueId; text: string; made: Day; due: Day | null; start: number; status: 'open' | 'kept' | 'broken'; to: string }
 export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'; areaId: string | null; amount: number; label: string; causeId: string | null; key?: string; cohorts?: Partial<Record<CohortId, number>> }
 
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
-  day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean;
-  alerts: { urgent: boolean; expiring: boolean; elections: boolean; emergencies: boolean; notices: boolean };
+  day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean; assist: Assist; funding: Funding;
+  alerts: { urgent: boolean; expiring: boolean; elections: boolean; emergencies: boolean; notices: boolean; /** Tell the player about each decision the game makes for them. */ auto: boolean };
   player: Player; office: { id: OfficeId; since: Day; until: Day | null }; pursuit: PursuitId | null;
   /** The chosen town, or null for the guided Olathe scenario. */ place: PlaceSeed | null; agenda: Agenda | null; /** Your answer on each subject, by theme. */ stances: Record<string, string>;
   areas: AreaState[]; people: Record<string, Person>; seats: Record<string, Seat>; council: CouncilMember[]; mayorName: string; managerName: string; clerkName: string;
@@ -148,6 +152,7 @@ export type Command =
   | { type: 'interrupt.clear'; id: string }
   | { type: 'briefing.read' }
   | { type: 'alerts.set'; alerts: GameState['alerts'] }
+  | { type: 'assist.set'; assist: Assist }
   | { type: 'proposal.approve'; id: string; rev: number; reason?: string }
   | { type: 'proposal.reject'; id: string; reason?: string }
   | { type: 'proposal.defer'; id: string; days: number }

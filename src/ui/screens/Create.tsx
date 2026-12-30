@@ -7,19 +7,22 @@ import { createCareer, type NewCareer } from '../../engine/world.ts';
 import { BACKGROUNDS, ISSUES, POP_2020 } from '../../engine/content/scenario.ts';
 import { STATES } from '../../engine/content/states.ts';
 import { cash, placeFrom, type PlaceSeed } from '../../engine/place.ts';
-import type { IssueId } from '../../engine/types.ts';
+import type { Funding, IssueId } from '../../engine/types.ts';
+import { FUNDING, startingFunds } from '../../engine/assist.ts';
+import { money } from '../../engine/core.ts';
+import { AssistPicker } from './Assist.tsx';
 import { Btn, Choices, Range } from '../kit.tsx';
 import { UsMap } from '../UsMap.tsx';
 import { Portrait, PORTRAITS } from '../../assets/registry.tsx';
 import { IssueCard, PARTY_NAME } from './Issues.tsx';
 
-const HEADS = ['Where will you run?', 'Who are you?', 'What do you stand for?', 'What are people asking for?', 'Ready to begin?'], LAST = HEADS.length - 1;
+const HEADS = ['Where will you run?', 'Who are you?', 'What do you stand for?', 'What are people asking for?', 'How do you want to play?', 'Ready to begin?'], LAST = HEADS.length - 1;
 const STAGES: Record<Stage, string> = { looking: 'reading now', done: 'done', failed: 'no recent stories found' };
 const people = (n: number) => `${n.toLocaleString('en-US')} people`;
 
 export function Create({ guided, onBack }: { guided: boolean; onBack: () => void }) {
   const [step, setStep] = useState(0), [us, setUs] = useState<UsData | null>(null), [lost, setLost] = useState(false), [town, setTown] = useState<Town | null>(null), [text, setText] = useState(''), [st, setSt] = useState(''), [online, setOnline] = useState(true), [seed, setSeed] = useState<PlaceSeed | null>(null), [seek, setSeek] = useState<Search | null>(null), asked = useRef(''), stop = useRef<AbortController | null>(null), [home, setHome] = useState(false);
-  const [o, setO] = useState<NewCareer>({ seed: '', start: 'campaign', name: '', age: 38, hometown: '', portrait: 0, education: 'College degree', profession: 'teacher', family: 'Prefer not to say', party: 'Independent', position: { tax: 0, growth: 0 }, priorities: ['roads', 'safety', 'growth'], style: 'collaborative', ambition: 'local', ethics: 'strict', difficulty: 'politician', ironman: false, stances: {} });
+  const [o, setO] = useState<NewCareer>({ seed: '', start: 'campaign', name: '', age: 38, hometown: '', portrait: 0, education: 'College degree', profession: 'teacher', family: 'Prefer not to say', party: 'Independent', position: { tax: 0, growth: 0 }, priorities: ['roads', 'safety', 'growth'], style: 'collaborative', ambition: 'local', ethics: 'strict', difficulty: 'politician', ironman: false, funding: 'backed', stances: {} });
   const up = (p: Partial<NewCareer>) => setO((x) => ({ ...x, ...p })), top = useRef<HTMLHeadingElement>(null); useEffect(() => { scrollTo(0, 0); top.current?.focus(); }, [step]);
   const load = () => { setLost(false); loadUs().then((d) => { setUs(d); if (guided) setTown((t) => t ?? d.towns.find(isGuided)!); }).catch(() => setLost(true)); }; useEffect(load, []); useEffect(() => () => stop.current?.abort(), []);
   const hits = useMemo(() => (us && (text.trim() || st) ? find(us.towns, text, st) : []), [us, text, st]), near = useMemo(() => (us && town ? around(us.towns, town, 6) : []), [us, town]);
@@ -37,7 +40,7 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
     setStep(1);
   };
   const go = () => { try { stop.current?.abort(); const live = seek && Object.values(seek.found.headlines).some((l) => l.length) ? seek.found : null; start(createCareer({ ...o, place: seed, agenda: makeAgenda(seed, live), stances: Object.fromEntries(chosen), seed: o.seed.trim() || Math.random().toString(36).slice(2, 10) })); } catch (e) { say((e as Error).message, true); } };
-  const ready = step === 0 ? !!town : step === 1 ? o.name.trim() !== '' && o.age >= 18 && o.age <= 90 : step === 2 ? o.priorities.length === 3 : true;
+  const ready = step === 0 ? !!town : step === 1 ? o.name.trim() !== '' && o.age >= 18 && o.age <= 90 : step === 2 ? o.priorities.length === 3 : step === 4 ? !!o.assist : true;
   const lean = at.areas.reduce((n, a) => n + at.seeds[a.id]!.lean.tax * a.popShare, 0);
   return <main className="page create"><div><p className="soft">Step {step + 1} of {HEADS.length}{step > 0 && town ? `. ${town.name}, ${town.state}` : ''}</p><h1 ref={top} tabIndex={-1} style={{ outline: 'none' }}>{HEADS[step]}</h1></div>
     {step === 0 && (us ? <><div><p style={{ marginBottom: '.6rem' }}>Tap anywhere on the map. Tap again to pick a smaller town nearby.</p><UsMap data={us} town={town} onPick={setTown} /></div>
@@ -61,8 +64,11 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
       <p>You are running as {PARTY_NAME[o.party]}. Open an issue to see what you could do about it and who each answer pleases. Take up to {MAX_STANCES} positions, now or during the campaign. <b>{chosen.length} of {MAX_STANCES} taken.</b></p>
       <div>{local.map((x, i) => <IssueCard key={x.theme} start={i === 0} item={x} value={o.stances?.[x.theme] ?? null} me={o.position} price={(n) => cash({ place: seed }, n)} onChange={(a) => { if (a && !o.stances?.[x.theme] && chosen.length >= MAX_STANCES) { say(`Voters remember up to ${MAX_STANCES} positions. Drop one first.`, true); return; } const n = Object.fromEntries(chosen); if (a) n[x.theme] = a; else delete n[x.theme]; up({ stances: n }); }} />)}</div>
       <p className="note">State and national issues come from the same search. They reach you later, as your career grows.</p></>}</>}
+    {step === 4 && <><AssistPicker value={o.assist} onChange={(assist) => up({ assist })} />
+      <Choices legend="How much campaign money do you start with?" name="funding" value={o.funding ?? 'standard'} onChange={(funding) => up({ funding })} options={(Object.keys(FUNDING) as Funding[]).map((f) => ({ id: f, label: `${FUNDING[f].name}, ${money(startingFunds({ place: seed }, f, o.profession))}`, about: FUNDING[f].about }))} />
+      <p className="soft small">The amount depends on the size of town and your background. If you start as mayor, it waits for your first campaign.</p>
+      <Choices legend="Difficulty" name="diff" value={o.difficulty} onChange={(difficulty) => up({ difficulty })} options={[{ id: 'civic', label: 'Civic', about: 'Weaker rivals and clearer estimates' }, { id: 'politician', label: 'Politician', about: 'Even competition' }, { id: 'statesman', label: 'Statesman', about: 'Stronger rivals and fuzzier estimates' }, { id: 'realism', label: 'Realism', about: 'Tough rivals and wide uncertainty' }]} /></>}
     {step === LAST && <><Choices legend="Starting point" name="start" value={o.start} onChange={(s) => up({ start: s })} options={[{ id: 'campaign', label: 'Run for mayor in 2027', about: 'Begin June 1, 2027. Three rivals, an August primary and a November election.' }, { id: 'office', label: 'Start as mayor', about: 'Begin January 10, 2028, on your first day at city hall.' }]} />
-      <Choices legend="Difficulty" name="diff" value={o.difficulty} onChange={(difficulty) => up({ difficulty })} options={[{ id: 'civic', label: 'Civic', about: 'Weaker rivals and clearer estimates' }, { id: 'politician', label: 'Politician', about: 'Even competition' }, { id: 'statesman', label: 'Statesman', about: 'Stronger rivals and fuzzier estimates' }, { id: 'realism', label: 'Realism', about: 'Tough rivals and wide uncertainty' }]} />
       <label className="choice"><input type="checkbox" checked={o.ironman} onChange={(e) => up({ ironman: e.target.checked })} /><b>{o.ironman ? '✓ ' : ''}Permanent choices</b><small>Keeps one autosave and turns off manual saves. You cannot go back.</small></label>
       <label className="field"><span>World seed (optional)</span><input value={o.seed} maxLength={40} autoComplete="off" onChange={(e) => up({ seed: e.target.value })} /><small className="soft">The same seed, town, issues and choices replay the same way.</small></label><p className="note"><b>{o.name || 'You'}</b>, {o.age}, {B.name.toLowerCase()}, running in {at.name} as {PARTY_NAME[o.party]}. {B.strength}. {B.liability}.</p>
       {!at.olathe && <p className="soft small">The game uses one simplified city government everywhere: a mayor, six council members and a 2027 election. {at.name}’s real rules may differ. Its budget here is an estimate.</p>}{busy && <Status seek={seek} town={at.name} state={at.stateName} late />}</>}

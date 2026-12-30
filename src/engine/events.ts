@@ -1,7 +1,7 @@
 import type { GameState, IssueId, Payload, Proposal } from './types.ts';
 import { areaName, cash, heads, payCash, placeOf } from './place.ts';
 import { EVENTS, type Condition, type Effect, type EventTemplate } from './content/events.ts';
-import { area, money, news, post, record, shiftOpinion, interrupt } from './core.ts';
+import { area, money, news, post, record, shiftOpinion } from './core.ts';
 import { clamp, roll } from './rng.ts';
 import { overallApproval } from './opinion.ts';
 import { submit } from './proposals.ts';
@@ -104,7 +104,7 @@ export function dailyEffects(s: GameState) {
     if (e.type === 'opinion') shiftOpinion(s, e.areaId, e.amount, e.label, e.causeId, e.cohorts);
     else if (e.type === 'area' && e.areaId && e.key) { bump(s, e.areaId, e.key, e.amount); record(s, { kind: 'effect', title: `${e.label} shows results`, detail: `${KEY_TEXT[e.key] ?? e.key} in ${areaName(s, e.areaId)} ${e.amount > 0 ? 'rose' : 'fell'}.`, causes: [e.causeId], areaIds: [e.areaId] }); }
     else if (e.type === 'news') news(s, 'ledger', e.label, 'Growth brings new customers and new pressure on local services.', e.causeId, e.areaId ? [e.areaId] : []);
-    else if (e.type === 'event') { const t = templateOf(e.label, s); if (t && t.offices.includes(s.office.id)) { raise(s, t, e.areaId, e.causeId); interrupt(s, 'notice', eventText(s, t.title, e.areaId), 'An earlier decision has a new consequence.', 'inbox'); } }
+    else if (e.type === 'event') { const t = templateOf(e.label, s); if (t && t.offices.includes(s.office.id)) raise(s, t, e.areaId, e.causeId); }
   }
 }
 const KEY_TEXT: Record<string, string> = { roads: 'Street condition', stormwater: 'Drainage', parks: 'Park quality', congestion: 'Traffic', affordability: 'Housing affordability', safety: 'Safety', jobs: 'Jobs', housing: 'Housing supply' };

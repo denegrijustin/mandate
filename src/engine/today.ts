@@ -1,0 +1,30 @@
+import type { GameState, Proposal } from './types.ts';
+import { autoDay, coveredBy } from './authority.ts';
+import { count, inbox, urgency } from './briefing.ts';
+import { inPlay } from './agenda.ts';
+import { batchable, problem } from './proposals.ts';
+import { money } from './core.ts';
+
+/** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
+export interface TodayItem { id: string; title: string; why: string; link: string; due: number | null; auto: number | null; score: number }
+/** What needs the player, most pressing first. Reads the state and never changes it. */
+export function today(s: GameState): TodayItem[] {
+  if (s.retired || (s.night && !s.night.finished)) return [];
+  const out: TodayItem[] = [], add = (x: Partial<TodayItem> & Pick<TodayItem, 'id' | 'title' | 'why' | 'link' | 'score'>) => out.push({ due: null, auto: null, ...x });
+  const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
+  if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
+  for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
+  // Hires and small spending can be reviewed together, so each kind takes one line.
+  const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [
+    ['hires', open.filter((p) => p.kind === 'appointment' && batchable(p) && !p.tagged), (n) => `Choose your team: ${n} recommendations`], ['small', open.filter((p) => p.kind === 'routine' && !p.tagged), (n) => `Small spending: ${n} requests`]];
+  const grouped = new Set<string>();
+  for (const [id, list, title] of groups) if (list.length > 1) { for (const p of list) grouped.add(p.id); const days = list.map((p) => autoDay(s, p)); add({ id, title: title(list.length), why: id === 'hires' ? 'Those jobs stay empty until you approve someone.' : 'Requests lapse if nobody answers.', link: 'batch', due: Math.min(...list.map((p) => p.due ?? Infinity)), auto: days.every((d) => d !== null) ? Math.max(...(days as number[])) : null, score: Math.max(...list.map((p) => urgency(s, p))) + (id === 'hires' ? 12 : 0) }); }
+  for (const p of open) if (!grouped.has(p.id)) { const auto = autoDay(s, p), stuck = coveredBy(s, p) && p.kind !== 'decision' ? problem(s, p) : null; add({ id: p.id, title: p.title, why: stuck ? `The game could not settle this for you. ${stuck}` : p.oneTime ? `${money(p.oneTime)}. ${p.ifNothing}` : p.ifNothing, link: `proposal:${p.id}`, due: p.due, auto: stuck ? null : auto, score: urgency(s, p) + (p.kind === 'decision' ? 20 : 0) - (auto && !stuck ? 30 : 0) }); }
+  if (s.office.id === 'mayor' && !s.assist.council) for (const p of Object.values(s.proposals)) if (p.status === 'external' && p.external && !p.external.vote && s.player.attention > 0 && count(s, p) < 4) add({ id: `vote-${p.id}`, title: `Find votes: ${p.title}`, why: `About ${count(s, p)} of the 4 votes you need. Meet with members before the vote.`, link: `proposal:${p.id}`, due: p.external.day, score: 60 + Math.max(0, 20 - (p.external.day - s.day)) });
+  if (live && !s.assist.week && !r.plan.length) add({ id: 'week', title: 'Plan your campaign week', why: 'Nothing is scheduled, so rivals gain ground.', link: 'race', score: 90 });
+  if (live && inPlay(s, r.office).length && !inPlay(s, r.office).some((x) => s.stances[x.theme])) add({ id: 'stance', title: 'Say where you stand', why: 'Voters are asking and you have not taken a position.', link: 'issues', score: 45 });
+  if (s.office.id === 'resident' && !s.elected && !s.pursuit && (!r || r.candidates[0]!.eliminated)) add({ id: 'career', title: 'Choose your next step', why: 'You are out of office with no plans yet.', link: 'career', score: 40 });
+  return out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+}
+/** Requests the game settled under the player's standing approval, newest first. */
+export const decidedForYou = (s: GameState): Proposal[] => Object.values(s.proposals).filter((p) => p.approval && p.approval.actor !== 'player').sort((a, b) => b.approval!.day - a.approval!.day || (a.id < b.id ? 1 : -1));

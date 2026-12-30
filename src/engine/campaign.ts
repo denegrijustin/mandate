@@ -7,6 +7,7 @@ import { DIFF, area, interrupt, learn, money, newId, news, post, record, shiftOp
 import { filingDay, generalDay, parts, primaryDay, toDay } from './calendar.ts';
 import { openSeats } from './staffing.ts';
 import { personName } from './people.ts';
+import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
 import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
 export const SLOTS = (s: GameState) => (s.office.id === 'resident' ? 5 : 3);
@@ -53,13 +54,13 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
   if (s.agenda && !house && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
   if (s.agenda) for (const c of rivals) c.stances = rivalStances(s, { office }, c);
   const general = generalDay(year), needPrimary = !house && rivals.length + 1 > 2, primary = needPrimary ? primaryDay(year) : null;
-  if (s.finance.balances.campaign === 0) { const start = Math.round(campCash(s, bg.funds) * (sitting ? 1.8 : 1)); post(s, 'campaign', start, 'Starting money from supporters'); }
+  if (s.finance.balances.campaign === 0) { post(s, 'campaign', startingFunds(s, s.funding, s.player.profession, sitting), 'Starting money from supporters'); }
   const race: Race = {
     id: newId(s, 'race'), office, title: placeOf(s).offices[office], year, phase: needPrimary ? 'primary' : 'general', primary, general, candidates: [me, ...rivals], areaIds, nonpartisan: !house, debates: [...(primary ? [{ day: primary - 13, done: false }] : []), { day: general - 20, done: false }], prep: 0,
     plan: [], adSpend: { areaId: 'all', weekly: 0 }, polls: [], promises: [...s.player.priorities], log: [{ day: s.day, text: 'You filed to run.' }],
     orgs: Object.keys(ORGS).map((id, i) => ({ id, relations: Object.fromEntries([['player', bg.org === id ? 0.35 : 0], ...rivals.map((c) => [c.id, roll(s.rng, 'race') * 0.2])]), decides: (primary && i % 2 === 0 ? primary - 20 + i : general - 40 + i * 4), choice: null })),
   };
-  s.race = race; s.elected = null; openSeats(s);
+  s.race = race; s.elected = null; openSeats(s); campaignHelp(s);
   record(s, { kind: 'campaign', title: `You enter the race: ${race.title}`, detail: `${rivals.map((c) => c.name).join(', ')} ${rivals.length > 1 ? 'are' : 'is'} also running.`, importance: 2 });
   news(s, 'ledger', `${s.player.name} joins the race: ${race.title}`, `The field includes ${rivals.map((c) => `${c.name}, ${c.bio}`).join('; ')}.`);
   return race;
@@ -162,7 +163,7 @@ export function dailyRace(s: GameState) {
   }
   const d = r.debates.find((x) => !x.done && s.day >= x.day);
   if (d && !me.eliminated) {
-    if (s.day === d.day) interrupt(s, 'election', 'Debate night', 'Choose how you will approach the debate.', 'debate');
+    if (debateHelp(s)) { /* Done for the player. */ } else if (s.day === d.day) interrupt(s, 'election', 'Debate night', 'Choose how you will approach the debate.', 'debate');
     else if (s.day > d.day + 1) { d.done = true; me.valence -= 0.05; r.log.push({ day: s.day, text: 'You missed the debate. Voters noticed.' }); }
   }
 }
