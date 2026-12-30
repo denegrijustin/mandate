@@ -6,6 +6,7 @@
     { "pattern": "elskatemm.com/mandate", "zone_name": "elskatemm.com" },
     { "pattern": "elskatemm.com/mandate/*", "zone_name": "elskatemm.com" }
   ],
-  "assets": { "directory": "./public", "html_handling": "none", "binding": "ASSETS", "run_worker_first": true },
-  "main": "worker.js"
+  "assets": { "directory": "./dist", "html_handling": "none", "binding": "ASSETS", "run_worker_first": true },
+  "main": "worker.js",
+  "build": { "command": "npm run build" }
 }

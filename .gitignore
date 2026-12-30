@@ -2,3 +2,10 @@
 node_modules/
 .dev.vars*
 .env*
+
+dist/
+releases/
+*.local
+test-results/
+__pycache__/
+visual-handoff/

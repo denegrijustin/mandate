@@ -1,0 +1,49 @@
+import { useEffect, useState } from 'react';
+import { advance, getApp, open, send, set, setSpeed, useApp, type Tab } from './app/store.ts';
+import { fmtDate } from './engine/calendar.ts';
+import { important, inbox } from './engine/briefing.ts';
+import { money, pct } from './engine/core.ts';
+import { estimatedApproval } from './engine/opinion.ts';
+import type { OfficeId } from './engine/types.ts';
+import { Icon } from './assets/registry.tsx';
+import { Btn, Note } from './ui/kit.tsx';
+import { Title } from './ui/screens/Title.tsx';
+import { Government, MapScreen, Office, Politics, World } from './ui/screens/Tabs.tsx';
+import { DebateSheet, ElectionSheet, NightSheet } from './ui/screens/Race.tsx';
+import { BatchSheet, InboxSheet, ProposalSheet } from './ui/screens/Decisions.tsx';
+import { RoleSheet, TeamSheet } from './ui/screens/People.tsx';
+import { BudgetSheet, BuilderSheet, DelegationSheet, FactsSheet, MemberSheet, ProjectSheet, StormSheet } from './ui/screens/City.tsx';
+import { IssuesSheet } from './ui/screens/Issues.tsx';
+import { BriefingSheet, CareerSheet, EventSheet, FileSheet, OpinionSheet, SettingsSheet, WithdrawSheet } from './ui/screens/More.tsx';
+
+const TABS: [Tab, string][] = [['office', 'Office'], ['map', 'Map'], ['government', 'Government'], ['politics', 'Politics'], ['world', 'World']];
+const SPEEDS = [1, 2, 5, 10];
+/** Every screen above the tabs has a short address. This is the one list of them. */
+export const ROUTES = ['inbox', 'batch', 'team', 'briefing', 'builder', 'budget', 'delegation', 'facts', 'opinion', 'career', 'settings', 'night', 'debate', 'result', 'withdraw', 'race', 'issues', 'proposal:<id>', 'role:<id>', 'project:<id>', 'storm:<id>', 'member:<id>[:<proposal>]', 'event:<id>', 'election:<index>', 'file:<office>'] as const;
+function Route({ link }: { link: string }) {
+  const app = useApp(), [k, a, b] = link.split(':') as [string, string | undefined, string | undefined];
+  switch (k) {
+    case 'inbox': return <InboxSheet />; case 'batch': return <BatchSheet />; case 'team': return <TeamSheet />; case 'briefing': return <BriefingSheet />; case 'builder': return <BuilderSheet />; case 'budget': return <BudgetSheet key={app.game!.finance.budget.fy} />; case 'delegation': return <DelegationSheet />; case 'facts': return <FactsSheet />; case 'opinion': return <OpinionSheet />; case 'career': return <CareerSheet />; case 'settings': return <SettingsSheet />; case 'night': return <NightSheet />; case 'debate': return <DebateSheet />; case 'withdraw': return <WithdrawSheet />;
+    case 'issues': return <IssuesSheet />; case 'result': return <ElectionSheet i={app.game!.elections.length - 1} />; case 'election': return <ElectionSheet i={Number(a)} />; case 'proposal': return <ProposalSheet id={a!} />; case 'role': return <RoleSheet id={a!} />; case 'project': return <ProjectSheet id={a!} />; case 'storm': return <StormSheet id={a!} />; case 'member': return <MemberSheet id={a!} about={b} />; case 'event': return <EventSheet id={a!} />; case 'file': return <FileSheet office={a as OfficeId} />;
+    default: return null;
+  }
+}
+/** Opens a link from an alert, sending race links to the Politics tab. */
+const follow = (link: string) => (link === 'race' ? set({ tab: 'politics', stack: [] }) : open(link));
+export function App() {
+  const { game: s, tab, stack, speed, saveError, prefs, updateReady } = useApp(), [pace, setPace] = useState(1);
+  useEffect(() => { const h = document.documentElement; h.classList.toggle('contrast', prefs.contrast); h.classList.toggle('calm', prefs.motion); h.style.fontSize = prefs.text === 1 ? '' : `${prefs.text * 100}%`; }, [prefs]);
+  useEffect(() => { if (!speed || !s) return; const t = setInterval(() => { if (!getApp().stack.length) advance(1); }, 1100 / speed); return () => clearInterval(t); }, [speed, !s]);
+  useEffect(() => { scrollTo(0, 0); }, [tab, !s]);
+  if (!s) return <>{updateReady && <Update />}<Title /><Note /></>;
+  const box = inbox(s), next = important(s)[0], ap = estimatedApproval(s), alert = s.interrupts.at(-1), link = stack.at(-1), nightLive = !!s.night && !s.night.finished, resident = s.office.id === 'resident';
+  return <div className="app"><header className="top"><div className="top-row"><div className="grow"><div className="date">{fmtDate(s.day)}</div><div className="soft nowrap">{next ? `${next.date === s.day ? 'Today' : `${next.date - s.day} day${next.date - s.day === 1 ? '' : 's'}`}: ${next.text}` : 'No dates ahead'}</div></div><div className="soft hide-s" style={{ textAlign: 'right' }}>{resident ? (s.race ? money(s.finance.balances.campaign) : '') : `${pct(ap.approve)} approve`}<br />{resident ? (s.race ? 'campaign money' : '') : `${money(s.finance.balances.general)} reserves`}</div>
+      <button type="button" className="icon-btn" aria-label={`Inbox, ${box.length} waiting`} onClick={() => open('inbox')}><Icon id="inbox" />{box.length > 0 && <span className="badge">{box.length}</span>}</button><button type="button" className="icon-btn" aria-label="Saves and settings" onClick={() => open('settings')}><Icon id="settings" /></button></div>
+    <div className="top-row"><div className="clock" role="group" aria-label="Clock">{nightLive ? <button type="button" onClick={() => open('night')}>Go to election night</button> : <><button type="button" className="play" aria-label={speed ? 'Pause' : 'Play'} aria-pressed={speed > 0} onClick={() => setSpeed(speed ? 0 : pace)}>{speed ? '❙❙' : '▶'}</button><button type="button" aria-label={`Speed ${pace} times. Change speed`} onClick={() => { const n = SPEEDS[(SPEEDS.indexOf(pace) + 1) % SPEEDS.length]!; setPace(n); if (speed) setSpeed(n); }}>{pace}×</button><button type="button" aria-label="Advance one day" onClick={() => advance(1)}>Day</button><button type="button" aria-label="Advance one week" onClick={() => advance(7)}>Week</button><button type="button" aria-label="Advance one month" onClick={() => advance(30)}>Month</button><button type="button" aria-label="Advance to the next important event" onClick={() => advance(120)}>Next event</button></>}</div></div></header>
+    {saveError && <p className="note bad" role="alert" style={{ margin: '0' }}>{saveError}</p>}{updateReady && <Update />}
+    {tab === 'office' ? <Office /> : tab === 'map' ? <MapScreen /> : tab === 'government' ? <Government /> : tab === 'politics' ? <Politics /> : <World />}
+    {alert && !link && <div className={`alerts ${alert.level === 'emergency' ? 'emergency' : ''}`} role="alertdialog" aria-label={alert.title}><b>{alert.title}</b><p>{alert.detail}</p><div className="actions" style={{ marginTop: '.6rem' }}>{alert.link && <Btn kind="gold" onClick={() => { send({ type: 'interrupt.clear', id: alert.id }, true); follow(alert.link!); }}>Open</Btn>}<Btn onClick={() => send({ type: 'interrupt.clear', id: alert.id }, true)}>{alert.link ? 'Not now' : 'OK'}</Btn>{s.interrupts.length > 1 && <Btn kind="link" onClick={() => s.interrupts.forEach((i) => send({ type: 'interrupt.clear', id: i.id }, true))}>Clear all {s.interrupts.length}</Btn>}</div></div>}
+    <nav className="tabs" aria-label="Main">{TABS.map(([k, n]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} onClick={() => set({ tab: k })}><Icon id={k} />{n}</button>)}</nav>
+    {link ? <Route key={link} link={link} /> : <Note />}</div>;
+}
+const Update = () => <p className="note" style={{ margin: 0 }}>A new version is ready. Your saves are safe. <Btn kind="link" onClick={() => void navigator.serviceWorker.getRegistration().then((r) => r?.waiting?.postMessage('update'))}>Update now</Btn></p>;
