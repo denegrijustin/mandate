@@ -11,6 +11,10 @@ export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'c
 export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
+/** Tasks the player lets the game handle. None of them can hire, sign or commit to anything that needs approval. */
+export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms';
+export type Assist = Record<AssistId, boolean>;
+export type Funding = 'shoestring' | 'standard' | 'backed' | 'warchest';
 /** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
 export type Position = { tax: number; growth: number };
 
@@ -128,7 +132,7 @@ export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'
 
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
-  day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean;
+  day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean; assist: Assist; funding: Funding;
   alerts: { urgent: boolean; expiring: boolean; elections: boolean; emergencies: boolean; notices: boolean };
   player: Player; office: { id: OfficeId; since: Day; until: Day | null }; pursuit: PursuitId | null;
   /** The chosen town, or null for the guided Olathe scenario. */ place: PlaceSeed | null; agenda: Agenda | null; /** Your answer on each subject, by theme. */ stances: Record<string, string>;
@@ -148,6 +152,7 @@ export type Command =
   | { type: 'interrupt.clear'; id: string }
   | { type: 'briefing.read' }
   | { type: 'alerts.set'; alerts: GameState['alerts'] }
+  | { type: 'assist.set'; assist: Assist }
   | { type: 'proposal.approve'; id: string; rev: number; reason?: string }
   | { type: 'proposal.reject'; id: string; reason?: string }
   | { type: 'proposal.defer'; id: string; days: number }

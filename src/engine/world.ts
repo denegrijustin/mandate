@@ -1,4 +1,4 @@
-import type { Agenda, AreaState, BackgroundId, CohortId, CouncilMember, Difficulty, GameState, IssueId, Party, Player, Position, SkillId } from './types.ts';
+import type { Agenda, AreaState, Assist, BackgroundId, CohortId, CouncilMember, Difficulty, Funding, GameState, IssueId, Party, Player, Position, SkillId } from './types.ts';
 import { ANNUAL_GROWTH, BACKGROUNDS, MILL_2026, POP_2020 } from './content/scenario.ts';
 import { placeFrom, type PlaceSeed } from './place.ts';
 import { clamp, int, normal, pick } from './rng.ts';
@@ -10,11 +10,13 @@ import { takeOffice } from './tick.ts';
 import { makePromises, weeklyOpinion } from './opinion.ts';
 import { EngineError } from './types.ts';
 import { approachOf, MAX_STANCES } from './agenda.ts';
-export const SCHEMA = 3, GAME_VERSION = '0.2.0', DATA_VERSION = 'us-2027.1';
+import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
+export const SCHEMA = 4, GAME_VERSION = '0.2.0', DATA_VERSION = 'us-2027.1';
 
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];
   style: Player['style']; ambition: Player['ambition']; ethics: Player['ethics']; difficulty: Difficulty; ironman: boolean;
+  /** Leave out to run everything yourself. */ assist?: Assist; /** Leave out for what your background would raise. */ funding?: Funding;
   /** Leave out for the guided Olathe scenario. */ place?: PlaceSeed | null; agenda?: Agenda | null; stances?: Record<string, string>;
 }
 export function makeMember(s: GameState, seat: string, ward: number | null, nextElection: number): CouncilMember {
@@ -26,6 +28,8 @@ export function createCareer(o: NewCareer): GameState {
   if (!Number.isInteger(o.age) || o.age < 18 || o.age > 90) throw new EngineError('invalid', 'You must be between 18 and 90 to run.');
   if (new Set(o.priorities).size !== 3) throw new EngineError('invalid', 'Pick three priorities.');
   if (!Object.hasOwn(BACKGROUNDS, o.profession)) throw new EngineError('invalid', 'Pick a background.');
+  if (o.funding && !Object.hasOwn(FUNDING, o.funding)) throw new EngineError('invalid', 'Pick a starting amount.');
+  if (o.assist && ASSIST_IDS.some((k) => typeof o.assist![k] !== 'boolean')) throw new EngineError('invalid', 'Choose what the game should handle.');
   const campaign = o.start === 'campaign', day = campaign ? filingDay(2027) : termStart(2028), y = parts(day), at = placeFrom(o.place), pop = at.olathe ? POP_2020 * (1 + ANNUAL_GROWTH) ** (y.y + (y.m - 4) / 12 - 2020) : at.popStart, bg = BACKGROUNDS[o.profession];
   const cohort = (v: number) => Object.fromEntries((['families', 'renters', 'trades', 'professionals', 'retirees'] as CohortId[]).map((k) => [k, v])) as Record<CohortId, number>;
   const shareSum = at.areas.reduce((n, a) => n + a.popShare, 0);
@@ -36,7 +40,7 @@ export function createCareer(o: NewCareer): GameState {
   const depts = { ...at.depts }, zero = { general: 0, capital: 0, office: 0, campaign: 0, personal: 0 };
   const start = { ...zero, general: at.reserves, personal: bg.funds * 2 };
   const s: GameState = {
-    schema: SCHEMA, gameVersion: GAME_VERSION, dataVersion: DATA_VERSION, seed: o.seed, rng: { seed: o.seed, counters: {} }, nextId: 1, day, startDay: day, lastBriefing: day, difficulty: o.difficulty, ironman: o.ironman,
+    schema: SCHEMA, gameVersion: GAME_VERSION, dataVersion: DATA_VERSION, seed: o.seed, rng: { seed: o.seed, counters: {} }, nextId: 1, day, startDay: day, lastBriefing: day, difficulty: o.difficulty, ironman: o.ironman, assist: { ...(o.assist ?? assistAll(false)) }, funding: o.funding ?? 'standard',
     alerts: { urgent: true, expiring: true, elections: true, emergencies: true, notices: true },
     player: { name: o.name.trim(), age: o.age, hometown: o.hometown, portrait: o.portrait, education: o.education, profession: o.profession, family: o.family, party: o.party, position: { ...o.position }, priorities: [...o.priorities], style: o.style, ambition: o.ambition, ethics: o.ethics, skills, energy: 85, stress: 20, attention: 5 },
     office: { id: 'resident', since: day, until: null }, pursuit: null, place: o.place ? structuredClone(o.place) : null, agenda: o.agenda ? structuredClone(o.agenda) : null, stances: {}, areas, people: {}, seats: {}, council: [], mayorName: '', managerName: '', clerkName: '', proposals: {}, policies: [], audit: [],
@@ -49,10 +53,10 @@ export function createCareer(o: NewCareer): GameState {
   if (!campaign) for (const c of s.council) if (c.nextElection === 2027) c.nextElection = 2031;
   if (o.stances && s.agenda) for (const [t, a] of Object.entries(o.stances).slice(0, MAX_STANCES)) if (s.agenda.items.some((x) => x.theme === t) && approachOf(t, a)) s.stances[t] = a;
   weeklyOpinion(s);
-  if (campaign) { startRace(s, 'mayor', 2027); s.careerLog[0]!.text = 'Filed to run for mayor of ' + at.name; interrupt(s, 'notice', 'Welcome to the race', 'Plan your first week, then press play.', 'race'); }
+  if (campaign) { startRace(s, 'mayor', 2027); s.careerLog[0]!.text = 'Filed to run for mayor of ' + at.name; interrupt(s, 'notice', 'Welcome to the race', s.assist.week ? 'Your first week is planned. Press play to begin.' : 'Plan your first week, then press play.', 'race'); }
   else {
     s.office = { id: 'mayor', since: day, until: termStart(2032) }; s.mayorName = s.player.name; takeOffice(s); makePromises(s, s.player.priorities, s.office.until! - 30);
     record(s, { kind: 'career', title: `You take office: ${at.offices.mayor}`, importance: 3 }); news(s, 'ledger', `${s.player.name} sworn in as mayor`, 'The new mayor leads a seven-member council. The city manager runs daily operations.'); interrupt(s, 'result', 'Welcome to city hall', 'Your transition briefing is ready.', 'briefing');
   }
-  return s;
+  weeklyHelp(s); return s;
 }

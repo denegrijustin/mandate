@@ -13,6 +13,7 @@ import { debate, openings, poll, setAds, setPlan, startRace, withdraw } from './
 import { advanceNight, speak } from './election.ts';
 import { templateOf } from './events.ts';
 import { takeStance } from './agenda.ts';
+import { setAssist } from './assist.ts';
 import { assertPlayer } from './authority.ts';
 
 /** The only way to change a game. Works on a copy and returns it only if everything succeeds. */
@@ -37,6 +38,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'briefing.read': s.lastBriefing = s.day; return '';
     case 'alerts.set': { const k = ['urgent', 'expiring', 'elections', 'emergencies', 'notices'] as const; if (k.some((x) => typeof c.alerts[x] !== 'boolean')) throw new EngineError('invalid', 'Alert settings are incomplete.'); s.alerts = { ...c.alerts }; return 'Alert settings saved.'; }
 
+    case 'assist.set': return setAssist(s, c.assist);
     case 'proposal.approve': { const p = P.approve(s, actor, c.id, c.rev, c.reason); return p.status === 'external' ? `Approved. The council votes on it next.` : 'Approved.'; }
     case 'proposal.reject': {
       const p = P.get(s, c.id); if (!P.isOpen(p)) throw new EngineError('stale', 'This request is no longer waiting for you.');
@@ -66,7 +68,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
       if (s.office.id !== 'mayor') throw new EngineError('unauthorized', 'Only the mayor can delegate this.');
       if (!['grants', 'studies', 'events'].includes(c.category) || !['personal', 'recommend', 'delegate'].includes(c.mode)) throw new EngineError('unauthorized', 'Only routine Mayor’s Office spending can be delegated. Appointments, budgets, projects and emergencies always need you.');
       if (![c.perItem, c.per90Days, c.maxRisk, c.days].every((x) => Number.isInteger(x) && x >= 0) || c.perItem > Math.max(25_000, payCash(s, 25_000)) || c.per90Days > Math.max(75_000, payCash(s, 75_000)) || c.maxRisk > 60 || c.days < 1 || c.days > 365) throw new EngineError('invalid', 'Limits can be up to $25,000 each, $75,000 per 90 days, risk 60 and one year.');
-      s.policies = s.policies.filter((p) => p.category !== c.category); s.policies.push({ id: `policy-${s.nextId++}`, category: c.category, mode: c.mode, perItem: c.perItem, per90Days: c.per90Days, maxRisk: c.maxRisk, expires: s.day + c.days, createdBy: actor });
+      s.assist.spending = false; s.policies = s.policies.filter((p) => p.category !== c.category); s.policies.push({ id: `policy-${s.nextId++}`, category: c.category, mode: c.mode, perItem: c.perItem, per90Days: c.per90Days, maxRisk: c.maxRisk, expires: s.day + c.days, createdBy: actor });
       return c.mode === 'delegate' ? `Staff may approve ${c.category} up to ${money(c.perItem)} each. You can take this back at any time.` : 'Staff will bring these to you.';
     }
     case 'council.meet': return meet(s, c.memberId, c.proposalId ? P.get(s, c.proposalId) : null, c.approach);
@@ -78,8 +80,8 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'storm.act': return act(s, c.stormId, c.action);
 
     case 'race.file': { const o = openings(s).find((x) => x.office === c.office); if (!o?.eligible) throw new EngineError('unauthorized', o?.why || 'You cannot enter that race.'); if (s.interrupts.length) s.interrupts = s.interrupts.filter((i) => i.link !== 'career'); startRace(s, c.office, o.year); s.careerLog.push({ day: s.day, text: `Ran for ${o.title}, ${o.year}` }); return `You are in the race: ${o.title}.`; }
-    case 'race.plan': setPlan(s, c.plan); return 'Plan saved. It repeats each week until you change it.';
-    case 'race.ads': setAds(s, c.areaId, c.weekly); return 'Ad plan saved.';
+    case 'race.plan': setPlan(s, c.plan); s.assist.week = false; return 'Plan saved. It repeats each week until you change it.';
+    case 'race.ads': setAds(s, c.areaId, c.weekly); s.assist.ads = false; return 'Ad plan saved.';
     case 'race.poll': { const p = poll(s, c.sample); return `Poll finished. You are at ${Math.round((p.shares.player ?? 0) * 100)}%, give or take ${Math.round(p.margin * 100)} points.`; }
     case 'race.debate': return debate(s, c.approach);
     case 'race.stance': return takeStance(s, c.theme, c.approach);

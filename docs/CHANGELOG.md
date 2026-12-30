@@ -1,5 +1,13 @@
 # Release notes
 
+## Next, easier to play
+
+- A new start step asks what the game should handle for you: campaign weeks, ads and polls, debates, hiring suggestions, small routine spending, council votes and the first storm response. Change it later in settings
+- Help never hires, signs a budget, starts a project, answers a decision or spends repair money. Those still wait for you
+- Choose how much campaign money you start with, from a shoestring to a war chest
+- Rivals are a little weaker at Civic and Politician, and "Suggest a week for me" gives better plans
+- Saves from earlier versions open with all help off
+
 ## 0.2.0, start anywhere
 
 - Tap anywhere on a US map, or search by name, to run for mayor in any of 13,071 towns

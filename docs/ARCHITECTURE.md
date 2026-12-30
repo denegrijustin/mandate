@@ -12,6 +12,8 @@
 4. `execute()` checks approval, terms, authority, vote, money and availability again, then commits once under a key that cannot be reused.
 5. `delegated()` lets staff act only on routine Mayor's Office spending, inside limits you set. Repeat payments to one vendor count together, so splitting a contract does not help.
 
+**Standing help** (`assist.ts`). Seven switches, all off unless the player picks them. Helpers run inside the daily tick and call the same functions as the player's own commands. They never approve a proposal. Routine spending goes through `delegated()` like any other policy. Taking over a task by hand switches its helper off.
+
 **Money** is whole dollars. Each balance must equal its opening figure plus its ledger, and a save that does not add up is refused.
 
 **Place** (`place.ts`). A save keeps a small seed for the chosen town: name, state, county, population, outline and neighbors. Areas, precincts, budget, prices and projects are worked out from it the same way every time. Olathe is the one hand-built place, used when the seed is null.

@@ -13,18 +13,19 @@ import { DebateSheet, ElectionSheet, NightSheet } from './ui/screens/Race.tsx';
 import { BatchSheet, InboxSheet, ProposalSheet } from './ui/screens/Decisions.tsx';
 import { RoleSheet, TeamSheet } from './ui/screens/People.tsx';
 import { BudgetSheet, BuilderSheet, DelegationSheet, FactsSheet, MemberSheet, ProjectSheet, StormSheet } from './ui/screens/City.tsx';
+import { AssistSheet } from './ui/screens/Assist.tsx';
 import { IssuesSheet } from './ui/screens/Issues.tsx';
 import { BriefingSheet, CareerSheet, EventSheet, FileSheet, OpinionSheet, SettingsSheet, WithdrawSheet } from './ui/screens/More.tsx';
 
 const TABS: [Tab, string][] = [['office', 'Office'], ['map', 'Map'], ['government', 'Government'], ['politics', 'Politics'], ['world', 'World']];
 const SPEEDS = [1, 2, 5, 10];
 /** Every screen above the tabs has a short address. This is the one list of them. */
-export const ROUTES = ['inbox', 'batch', 'team', 'briefing', 'builder', 'budget', 'delegation', 'facts', 'opinion', 'career', 'settings', 'night', 'debate', 'result', 'withdraw', 'race', 'issues', 'proposal:<id>', 'role:<id>', 'project:<id>', 'storm:<id>', 'member:<id>[:<proposal>]', 'event:<id>', 'election:<index>', 'file:<office>'] as const;
+export const ROUTES = ['inbox', 'batch', 'team', 'briefing', 'builder', 'budget', 'delegation', 'facts', 'opinion', 'career', 'settings', 'night', 'debate', 'result', 'withdraw', 'race', 'issues', 'assist', 'proposal:<id>', 'role:<id>', 'project:<id>', 'storm:<id>', 'member:<id>[:<proposal>]', 'event:<id>', 'election:<index>', 'file:<office>'] as const;
 function Route({ link }: { link: string }) {
   const app = useApp(), [k, a, b] = link.split(':') as [string, string | undefined, string | undefined];
   switch (k) {
     case 'inbox': return <InboxSheet />; case 'batch': return <BatchSheet />; case 'team': return <TeamSheet />; case 'briefing': return <BriefingSheet />; case 'builder': return <BuilderSheet />; case 'budget': return <BudgetSheet key={app.game!.finance.budget.fy} />; case 'delegation': return <DelegationSheet />; case 'facts': return <FactsSheet />; case 'opinion': return <OpinionSheet />; case 'career': return <CareerSheet />; case 'settings': return <SettingsSheet />; case 'night': return <NightSheet />; case 'debate': return <DebateSheet />; case 'withdraw': return <WithdrawSheet />;
-    case 'issues': return <IssuesSheet />; case 'result': return <ElectionSheet i={app.game!.elections.length - 1} />; case 'election': return <ElectionSheet i={Number(a)} />; case 'proposal': return <ProposalSheet id={a!} />; case 'role': return <RoleSheet id={a!} />; case 'project': return <ProjectSheet id={a!} />; case 'storm': return <StormSheet id={a!} />; case 'member': return <MemberSheet id={a!} about={b} />; case 'event': return <EventSheet id={a!} />; case 'file': return <FileSheet office={a as OfficeId} />;
+    case 'assist': return <AssistSheet />; case 'issues': return <IssuesSheet />; case 'result': return <ElectionSheet i={app.game!.elections.length - 1} />; case 'election': return <ElectionSheet i={Number(a)} />; case 'proposal': return <ProposalSheet id={a!} />; case 'role': return <RoleSheet id={a!} />; case 'project': return <ProjectSheet id={a!} />; case 'storm': return <StormSheet id={a!} />; case 'member': return <MemberSheet id={a!} about={b} />; case 'event': return <EventSheet id={a!} />; case 'file': return <FileSheet office={a as OfficeId} />;
     default: return null;
   }
 }
