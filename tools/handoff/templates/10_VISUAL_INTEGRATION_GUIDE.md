@@ -4,7 +4,7 @@ Built from revision `{{REV}}`, save version {{SCHEMA}}, data {{DATA}}.
 
 | You change | Put it in |
 |---|---|
-| Portrait or scene | `static/art/<asset id>.webp`, then `src` for that ID in `src/assets/registry.tsx` |
+| Portrait or scene | `static/art/<asset id>.webp`, then `src` for that ID in `src/assets/registry.tsx`. For a scene, overwrite the interim file, then remove `interim` and set `places` |
 | Navigation icon | path data in `ICON`, same file |
 | App icon | `static/icon-512.png` and `static/icon-180.png` |
 | Colors, type, spacing, motion | values in `src/tokens.css` |

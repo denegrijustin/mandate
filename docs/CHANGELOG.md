@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased, artwork
+
+- Eleven illustrated Olathe scenes: campaign headquarters, mayor's office, diner, council chamber, canvass, debate, storm shelter, election night, transit, rail crossing and market
+- 25 more scenes for state, federal and stadium play, cataloged in `src/data/scenes.json` and kept out of the build until those screens exist
+- Scenes are tied to a place, so Olathe pictures never appear for another town
+- 412 illustrative regional profiles across 50 states, with an exact lookup that never guesses
+
 ## 0.1.0, first playable release
 
 - Olathe career from June 2027, or a start as mayor in January 2028

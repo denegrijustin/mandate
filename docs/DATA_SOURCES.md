@@ -6,6 +6,8 @@
 | 8 areas, 4 wards, 40 precincts | Made for the game | ODbL, as part of the same database | Cut along real section-line roads. **Not** official wards or precincts |
 | City government, elections, budget, census figures | Listed one by one in the game under "What is real here" and in `src/engine/content/scenario.ts` | Public facts, cited | None |
 | Neighborhood conditions, voter groups, turnout, department splits | Estimated for the game | Project license | Labeled as estimates |
+| Scene pictures: `static/art/`, `art/concepts/` | Generated illustrations supplied by the project owner, December 2026 | Supplied for this project. The package states no separate license | Cut from six boards by `tools/art/cut_scenes.py`. Reference numbers cropped off. Fictionalized, not records of real buildings |
+| 412 regional profiles: `src/data/regions.json` | Supplied with the artwork | Same | Reformatted only. Illustrative. Not checked place by place. No coordinates, boundaries or office rules, and issues are samples |
 | People, companies, outlets, council members, adviser roles | Fictional | Project license | Names are drawn from lists. Any match to a real person is a coincidence |
 
 ODbL requires that anyone who receives the map data keeps the credit and can get the derived data under the same license. Both JSON files are in this repository.

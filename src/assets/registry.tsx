@@ -1,17 +1,24 @@
 import type { ReactElement } from 'react';
 /** Every replaceable visual has a stable ID here. The visual handoff exports this list, and final art
  *  replaces an entry by giving it a `src`. Components never import art files directly. */
-export interface AssetSpec { id: string; category: 'portrait' | 'icon' | 'scene' | 'brand'; description: string; screen: string; width: number; height: number; transparent: boolean; formats: string[]; maxKB: number; priority: 1 | 2 | 3; hotspots?: string[]; safeCrop: string; src?: string }
-const scene = (id: string, description: string, screen: string, priority: 1 | 2 | 3, hotspots?: string[]): AssetSpec => ({ id, category: 'scene', description, screen, width: 1600, height: 1200, transparent: false, formats: ['webp', 'avif'], maxKB: 220, priority, safeCrop: 'Keep faces, desk and window inside the middle 60% width', ...(hotspots ? { hotspots } : {}) });
+export interface AssetSpec { id: string; category: 'portrait' | 'icon' | 'scene' | 'brand'; description: string; screen: string; width: number; height: number; transparent: boolean; formats: string[]; maxKB: number; priority: 1 | 2 | 3; hotspots?: string[]; safeCrop: string; src?: string;
+  /** The picture in `src` is a cut from a concept board. It is good enough to play with, and final art should replace it. */ interim?: boolean;
+  /** Places a scene may stand for, as "STATE/Town". A scene never appears anywhere else. */ places?: string[];
+  /** CSS object-position, so the subject survives the wide crop. */ focus?: string }
+/** The current scenes show Olathe and its surroundings. */
+const OLATHE_ONLY = ['KS/Olathe'];
+const scene = (id: string, description: string, screen: string, priority: 1 | 2 | 3, hotspots?: string[], focus = '50% 50%'): AssetSpec => ({ id, category: 'scene', description, screen, width: 1600, height: 1200, transparent: false, formats: ['webp', 'avif'], maxKB: 220, priority, safeCrop: 'Keep faces, desk and window inside the middle 60% width', ...(hotspots?.length ? { hotspots } : {}), src: `./art/${id}.webp`, interim: true, places: OLATHE_ONLY, focus });
 export const PORTRAITS = 12;
 export const ASSETS: AssetSpec[] = [
   ...Array.from({ length: PORTRAITS }, (_, i): AssetSpec => ({ id: `portrait.${String(i).padStart(2, '0')}`, category: 'portrait', description: `Original fictional adult portrait ${i + 1} of ${PORTRAITS}`, screen: 'team, candidates, council, creation', width: 512, height: 600, transparent: false, formats: ['webp', 'avif'], maxKB: 45, priority: 1, safeCrop: 'Head and shoulders inside the middle 80%' })),
   ...['office', 'map', 'government', 'politics', 'world', 'inbox', 'settings'].map((k): AssetSpec => ({ id: `icon.${k}`, category: 'icon', description: `Navigation icon: ${k}`, screen: 'shell', width: 24, height: 24, transparent: true, formats: ['svg'], maxKB: 2, priority: 2, safeCrop: 'Full bounds' })),
   { id: 'brand.icon', category: 'brand', description: 'App icon', screen: 'home screen', width: 512, height: 512, transparent: false, formats: ['png'], maxKB: 60, priority: 1, safeCrop: 'Middle 80% circle' },
-  scene('scene.office.mayor', 'Modest mayoral office at Olathe city hall', 'office', 1, ['desk: briefing', 'tv: news', 'wall-map: map', 'calendar: dates', 'cabinet: government', 'advisor: team', 'window: weather and season']),
-  scene('scene.office.campaign', 'Borrowed storefront campaign office', 'office', 1, ['desk: briefing', 'phone: race plan', 'wall-map: map']),
-  scene('scene.office.home', 'Kitchen table of a private citizen', 'office', 2, ['table: career']),
-  scene('scene.election-night', 'Broadcast set behind live results', 'night', 1), scene('scene.storm', 'Prairie storm over a suburban street', 'storm', 2), scene('scene.council', 'Council chamber with seven seats', 'government', 2),
+  scene('scene.office.mayor', 'Modest mayoral office at Olathe city hall', 'office', 1, ['desk: briefing', 'tv: news', 'wall-map: map', 'calendar: dates', 'cabinet: government', 'advisor: team', 'window: weather and season'], '50% 62%'),
+  scene('scene.office.campaign', 'Borrowed storefront campaign office', 'office', 1, ['desk: briefing', 'phone: race plan', 'wall-map: map'], '50% 62%'),
+  scene('scene.office.home', 'Corner diner where a private citizen listens to neighbors', 'office', 2, ['table: career'], '50% 70%'),
+  scene('scene.election-night', 'Watch party crowd, with no results painted in', 'night', 1), scene('scene.storm', 'Storm shelter with cots and supplies', 'storm, proposal (emergency funding)', 2, [], '50% 60%'), scene('scene.council', 'Council chamber with seven seats', 'government', 2, [], '50% 35%'),
+  scene('scene.canvass', 'Volunteers on a residential street', 'race, when the week includes door knocking', 2, [], '50% 42%'), scene('scene.debate', 'School gym set for a public forum', 'debate', 2, [], '50% 62%'), scene('scene.neighborhood', 'Farmers market', 'proposal (neighborhood grants and events)', 3, [], '50% 55%'),
+  scene('scene.crossing', 'Freight train at a street crossing', 'proposal (traffic)', 3, [], '50% 45%'), scene('scene.transit', 'Transit open house beside a bus', 'project (rapid bus)', 3, [], '50% 60%'),
 ];
 const ICON: Record<string, ReactElement> = {
   office: <path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2 20h20" />, map: <path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />, government: <path d="M3 20h18M4 9h16L12 4zM6 9v8M10 9v8M14 9v8M18 9v8" />, politics: <path d="M5 21V4m0 0h13l-3 4 3 4H5" />,
@@ -25,6 +32,12 @@ export function Portrait({ n, name, big }: { n: number; name: string; big?: bool
   const skin = SKIN[n % 6], hair = HAIR[(n * 5 + 2) % 6], coat = COAT[n % 4], long = n % 3 === 1, bald = n % 6 === 5;
   return <svg className={cls} viewBox="0 0 60 70" role="img" aria-label={`Placeholder portrait of ${name}`}><rect width="60" height="70" fill={n % 2 ? '#3a5270' : '#4d5b52'} />{long && <path d="M15 30q0-20 15-20t15 20v20H15z" fill={hair} />}<path d="M6 70q2-20 17-22h14q15 2 17 22z" fill={coat} /><path d="m24 47 6 10 6-10z" fill="#f4eedd" /><rect x="25" y="38" width="10" height="12" fill={skin} /><ellipse cx="30" cy="29" rx="11" ry="14" fill={skin} />{!bald && <path d={n % 4 < 2 ? 'M18 28q-1-16 12-16t12 16q-3-9-9-9-8 1-15 9z' : 'M18 27q0-15 12-15t12 15q-6-7-24 0z'} fill={hair} />}{n % 5 === 2 && <path d="M21 30h7v4h-7zM32 30h7v4h-7zM28 31h4" fill="none" stroke="#20180f" />}</svg>;
 }
-/** A place for illustrated backgrounds. It takes no space until final art gives the entry a `src`.
- *  Art is decoration only. Every action in a scene also exists as an ordinary control on the page. */
-export function Scene({ id }: { id: string }) { const a = ASSETS.find((x) => x.id === id); return a?.src ? <div className="scene" data-asset={id}><img src={a.src} alt="" width={a.width} height={a.height} decoding="async" /></div> : null; }
+/** Where a scene happens. The start-anywhere map will supply other places. */
+export interface Setting { state: string; town: string }
+export const OLATHE: Setting = { state: 'KS', town: 'Olathe' };
+/** Illustrated background. Shows nothing when there is no art for that exact place, so one town's picture never
+ *  stands in for another. Art is decoration only. Every action in a scene also exists as an ordinary control. */
+export function Scene({ id, at = OLATHE }: { id: string | null; at?: Setting }) {
+  const a = ASSETS.find((x) => x.id === id); if (!a?.src || !a.places?.includes(`${at.state}/${at.town}`)) return null;
+  return <div className="scene" data-asset={a.id}><img src={a.src} alt="" decoding="async" style={{ objectPosition: a.focus }} /></div>;
+}

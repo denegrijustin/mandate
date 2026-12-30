@@ -8,9 +8,9 @@ Run on December 30, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 |---|---|
 | Type check | Clean |
 | Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 2 demonstration saves |
-| Approvals, simulation and saves | 69 of 69 |
+| Approvals, simulation, saves, regions and scenes | 72 of 72 |
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
-| Browser flows | 16 of 16 |
+| Browser flows | 17 of 17, including scenes that load with no connection |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
