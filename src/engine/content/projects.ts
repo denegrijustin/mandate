@@ -28,7 +28,7 @@ export const PROJECTS: ProjectDef[] = [
       { id: 'cedar-creek', name: 'Cedar Creek, Lone Elm to Lake Olathe', areaIds: ['lone-elm', 'lake-olathe'], at: [-94.8419, 38.845], note: 'Protects growth areas before they fill in.', costFactor: 0.9, benefit: 0.8, friction: 0.1 },
     ] },
 ];
-export const PROJECT = Object.fromEntries(PROJECTS.map((p) => [p.id, p])) as Record<string, ProjectDef>;
+export const PROJECT: Record<string, ProjectDef> = Object.assign(Object.create(null), Object.fromEntries(PROJECTS.map((p) => [p.id, p])));
 export const FINANCING: Record<Financing, { name: string; about: string }> = {
   bonds: { name: 'City bonds', about: 'Borrow now and repay over 20 years with interest.' },
   tif: { name: 'Tax increment financing', about: 'New property tax from the site repays its costs, so the general fund waits years to benefit.' },

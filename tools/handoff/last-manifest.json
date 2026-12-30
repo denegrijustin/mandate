@@ -1,0 +1,889 @@
+{
+ "schema": 1,
+ "build": "0.1.0+9014c0f2.dirty",
+ "sourceRevision": "9014c0f2805e4b1c0f29913a713d373dc709ef7e",
+ "assets": [
+  {
+   "id": "portrait.00",
+   "description": "Original fictional adult portrait 1 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.00.webp",
+   "replacement": "Add the file, then set src: './art/portrait.00.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.00.svg"
+  },
+  {
+   "id": "portrait.01",
+   "description": "Original fictional adult portrait 2 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.01.webp",
+   "replacement": "Add the file, then set src: './art/portrait.01.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.01.svg"
+  },
+  {
+   "id": "portrait.02",
+   "description": "Original fictional adult portrait 3 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.02.webp",
+   "replacement": "Add the file, then set src: './art/portrait.02.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.02.svg"
+  },
+  {
+   "id": "portrait.03",
+   "description": "Original fictional adult portrait 4 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.03.webp",
+   "replacement": "Add the file, then set src: './art/portrait.03.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.03.svg"
+  },
+  {
+   "id": "portrait.04",
+   "description": "Original fictional adult portrait 5 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.04.webp",
+   "replacement": "Add the file, then set src: './art/portrait.04.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.04.svg"
+  },
+  {
+   "id": "portrait.05",
+   "description": "Original fictional adult portrait 6 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.05.webp",
+   "replacement": "Add the file, then set src: './art/portrait.05.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.05.svg"
+  },
+  {
+   "id": "portrait.06",
+   "description": "Original fictional adult portrait 7 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.06.webp",
+   "replacement": "Add the file, then set src: './art/portrait.06.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.06.svg"
+  },
+  {
+   "id": "portrait.07",
+   "description": "Original fictional adult portrait 8 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.07.webp",
+   "replacement": "Add the file, then set src: './art/portrait.07.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.07.svg"
+  },
+  {
+   "id": "portrait.08",
+   "description": "Original fictional adult portrait 9 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.08.webp",
+   "replacement": "Add the file, then set src: './art/portrait.08.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.08.svg"
+  },
+  {
+   "id": "portrait.09",
+   "description": "Original fictional adult portrait 10 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.09.webp",
+   "replacement": "Add the file, then set src: './art/portrait.09.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.09.svg"
+  },
+  {
+   "id": "portrait.10",
+   "description": "Original fictional adult portrait 11 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.10.webp",
+   "replacement": "Add the file, then set src: './art/portrait.10.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.10.svg"
+  },
+  {
+   "id": "portrait.11",
+   "description": "Original fictional adult portrait 12 of 12",
+   "purpose": "Identifies a fictional person. The same person always keeps the same portrait.",
+   "screen": "team, candidates, council, creation",
+   "category": "portrait",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 600
+   },
+   "aspectRatio": "64:75",
+   "transparency": false,
+   "safeCrop": "Head and shoulders inside the middle 80%",
+   "responsive": "Shown at 46 and 92 CSS pixels wide, cover crop",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "neutral",
+    "wanted later: pleased, concerned, older"
+   ],
+   "accessibility": "Alt text comes from the live name. Never paint a name into the image.",
+   "maxKB": 45,
+   "destination": "static/art/portrait.11.webp",
+   "replacement": "Add the file, then set src: './art/portrait.11.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/portrait.11.svg"
+  },
+  {
+   "id": "icon.office",
+   "description": "Navigation icon: office",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.office.svg"
+  },
+  {
+   "id": "icon.map",
+   "description": "Navigation icon: map",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.map.svg"
+  },
+  {
+   "id": "icon.government",
+   "description": "Navigation icon: government",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.government.svg"
+  },
+  {
+   "id": "icon.politics",
+   "description": "Navigation icon: politics",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.politics.svg"
+  },
+  {
+   "id": "icon.world",
+   "description": "Navigation icon: world",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.world.svg"
+  },
+  {
+   "id": "icon.inbox",
+   "description": "Navigation icon: inbox",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.inbox.svg"
+  },
+  {
+   "id": "icon.settings",
+   "description": "Navigation icon: settings",
+   "purpose": "Marks a navigation control that also has a text label",
+   "screen": "shell",
+   "category": "icon",
+   "format": [
+    "svg"
+   ],
+   "dimensions": {
+    "width": 24,
+    "height": 24
+   },
+   "aspectRatio": "1:1",
+   "transparency": true,
+   "safeCrop": "Full bounds",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Hidden from screen readers. The button has a text label. Must read at 24 px in one color (currentColor).",
+   "maxKB": 2,
+   "destination": "ICON in src/assets/registry.tsx (inline path data)",
+   "replacement": "Replace the path data for this ID in ICON.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/icon.settings.svg"
+  },
+  {
+   "id": "brand.icon",
+   "description": "App icon",
+   "purpose": "Home screen icon",
+   "screen": "home screen",
+   "category": "brand",
+   "format": [
+    "png"
+   ],
+   "dimensions": {
+    "width": 512,
+    "height": 512
+   },
+   "aspectRatio": "1:1",
+   "transparency": false,
+   "safeCrop": "Middle 80% circle",
+   "responsive": "Fixed size",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 60,
+   "destination": "static/icon-512.png and static/icon-180.png",
+   "replacement": "Overwrite both PNG files at 512 and 180 px.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/brand.icon.png"
+  },
+  {
+   "id": "scene.office.mayor",
+   "description": "Modest mayoral office at Olathe city hall",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [
+    "desk: briefing",
+    "tv: news",
+    "wall-map: map",
+    "calendar: dates",
+    "cabinet: government",
+    "advisor: team",
+    "window: weather and season"
+   ],
+   "hotspotStatus": "Planned. Conventional controls already exist for each. Do not draw labels into the art.",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.office.mayor.webp",
+   "replacement": "Add the file, then set src: './art/scene.office.mayor.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.mayor.svg"
+  },
+  {
+   "id": "scene.office.campaign",
+   "description": "Borrowed storefront campaign office",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [
+    "desk: briefing",
+    "phone: race plan",
+    "wall-map: map"
+   ],
+   "hotspotStatus": "Planned. Conventional controls already exist for each. Do not draw labels into the art.",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.office.campaign.webp",
+   "replacement": "Add the file, then set src: './art/scene.office.campaign.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.campaign.svg"
+  },
+  {
+   "id": "scene.office.home",
+   "description": "Kitchen table of a private citizen",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "office",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [
+    "table: career"
+   ],
+   "hotspotStatus": "Planned. Conventional controls already exist for each. Do not draw labels into the art.",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.office.home.webp",
+   "replacement": "Add the file, then set src: './art/scene.office.home.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.office.home.svg"
+  },
+  {
+   "id": "scene.election-night",
+   "description": "Broadcast set behind live results",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "night",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.election-night.webp",
+   "replacement": "Add the file, then set src: './art/scene.election-night.webp' on this ID in ASSETS.",
+   "priority": 1,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.election-night.svg"
+  },
+  {
+   "id": "scene.storm",
+   "description": "Prairie storm over a suburban street",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "storm",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.storm.webp",
+   "replacement": "Add the file, then set src: './art/scene.storm.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.storm.svg"
+  },
+  {
+   "id": "scene.council",
+   "description": "Council chamber with seven seats",
+   "purpose": "Sets the mood of a screen. Decoration only.",
+   "screen": "government",
+   "category": "scene",
+   "format": [
+    "webp",
+    "avif"
+   ],
+   "dimensions": {
+    "width": 1600,
+    "height": 1200
+   },
+   "aspectRatio": "4:3",
+   "transparency": false,
+   "safeCrop": "Keep faces, desk and window inside the middle 60% width",
+   "responsive": "Cropped to 16:7 with object-fit cover at every width",
+   "hotspots": [],
+   "hotspotStatus": "none",
+   "animation": "None. Optional motion must stop under reduced motion.",
+   "variants": [
+    "default",
+    "wanted later: night, storm, winter"
+   ],
+   "accessibility": "Decorative, empty alt text",
+   "maxKB": 220,
+   "destination": "static/art/scene.council.webp",
+   "replacement": "Add the file, then set src: './art/scene.council.webp' on this ID in ASSETS.",
+   "priority": 2,
+   "status": "placeholder",
+   "license": "Placeholder drawn in code for this project. Final art must be original and state its license.",
+   "placeholder": "12_PLACEHOLDER_ASSETS/scene.council.svg"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+# Test report, 0.1.0
+
+Run on December 30, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
+
+## Passed
+
+| Suite | Result |
+|---|---|
+| Type check | Clean |
+| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 2 demonstration saves |
+| Approvals, simulation and saves | 69 of 69 |
+| Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
+| Browser flows | 16 of 16 |
+
+**Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
+
+**Simulation.** The same seed and commands give the same result at any speed, and viewing a poll changes nothing. Budgets and population reconcile. Over 150 simulated election nights the projection desk made 68 calls and none was wrong.
+
+**Browser flows.** Campaign to election night, partial hiring slate with reload, a council roll call, project to signature, export and import by file and by copied text, damaged import, hidden page, keyboard only, largest text, high contrast, and restarting with the server switched off. Layouts at 320×568, 393×852, 440×956, 852×393, 834×1194 and 1440×900.
+
+## What it ran on
+
+| Kind | Used |
+|---|---|
+| Browser | Chromium 159.0.8154.112 only |
+| iPhone and iPad | Emulated screen size and touch in Chromium. Not a simulator, not a device |
+| Real hardware | None |
+
+## Not verified
+
+- Safari on any device, and installing to an iPhone Home Screen
+- VoiceOver or any other screen reader in use. Labels and roles are present
+- An installed copy updating itself to a newer version
+- A native iOS project. None is included
+- Recounts by petition, and offices other than mayor. They are not in this release
+
+## Speed, measured with the processor slowed four times
+
+Cold start 212 ms, advance one month 167 ms, open the map 128 ms, script memory 13 MB.

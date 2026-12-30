@@ -1,0 +1,20 @@
+// Checks packaged data. Usage: npm run validate:data
+import { readFileSync } from 'node:fs';
+import { GEO } from '../src/engine/content/geo.ts';
+import { FACTS, ORGS, ISSUES } from '../src/engine/content/scenario.ts';
+import { ROLES } from '../src/engine/content/roles.ts';
+import { PROJECTS } from '../src/engine/content/projects.ts';
+import { EVENTS } from '../src/engine/content/events.ts';
+import { fromText } from '../src/engine/save.ts';
+const bad: string[] = [], ok = (c: unknown, m: string) => { if (!c) bad.push(m); }, uniq = (l: string[], w: string) => ok(new Set(l).size === l.length, `Duplicate ${w}`);
+const geo = JSON.parse(readFileSync('src/data/olathe-geo.json', 'utf8')), ids: string[] = GEO.areas.map((a) => a.id), [x0, y0, x1, y1] = geo.bbox as number[];
+const walk = (c: unknown, f: (p: number[]) => void): void => { if (Array.isArray(c)) { if (typeof c[0] === 'number') f(c as number[]); else c.forEach((x) => walk(x, f)); } };
+ok(geo.meta.license === 'ODbL-1.0' && geo.meta.attribution, 'Map license or credit is missing'); uniq(ids, 'area id'); uniq(GEO.precincts.map((p) => p.id), 'precinct id');
+ok(Math.abs(geo.areas.reduce((n: number, a: { popShare: number }) => n + a.popShare, 0) - 1) < 0.01, 'Area population shares do not add to 1');
+for (const a of geo.areas) { for (const n of a.adjacent) { ok(ids.includes(n), `${a.id}: unknown neighbor ${n}`); ok(geo.areas.find((b: { id: string }) => b.id === n)?.adjacent.includes(a.id), `${a.id} and ${n} disagree about being neighbors`); } ok(GEO.precincts.some((p) => p.area === a.id), `${a.id} has no precincts`); walk(a.geometry.coordinates, ([x, y]) => ok(x! >= x0! - 0.01 && x! <= x1! + 0.01 && y! >= y0! - 0.01 && y! <= y1! + 0.01, `${a.id} has a point outside the map`)); }
+for (const p of GEO.precincts) ok(ids.includes(p.area), `${p.id}: unknown area`);
+uniq(FACTS.map((f) => f.id), 'fact id'); for (const f of FACTS) ok(f.source && f.claim, `${f.id}: no source`); uniq(ROLES.map((r) => r.id), 'role id'); for (const o of Object.values(ORGS)) ok(Object.hasOwn(ISSUES, o.issue), `${o.name}: unknown issue`);
+for (const d of PROJECTS) { uniq(d.sites.map((s) => s.id), `${d.id} site`); ok(d.minCityShare <= d.maxCityShare && d.scopeRange[0] <= d.defaultScope && d.defaultScope <= d.scopeRange[1], `${d.id}: bad ranges`); for (const s of d.sites) ok(s.at[0] > x0! && s.at[0] < x1! && s.at[1] > y0! && s.at[1] < y1!, `${s.id}: site is off the map`); }
+uniq(EVENTS.map((t) => t.id), 'event id'); for (const t of EVENTS) { ok(t.options.length >= 2, `${t.id}: needs two options`); uniq(t.options.map((o) => o.id), `${t.id} option`); for (const o of t.options) ok(o.upside && o.downside, `${t.id}/${o.id}: no upside or downside`); }
+for (const f of ['before-the-vote', 'half-hired']) try { fromText(readFileSync(`static/demos/${f}.json`, 'utf8')); } catch (e) { bad.push(`${f}: ${(e as Error).message}`); }
+if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`Data is valid: ${ids.length} areas, ${GEO.precincts.length} precincts, ${ROLES.length} roles, ${EVENTS.length} events, ${FACTS.length} sourced or labeled claims, 2 demonstration saves.`);

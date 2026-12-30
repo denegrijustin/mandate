@@ -1,0 +1,37 @@
+# MANDATE
+
+A single-player political career simulation. You begin as an unknown resident of Olathe, Kansas. This release covers the city: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
+
+It runs in a browser, saves on your device, and needs no account, service or connection after the first load.
+
+## Play
+
+Needs Node 22.18 or newer.
+
+```
+npm ci
+npm start        # builds, then serves http://localhost:4173
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server with live reload |
+| `npm run build` | Type check and production build into `dist/` |
+| `npm test` | Engine, approval, save and 104-simulated-year tests |
+| `npm run test:e2e` | Plays the built game in Chromium (needs Playwright) |
+| `npm run simulate -- 12 4` | Runs 4 careers of 12 years with no screen |
+| `npm run validate:data` | Checks maps, roles, events, sources and demonstration saves |
+| `npm run demo-saves` | Rebuilds the two demonstration saves |
+| `npm run handoff` | Builds `releases/MANDATE_VISUAL_HANDOFF.zip` |
+| `npm run release` | Builds the playable and source archives |
+
+## Read next
+
+- [Architecture](docs/ARCHITECTURE.md), including where it departs from the brief
+- [Tracker](docs/TRACKER.md): what works, what does not, what is next
+- [Data sources and licenses](docs/DATA_SOURCES.md)
+- [Put it on an iPhone](docs/INSTALL_IPHONE.md)
+- [Saves, upgrades and recovery](docs/SAVES.md)
+- [Test report](docs/TEST_REPORT.md)
+
+The repository also holds a small Cloudflare Worker (`worker.js`, `wrangler.jsonc`, `public/`) that serves a "Coming soon" page. The game does not depend on it, and nothing here deploys the game to it.

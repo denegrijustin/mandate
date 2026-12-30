@@ -39,6 +39,9 @@ export async function latest(): Promise<{ state: GameState; skipped: number } | 
   let skipped = 0; for (const m of await list()) { if (m.kind === 'backup' || m.kind === 'demo') continue; try { return { state: await load(m.key), skipped }; } catch { skipped++; } }
   return null;
 }
+export const framed = () => { try { return self !== top; } catch { return true; } };
+/** For places that block downloads, such as a page shown inside another site. */
+export const copySave = (s: GameState) => navigator.clipboard.writeText(JSON.stringify(toFile(s, 'Exported career')));
 export function exportFile(s: GameState) {
   const blob = new Blob([JSON.stringify(toFile(s, 'Exported career'))], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob);
   a.download = `mandate-${s.player.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${fmtDate(s.day).replace(/[ ,]+/g, '-')}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30_000);

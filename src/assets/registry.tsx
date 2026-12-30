@@ -11,7 +11,7 @@ export const ASSETS: AssetSpec[] = [
   scene('scene.office.mayor', 'Modest mayoral office at Olathe city hall', 'office', 1, ['desk: briefing', 'tv: news', 'wall-map: map', 'calendar: dates', 'cabinet: government', 'advisor: team', 'window: weather and season']),
   scene('scene.office.campaign', 'Borrowed storefront campaign office', 'office', 1, ['desk: briefing', 'phone: race plan', 'wall-map: map']),
   scene('scene.office.home', 'Kitchen table of a private citizen', 'office', 2, ['table: career']),
-  scene('scene.election-night', 'Broadcast set behind live results', 'night', 1), scene('scene.storm', 'Prairie storm over a suburban street', 'storm', 2), scene('scene.council', 'Council chamber with seven seats', 'council', 2),
+  scene('scene.election-night', 'Broadcast set behind live results', 'night', 1), scene('scene.storm', 'Prairie storm over a suburban street', 'storm', 2), scene('scene.council', 'Council chamber with seven seats', 'government', 2),
 ];
 const ICON: Record<string, ReactElement> = {
   office: <path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6M2 20h20" />, map: <path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />, government: <path d="M3 20h18M4 9h16L12 4zM6 9v8M10 9v8M14 9v8M18 9v8" />, politics: <path d="M5 21V4m0 0h13l-3 4 3 4H5" />,
@@ -25,3 +25,6 @@ export function Portrait({ n, name, big }: { n: number; name: string; big?: bool
   const skin = SKIN[n % 6], hair = HAIR[(n * 5 + 2) % 6], coat = COAT[n % 4], long = n % 3 === 1, bald = n % 6 === 5;
   return <svg className={cls} viewBox="0 0 60 70" role="img" aria-label={`Placeholder portrait of ${name}`}><rect width="60" height="70" fill={n % 2 ? '#3a5270' : '#4d5b52'} />{long && <path d="M15 30q0-20 15-20t15 20v20H15z" fill={hair} />}<path d="M6 70q2-20 17-22h14q15 2 17 22z" fill={coat} /><path d="m24 47 6 10 6-10z" fill="#f4eedd" /><rect x="25" y="38" width="10" height="12" fill={skin} /><ellipse cx="30" cy="29" rx="11" ry="14" fill={skin} />{!bald && <path d={n % 4 < 2 ? 'M18 28q-1-16 12-16t12 16q-3-9-9-9-8 1-15 9z' : 'M18 27q0-15 12-15t12 15q-6-7-24 0z'} fill={hair} />}{n % 5 === 2 && <path d="M21 30h7v4h-7zM32 30h7v4h-7zM28 31h4" fill="none" stroke="#20180f" />}</svg>;
 }
+/** A place for illustrated backgrounds. It takes no space until final art gives the entry a `src`.
+ *  Art is decoration only. Every action in a scene also exists as an ordinary control on the page. */
+export function Scene({ id }: { id: string }) { const a = ASSETS.find((x) => x.id === id); return a?.src ? <div className="scene" data-asset={id}><img src={a.src} alt="" width={a.width} height={a.height} decoding="async" /></div> : null; }
