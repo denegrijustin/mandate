@@ -22,7 +22,7 @@ export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Re
   try { return { ok: true, message: dispatch(s, cmd, actor), state: s }; }
   catch (e) { if (e instanceof EngineError) return { ok: false, state, error: e.message, code: e.code }; throw e; }
 }
-const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'notice' ? s.alerts.notices : s.alerts.elections));
+const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' ? s.alerts.notices : s.alerts.elections));
 
 function dispatch(s: GameState, c: Command, actor: Actor): string {
   assertPlayer(actor, 'This command');
@@ -36,7 +36,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     }
     case 'interrupt.clear': s.interrupts = s.interrupts.filter((i) => i.id !== c.id); return '';
     case 'briefing.read': s.lastBriefing = s.day; return '';
-    case 'alerts.set': { const k = ['urgent', 'expiring', 'elections', 'emergencies', 'notices'] as const; if (k.some((x) => typeof c.alerts[x] !== 'boolean')) throw new EngineError('invalid', 'Alert settings are incomplete.'); s.alerts = { ...c.alerts }; return 'Alert settings saved.'; }
+    case 'alerts.set': { const k = ['urgent', 'expiring', 'elections', 'emergencies', 'notices', 'auto'] as const; if (k.some((x) => typeof c.alerts[x] !== 'boolean')) throw new EngineError('invalid', 'Alert settings are incomplete.'); s.alerts = { ...c.alerts }; return 'Alert settings saved.'; }
 
     case 'assist.set': return setAssist(s, c.assist);
     case 'proposal.approve': { const p = P.approve(s, actor, c.id, c.rev, c.reason); return p.status === 'external' ? `Approved. The council votes on it next.` : 'Approved.'; }

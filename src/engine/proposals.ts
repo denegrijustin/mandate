@@ -1,7 +1,7 @@
 import type { Actor, GameState, Payload, Proposal, ProposalStatus } from './types.ts';
 import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
-import { assertPlayer, delegated, permit, termsHash } from './authority.ts';
+import { assertPlayer, coveredBy, delegated, permit, standing, termsHash, type Approver } from './authority.ts';
 import { interrupt, money, newId, record } from './core.ts';
 import { nextCouncilDay, nextMonday, toDay } from './calendar.ts';
 import { appointmentProblem, executeAppointment } from './staffing.ts';
@@ -33,17 +33,19 @@ export function submit(s: GameState, x: New): Proposal {
   };
   p.log = [{ day: s.day, status: 'staff-review', note: 'Prepared by staff' }, { day: s.day, status: 'pending', note: 'Waiting for your decision' }];
   s.proposals[p.id] = p;
+  if (coveredBy(s, p)) return p;
+  if (p.kind === 'decision' && !p.urgent) interrupt(s, 'notice', p.title, 'A decision is waiting for you.', `proposal:${p.id}`);
   if (p.urgent) interrupt(s, 'urgent', p.title, p.ifNothing, `proposal:${p.id}`);
   return p;
 }
 /** Changes material terms. Any earlier approval stops counting. */
-export function revise(s: GameState, p: Proposal, payload: Payload, costs: { oneTime: number; annual: number; summary?: string; title?: string }, note: string) {
+export function revise(s: GameState, p: Proposal, payload: Payload, costs: { oneTime: number; annual: number; summary?: string; title?: string }, note: string, actor: Approver = 'player') {
   if (!['pending', 'deferred', 'returned', 'approved', 'external', 'blocked'].includes(p.status)) throw new EngineError('invalid', 'This request can no longer be changed.');
   p.payload = payload; p.oneTime = costs.oneTime; p.annual = costs.annual; p.rev++;
   if (costs.summary) p.summary = costs.summary;
   if (costs.title) p.title = costs.title;
   p.approval = null; p.external = null; p.startDay = null;
-  audit(s, p, 'revised', 'player', 'Terms changed', note);
+  audit(s, p, 'revised', actor, 'Terms changed', note);
   setStatus(s, p, 'pending', note);
 }
 /** Reasons the request could not take effect today: funds, eligibility, availability. */
@@ -75,7 +77,12 @@ export function approve(s: GameState, actor: Actor, id: string, rev: number, rea
   commitApproval(s, p, actor, reason);
   return p;
 }
-function commitApproval(s: GameState, p: Proposal, actor: Actor, reason: string) {
+/** Approves under a switch the player turned on. Refused for anything that switch does not cover. */
+export function approveStanding(s: GameState, p: Proposal) {
+  if (!standing(s, p)) throw new EngineError('unauthorized', 'This needs your own approval.');
+  commitApproval(s, assertReady(s, p.id, p.rev), 'standing', 'Standing approval you switched on');
+}
+function commitApproval(s: GameState, p: Proposal, actor: Approver, reason: string) {
   const ok = permit(s, p.payload);
   if (!ok.allowed) throw new EngineError('unauthorized', ok.reason);
   p.approval = { rev: p.rev, hash: termsHash(p), actor, authority: ok.authority, scope: `${p.title}, revision ${p.rev}`, day: s.day, reason };
@@ -84,7 +91,7 @@ function commitApproval(s: GameState, p: Proposal, actor: Actor, reason: string)
   if (needsCouncil) {
     const day = p.kind === 'emergency' ? s.day + 2 : nextCouncilDay(s.day, p.kind === 'project' ? 16 : 4);
     p.external = { body: `${placeOf(s).name} City Council`, day, vote: null };
-    setStatus(s, p, 'external', 'You approved it. The council votes next.');
+    setStatus(s, p, 'external', actor === 'standing' ? 'Approved for you. The council votes next.' : 'You approved it. The council votes next.');
   } else schedule(s, p);
 }
 /** Approves the listed items together or none of them. Unlisted items stay pending. */
@@ -124,7 +131,8 @@ export function execute(s: GameState, p: Proposal) {
   const allowed = permit(s, p.payload);
   if (!allowed.allowed) { setStatus(s, p, 'blocked', allowed.reason); audit(s, p, 'blocked', 'system', 'Authority check', allowed.reason); return; }
   if ((allowed.external === 'council' || (p.payload.kind === 'decision' && decisionNeedsCouncil(s, p.payload))) && !p.external?.vote?.passed) { setStatus(s, p, 'blocked', 'The council has not approved it.'); return; }
-  if (ap.actor !== 'player') { const d = delegated(s, p); if (!d.ok) { p.approval = null; setStatus(s, p, 'pending', `Back to you: ${d.reason}`); audit(s, p, 'delegation refused', ap.actor, 'Delegation check', d.reason); return; } }
+  if (ap.actor === 'standing') { if (!standing(s, p)) { p.approval = null; p.external = null; p.startDay = null; setStatus(s, p, 'pending', 'Back to you: you switched this off or reserved it.'); audit(s, p, 'standing approval refused', 'standing', 'Standing approval check', 'No longer switched on'); return; } }
+  else if (ap.actor !== 'player') { const d = delegated(s, p); if (!d.ok) { p.approval = null; setStatus(s, p, 'pending', `Back to you: ${d.reason}`); audit(s, p, 'delegation refused', ap.actor, 'Delegation check', d.reason); return; } }
   const why = problem(s, p);
   if (why) {
     setStatus(s, p, 'blocked', why); audit(s, p, 'blocked', 'system', 'Final check', why);

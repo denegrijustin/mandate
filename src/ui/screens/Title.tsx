@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { list, latest, load, put, remove, storageMessage, type SlotMeta } from '../../app/storage.ts';
-import { say, start } from '../../app/store.ts';
+import { getApp, say, start } from '../../app/store.ts';
 import { fromText } from '../../engine/save.ts';
 import { Btn } from '../kit.tsx';
 import { loadUs, US_H, US_W, type UsData } from '../../app/places.ts';
@@ -24,7 +24,7 @@ export function Demos() {
   return <ul className="rows">{DEMOS.map(([id, n, t]) => <li key={id}><span className="grow"><span className="row-title">{n}</span><span className="row-sub">{t}</span></span><Btn aria-label={`Play ${n}`} onClick={() => void go(id)}>Play</Btn></li>)}</ul>;
 }
 export function Title() {
-  const [view, setView] = useState<'home' | 'new' | 'guided' | 'load'>('home'), [us, setUs] = useState<UsData | null>(null), [last, setLast] = useState<SlotMeta | null>(null);
+  const [view, setView] = useState<'home' | 'new' | 'guided' | 'load'>(getApp().fresh ? 'new' : 'home'), [us, setUs] = useState<UsData | null>(null), [last, setLast] = useState<SlotMeta | null>(null);
   useEffect(() => { list().then((l) => setLast(l.find((x) => x.kind === 'auto' || x.kind === 'manual') ?? null)).catch(() => {}); }, []);
   useEffect(() => { loadUs().then(setUs).catch(() => { /* Decoration only. The start screen reports a real problem. */ }); }, []);
   if (view === 'new' || view === 'guided') return <Create guided={view === 'guided'} onBack={() => setView('home')} />;

@@ -12,7 +12,9 @@
 4. `execute()` checks approval, terms, authority, vote, money and availability again, then commits once under a key that cannot be reused.
 5. `delegated()` lets staff act only on routine Mayor's Office spending, inside limits you set. Repeat payments to one vendor count together, so splitting a contract does not help.
 
-**Standing help** (`assist.ts`). Seven switches, all off unless the player picks them. Helpers run inside the daily tick and call the same functions as the player's own commands. They never approve a proposal. Routine spending goes through `delegated()` like any other policy. Taking over a task by hand switches its helper off.
+**Standing help** (`assist.ts`). Eleven switches, all off unless the player picks them. Helpers run inside the daily tick and call the same functions as the player's own commands. The seven routine helpers never approve a proposal. The other four (`answer`, `hire`, `budget`, `repairs`) are standing approvals the player opts into one at a time. `coveredBy()` in `authority.ts` decides what they reach, `autoDay()` gives the player a few days first, and the approval goes through the same `execute()` checks. If the switch goes off or the item is reserved before then, it returns to the player. Routine spending goes through `delegated()` like any other policy. Taking over a task by hand switches its helper off.
+
+**Today's decisions** (`today.ts`) is a ranked, read-only view of what is waiting. It holds no state of its own.
 
 **Money** is whole dollars. Each balance must equal its opening figure plus its ledger, and a save that does not add up is refused.
 

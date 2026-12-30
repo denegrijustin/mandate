@@ -1,4 +1,4 @@
-import type { Actor, DelegationPolicy, GameState, Payload, Proposal } from './types.ts';
+import type { Actor, AssistId, DelegationPolicy, GameState, Payload, Proposal } from './types.ts';
 import { EngineError } from './types.ts';
 import { hash32 } from './rng.ts';
 import { ROLE, rolesFor } from './content/roles.ts';
@@ -38,6 +38,15 @@ export function permit(s: GameState, payload: Payload): Permit {
 export function assertPlayer(actor: Actor, what: string) {
   if (actor !== 'player') throw new EngineError('unauthorized', `${what} needs your own approval. ${actor === 'system' ? 'The game' : 'Staff'} cannot do it for you.`);
 }
+/** Who a request was approved by. `standing` means a switch the player turned on for that kind of decision. */
+export type Approver = Actor | 'standing';
+const STANDING: Partial<Record<Proposal['kind'], AssistId>> = { decision: 'answer', appointment: 'hire', budget: 'budget', emergency: 'repairs' };
+/** Whether the player switched on standing approval for this kind of request. Projects have none, and reserved items never qualify. */
+export const standing = (s: GameState, p: Proposal) => { const k = STANDING[p.kind]; return !!k && s.assist[k] && !p.tagged && !s.retired; };
+/** True while the game may still settle it. Anything the player chose, changed or set aside stays with the player. */
+export const coveredBy = (s: GameState, p: Proposal) => standing(s, p) && p.status === 'pending' && p.rev === 1 && p.ownerId !== 'player';
+/** The player gets a few days to step in first, or one day for storm repairs. */
+export const autoDay = (s: GameState, p: Proposal): number | null => (coveredBy(s, p) ? Math.max(s.day + 1, p.created + (p.kind === 'emergency' ? 1 : 3)) : null);
 export const DELEGATE_ROLE: Record<DelegationPolicy['category'], string> = { grants: 'council-liaison', studies: 'planning-adviser', events: 'communications' };
 
 /** Whether staff may execute one routine item. The most restrictive rule wins and anything unclear is denied. */

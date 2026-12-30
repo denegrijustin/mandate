@@ -41,7 +41,7 @@ export function createCareer(o: NewCareer): GameState {
   const start = { ...zero, general: at.reserves, personal: bg.funds * 2 };
   const s: GameState = {
     schema: SCHEMA, gameVersion: GAME_VERSION, dataVersion: DATA_VERSION, seed: o.seed, rng: { seed: o.seed, counters: {} }, nextId: 1, day, startDay: day, lastBriefing: day, difficulty: o.difficulty, ironman: o.ironman, assist: { ...(o.assist ?? assistAll(false)) }, funding: o.funding ?? 'standard',
-    alerts: { urgent: true, expiring: true, elections: true, emergencies: true, notices: true },
+    alerts: { urgent: true, expiring: true, elections: true, emergencies: true, notices: true, auto: true },
     player: { name: o.name.trim(), age: o.age, hometown: o.hometown, portrait: o.portrait, education: o.education, profession: o.profession, family: o.family, party: o.party, position: { ...o.position }, priorities: [...o.priorities], style: o.style, ambition: o.ambition, ethics: o.ethics, skills, energy: 85, stress: 20, attention: 5 },
     office: { id: 'resident', since: day, until: null }, pursuit: null, place: o.place ? structuredClone(o.place) : null, agenda: o.agenda ? structuredClone(o.agenda) : null, stances: {}, areas, people: {}, seats: {}, council: [], mayorName: '', managerName: '', clerkName: '', proposals: {}, policies: [], audit: [],
     finance: { balances: { ...start }, opening: { ...start }, ledger: [], debts: [], budget: { fy: y.y, mill: MILL_2026, depts }, adopted: null, revenueBase: { ...at.revenue }, years: [], ytd: { revenue: 0, expense: 0, debtService: 0 } },
@@ -59,4 +59,12 @@ export function createCareer(o: NewCareer): GameState {
     record(s, { kind: 'career', title: `You take office: ${at.offices.mayor}`, importance: 3 }); news(s, 'ledger', `${s.player.name} sworn in as mayor`, 'The new mayor leads a seven-member council. The city manager runs daily operations.'); interrupt(s, 'result', 'Welcome to city hall', 'Your transition briefing is ready.', 'briefing');
   }
   weeklyHelp(s); return s;
+}
+/** Everything needed to begin this career again: same person, town, issues and world seed, on day one. */
+export function restartOptions(s: GameState): NewCareer {
+  const p = s.player, local = new Set(s.agenda?.items.filter((x) => x.level === 'local').map((x) => x.theme));
+  return {
+    seed: s.seed, start: s.careerLog[0]?.text === 'Began as mayor' ? 'office' : 'campaign', name: p.name, age: p.age, hometown: p.hometown, portrait: p.portrait, education: p.education, profession: p.profession, family: p.family, party: p.party, position: { ...p.position }, priorities: [...p.priorities], style: p.style, ambition: p.ambition, ethics: p.ethics,
+    difficulty: s.difficulty, ironman: s.ironman, assist: { ...s.assist }, funding: s.funding, place: s.place, agenda: s.agenda ? { ...s.agenda, surfaced: [...local] } : null, stances: Object.fromEntries(Object.entries(s.stances).filter(([t]) => local.has(t))),
+  };
 }

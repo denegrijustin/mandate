@@ -18,8 +18,8 @@ export const MIGRATIONS: Record<number, (s: Json) => Json> = {
   1: (s) => ({ ...s, schema: 2, alerts: typeof s.alerts === 'object' && s.alerts ? s.alerts : { urgent: true, expiring: true, elections: true, emergencies: true, notices: s.alerts !== false }, innerCircle: s.innerCircle ?? [], incoming: s.incoming ?? null }),
   // Version 2 knew only Olathe, and named the state legislature after Kansas.
   2: (s) => ({ ...(JSON.parse(JSON.stringify(s).replaceAll('"kansas-house"', '"state-house"')) as Json), schema: 3, place: null, agenda: null, stances: {} }),
-  // Version 3 had no standing help and one starting amount.
-  3: (s) => ({ ...s, schema: 4, assist: assistAll(false), funding: 'standard' }),
+  // Version 3 had no standing help, no alert for it and one starting amount.
+  3: (s) => ({ ...s, schema: 4, alerts: { ...(s.alerts as Json), auto: true }, assist: assistAll(false), funding: 'standard' }),
 };
 export class SaveError extends Error {}
 const obj = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);

@@ -6,6 +6,8 @@ import { assistAll, FUNDING, startingFunds } from '../../src/engine/assist.ts';
 import { inbox } from '../../src/engine/briefing.ts';
 import { reconcile } from '../../src/engine/core.ts';
 import { checksum, fromText, toFile } from '../../src/engine/save.ts';
+import { decidedForYou, today } from '../../src/engine/today.ts';
+import { createCareer, restartOptions } from '../../src/engine/world.ts';
 import { strike } from '../../src/engine/storm.ts';
 import type { Funding, GameState } from '../../src/engine/types.ts';
 const on = assistAll(true), off = assistAll(false);
@@ -40,6 +42,36 @@ describe('help the player asked for', () => {
   });
   it('refuses incomplete settings and staff who try to change them', () => { const s = campaign(); expect(refused(s, { type: 'assist.set', assist: { week: true } as never })).toBe('invalid'); expect(refused(s, { type: 'assist.set', assist: on }, 'system')).toBe('unauthorized'); });
 });
+const big = { ...on, answer: true, hire: true, budget: true, repairs: true };
+const settled = (s: GameState) => decidedForYou(s);
+describe('standing approval for real decisions', () => {
+  it('is never part of a preset', () => { for (const k of ['answer', 'hire', 'budget', 'repairs'] as const) expect(assistAll(true)[k]).toBe(false); });
+  it('runs a year of city business with a full record and a clean ledger', () => {
+    const s = days(office('auto-year', { assist: big }), 365), done = settled(s), kinds = new Set(done.map((p) => p.kind)); expect(kinds).toContain('appointment'); expect(kinds).toContain('decision'); expect(kinds).toContain('budget'); expect(s.projects).toEqual({});
+    for (const p of done.filter((x) => x.approval!.actor === 'standing')) { expect(p.approval!.day - p.created).toBeGreaterThanOrEqual(p.kind === 'emergency' ? 1 : 3); expect(s.audit.some((a) => a.proposalId === p.id && a.action === 'approved' && a.actor === 'standing')).toBe(true); }
+    expect(hires(s).length).toBeGreaterThan(3); expect(Object.values(reconcile(s)).every((d) => d === 0)).toBe(true);
+  });
+  it('keeps to one kind of decision when only that one is on', () => { const s = days(office('auto-one', { assist: { ...on, hire: true } }), 300); expect(settled(s).filter((p) => p.approval!.actor === 'standing').every((p) => p.kind === 'appointment')).toBe(true); expect(hires(s).length).toBeGreaterThan(0); });
+  it('leaves alone what the player reserved, set aside or changed', () => {
+    let s = days(office('auto-mine', { assist: { ...on, hiring: true } }), 1); const [a, b] = inbox(s).filter((p) => p.kind === 'appointment'); s = must(s, { type: 'proposal.tag', id: a!.id }); s = must(s, { type: 'proposal.defer', id: b!.id, days: 20 }); s = must(s, { type: 'assist.set', assist: big }); s = days(s, 10); expect(s.proposals[a!.id]!.approval).toBeNull(); expect(s.proposals[b!.id]!.approval).toBeNull(); expect(settled(s).length).toBeGreaterThan(0);
+  });
+  it('stops an approved item that has not happened yet when it is switched off', () => {
+    let s = days(office('auto-stop', { assist: big }), 3); const p = settled(s).find((x) => x.kind === 'appointment' && x.status === 'scheduled')!; expect(p).toBeTruthy(); s = must(s, { type: 'assist.set', assist: off }); s = days(s, 14); expect(s.proposals[p.id]!.executionKey).toBeNull(); expect(hires(s)).toEqual([]);
+  });
+  it('sends repair money to the council, which still votes', () => { let s = office('auto-storm', { assist: big }); strike(s); s = days(s, 3); const p = Object.values(s.proposals).find((x) => x.kind === 'emergency')!; expect(p.approval!.actor).toBe('standing'); expect(p.external).toBeTruthy(); });
+  it('cannot be claimed by staff', () => { const s = days(office('auto-staff', { assist: big }), 1), p = inbox(s)[0]!; expect(refused(s, { type: 'proposal.approve', id: p.id, rev: p.rev }, 'system')).toBe('unauthorized'); expect(refused(s, { type: 'proposal.approve', id: p.id, rev: p.rev }, 'standing' as never)).toBe('unauthorized'); });
+  it('tells the player only when they want to know', () => { const s = days(office('auto-tell', { assist: big }), 5); expect(s.interrupts.some((i) => i.level === 'auto')).toBe(true); const q = days(must(office('auto-tell', { assist: big }), { type: 'alerts.set', alerts: { ...s.alerts, auto: false } }), 5); expect(q.interrupts.some((i) => i.level === 'auto')).toBe(false); expect(settled(q).length).toBeGreaterThan(0); expect(today(q).every((x) => x.auto === null)).toBe(true); });
+});
+describe('decisions for today', () => {
+  it('lists what needs the player, links each one, and changes nothing', () => {
+    const c = campaign('today'), before = checksum(c); expect(today(c)[0]).toMatchObject({ id: 'week', link: 'race' }); expect(checksum(c)).toBe(before);
+    let s = office('today-office'); strike(s); s = must(s, { type: 'staff.autofill' }); const l = today(s); expect(l[0]!.link).toMatch(/^storm:/); expect(l.some((x) => x.id === 'hires')).toBe(true); expect(l.some((x) => x.link.startsWith('proposal:'))).toBe(true); expect([...l].sort((a, b) => b.score - a.score).map((x) => x.id)).toEqual(l.map((x) => x.id));
+  });
+  it('is quiet when help has it covered', () => expect(today(campaign('today', { assist: on })).some((x) => x.id === 'week')).toBe(false));
+});
+describe('restart', () => {
+  it('goes back to the same first day', () => { for (const make of [() => campaign('again', { funding: 'backed', assist: on, place: town('Marfa', 'TX') }), () => office('again')]) { const s = make(); expect(checksum(createCareer(restartOptions(days(s, 50))))).toBe(checksum(s)); } });
+});
 describe('starting money', () => {
   it('matches what the start screen shows, in any size of town', () => {
     for (const place of [null, town('Marfa', 'TX')]) { let last = 0; for (const funding of Object.keys(FUNDING) as Funding[]) { const s = campaign('money', { funding, place }), n = startingFunds({ place }, funding, s.player.profession); expect(s.finance.balances.campaign).toBe(n); expect(n).toBeGreaterThan(last); last = n; } }
@@ -48,6 +80,6 @@ describe('starting money', () => {
 });
 it('opens a version 3 save with all help off and rejects damaged settings', () => {
   const pack = (f: (st: Record<string, unknown>) => void) => { const o = JSON.parse(JSON.stringify(toFile(office('old')))); f(o.state); o.schema = o.state.schema; o.checksum = checksum(o.state); return JSON.stringify(o); };
-  const r = fromText(pack((st) => { st.schema = 3; delete st.assist; delete st.funding; })); expect(r.migratedFrom).toBe(3); expect(r.state.assist).toEqual(off); expect(r.state.funding).toBe('standard'); days(r.state, 10);
+  const r = fromText(pack((st) => { st.schema = 3; delete st.assist; delete st.funding; delete (st.alerts as Record<string, unknown>).auto; })); expect(r.migratedFrom).toBe(3); expect(r.state.assist).toEqual(off); expect(r.state.funding).toBe('standard'); expect(r.state.alerts.auto).toBe(true); days(r.state, 10);
   expect(() => fromText(pack((st) => { st.assist = { week: 'yes' }; }))).toThrow(); expect(() => fromText(pack((st) => { st.funding = '__x'; }))).toThrow();
 });

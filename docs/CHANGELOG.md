@@ -3,7 +3,10 @@
 ## Next, easier to play
 
 - A new start step asks what the game should handle for you: campaign weeks, ads and polls, debates, hiring suggestions, small routine spending, council votes and the first storm response. Change it later in settings
-- Help never hires, signs a budget, starts a project, answers a decision or spends repair money. Those still wait for you
+- Office opens with today's decisions, most pressing first, each one tap from its full view. Other tabs show a line with the count and the top one
+- Hiring, budgets, city decisions and storm repair money wait for you unless you turn on automation for them, one switch each. "Handle the routine work" leaves these four off
+- Decisions made for you wait a few days first, so you can step in. Choose whether to be shown each one, and look back at what was chosen
+- New game and restart buttons in settings. Both save your current career first
 - Choose how much campaign money you start with, from a shoestring to a war chest
 - Rivals are a little weaker at Civic and Politician, and "Suggest a week for me" gives better plans
 - Saves from earlier versions open with all help off
