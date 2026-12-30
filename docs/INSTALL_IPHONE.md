@@ -8,7 +8,7 @@ What you have is a web build that can be installed from Safari. It is not an Xco
 
 Browsers allow offline web apps only from a secure address. Opening `index.html` as a file does not work.
 
-1. Put the contents of `dist/` on any static host that serves HTTPS. All paths are relative, so a subfolder such as `/mandate/` works.
+1. Open https://elskatemm.com/mandate/ once the web copy is live. Or put the contents of `dist/` on any static host that serves HTTPS. All paths are relative, so a subfolder such as `/mandate/` works.
 2. Open that address in Safari on the iPhone.
 3. Tap Share, then Add to Home Screen.
 4. Open the game from its icon once while online and wait a few seconds for the files to download.

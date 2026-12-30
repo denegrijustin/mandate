@@ -34,4 +34,6 @@ npm start        # builds, then serves http://localhost:4173
 - [Saves, upgrades and recovery](docs/SAVES.md)
 - [Test report](docs/TEST_REPORT.md)
 
-The repository also holds a small Cloudflare Worker (`worker.js`, `wrangler.jsonc`, `public/`) that serves a "Coming soon" page. The game does not depend on it, and nothing here deploys the game to it.
+## The web copy
+
+A small Cloudflare Worker (`worker.js`, `wrangler.jsonc`) serves the game at elskatemm.com/mandate. `npm run deploy` builds the game and puts it live, and needs a signed-in Cloudflare account. `npx wrangler dev` runs the same thing locally at http://localhost:8787/mandate/. The game itself does not depend on it.

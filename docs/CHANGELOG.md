@@ -9,4 +9,5 @@
 - Projects, budgets, storms, 16 kinds of decisions, a seven-vote council with reasons for each vote
 - "Why did this happen?" on news, opinion and projects
 - Three rotating autosaves, manual saves, export and import by file or by copied text, offline play
+- Web copy served by the Cloudflare worker at /mandate/
 - Two demonstration saves under Load or import

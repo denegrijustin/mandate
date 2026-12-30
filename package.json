@@ -17,7 +17,8 @@
     "validate:data": "node tools/validate-data.ts",
     "demo-saves": "node tools/make-demo-saves.ts",
     "handoff": "node tools/handoff/export.ts",
-    "release": "node tools/release.ts"
+    "release": "node tools/release.ts",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -34,6 +35,7 @@
     "jsdom": "^31.3.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

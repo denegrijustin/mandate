@@ -1,11 +1,12 @@
 // Plays the built game in Chromium the way a person would. Usage: npm run build && npm run test:e2e -- [part of a test name]
+// Set MANDATE_URL to test a copy that is already running, such as http://localhost:8787/mandate/.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { console.error('Playwright is not installed. Install it with "npm i -g playwright" to run browser tests.'); process.exit(1); }
-const PORT = 4300 + Math.floor(Math.random() * 500), URL_ = `http://localhost:${PORT}`, out = 'test-results'; mkdirSync(out, { recursive: true });
-let server; const serve = () => new Promise((ok) => { server = spawn('node', ['tools/serve.mjs', String(PORT)]); server.stdout.once('data', ok); }); await serve();
+const PORT = 4300 + Math.floor(Math.random() * 500), AT = process.env.MANDATE_URL, URL_ = AT ?? `http://localhost:${PORT}`, out = 'test-results'; mkdirSync(out, { recursive: true });
+let server; const serve = () => new Promise((ok) => { server = spawn('node', ['tools/serve.mjs', String(PORT)]); server.stdout.once('data', ok); }); if (!AT) await serve();
 const b = await pw.chromium.launch(), results = [];
 async function test(name, opt, f) {
   if (process.argv[2] && !name.includes(process.argv[2])) return;
@@ -54,5 +55,5 @@ const jobs = [
 ];
 for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map((f) => f()));
 // Last, because it stops the server.
-await test('restarts and plays with no server at all', phone, async (p) => { await create(p, 'office', 'e2e-off'); await quiet(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1800); server.kill(); await p.waitForTimeout(300); await p.reload(); await B(p, /^Continue/).click(); await step(p, 'Advance one month'); await quiet(p); await closeAll(p); await tab(p, 'Map'); await p.locator('.map .area').first().waitFor(); await B(p, 'Saves and settings').click(); await B(p, 'Save and return to title').click(); await B(p, 'Load or import').click(); await B(p, 'Play The night before a vote').click(); await p.waitForSelector('nav.tabs'); });
-await b.close(); server.kill(); const bad = results.filter((r) => !r[1]).length; console.log(`\n${results.length - bad} of ${results.length} browser tests passed (Chromium ${b.version()}, emulated devices)`); process.exit(bad ? 1 : 0);
+await test('restarts and plays with no server at all', phone, async (p) => { await create(p, 'office', 'e2e-off'); await quiet(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(1800); if (AT) await p.context().setOffline(true); else server.kill(); await p.waitForTimeout(300); await p.reload(); await B(p, /^Continue/).click(); await step(p, 'Advance one month'); await quiet(p); await closeAll(p); await tab(p, 'Map'); await p.locator('.map .area').first().waitFor(); await B(p, 'Saves and settings').click(); await B(p, 'Save and return to title').click(); await B(p, 'Load or import').click(); await B(p, 'Play The night before a vote').click(); await p.waitForSelector('nav.tabs'); });
+await b.close(); server?.kill(); const bad = results.filter((r) => !r[1]).length; console.log(`\n${results.length - bad} of ${results.length} browser tests passed (Chromium ${b.version()}, emulated devices)`); process.exit(bad ? 1 : 0);
