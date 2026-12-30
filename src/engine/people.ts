@@ -6,7 +6,8 @@ import { newId, round } from './core.ts';
 
 export function personName(s: GameState): string {
   const used = new Set([...Object.values(s.people).map((p) => p.name), ...s.council.map((c) => c.name), s.mayorName, s.managerName, s.clerkName, s.player.name, ...(s.race?.candidates.map((c) => c.name) ?? [])]);
-  for (let i = 0; i < 60; i++) { const n = `${pick(s.rng, 'names', FIRST)} ${pick(s.rng, 'names', LAST)}`; if (!used.has(n)) return n; }
+  const last = new Set([...used].map((n) => n.split(' ').at(-1)));
+  for (let i = 0; i < 60; i++) { const n = `${pick(s.rng, 'names', FIRST)} ${pick(s.rng, 'names', LAST)}`; if (!used.has(n) && (i > 25 || !last.has(n.split(' ').at(-1)))) return n; }
   return `${pick(s.rng, 'names', FIRST)} ${pick(s.rng, 'names', LAST)}-${pick(s.rng, 'names', LAST)}`;
 }
 export function makePerson(s: GameState, roleId: string, quality = 0): Person {

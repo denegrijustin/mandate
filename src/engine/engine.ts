@@ -85,6 +85,7 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'night.speech': return speak(s);
     case 'career.pursue': if (s.office.id !== 'resident') throw new EngineError('unauthorized', 'You already hold an office.'); if (c.pursuit !== null && !Object.hasOwn(PURSUITS, c.pursuit)) throw new EngineError('invalid', 'Pick one of the listed paths.'); s.pursuit = c.pursuit; s.careerLog.push({ day: s.day, text: c.pursuit ? PURSUITS[c.pursuit].name : 'Took time away' }); return c.pursuit ? `New chapter: ${PURSUITS[c.pursuit].name.toLowerCase()}.` : 'You are taking time away.';
     case 'career.retire': if (s.office.id !== 'resident' || (s.race && !s.race.candidates[0]!.eliminated)) throw new EngineError('invalid', 'Finish your term and any campaign first.'); s.retired = true; s.careerLog.push({ day: s.day, text: 'Retired from public life' }); return 'You retired. You can keep watching the city.';
+    default: throw new EngineError('invalid', 'The game does not know that action.');
   }
 }
 function modify(s: GameState, c: Extract<Command, { type: 'proposal.modify' }>): string {

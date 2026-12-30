@@ -54,6 +54,7 @@ function changeOffice(s: GameState) {
     s.office = { id: office, since: s.day, until: office === 'kansas-house' ? termStart(parts(s.day).y + 2) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
     record(s, { kind: 'career', title: `You take office: ${OFFICE_NAMES[office]}`, importance: 3 }); s.careerLog.push({ day: s.day, text: `Sworn in: ${OFFICE_NAMES[office]}` });
     makePromises(s, s.player.priorities, s.office.until! - 30);
+    if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
     if (office === 'mayor') { if (!same) takeOffice(s); s.mayorName = s.player.name; }
     interrupt(s, 'result', `You are sworn in: ${OFFICE_NAMES[office]}`, office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.', 'briefing');
   } else if (o.until !== null && s.day >= o.until) {
@@ -82,7 +83,7 @@ const REGION: { city: string; note: string }[] = [
 ];
 /** The wider world moves on its own, and some of it reaches Olathe. */
 function region(s: GameState) {
-  const r = pick(s.rng, 'world', REGION); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length);
+  const recent = s.world.region.slice(0, 5).map((x) => x.note), r = pick(s.rng, 'world', REGION.filter((x) => !recent.includes(x.note))); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length);
   if (roll(s.rng, 'world') < 0.035) {
     const shocks = [
       { t: 'Shipping delays raise building costs', b: 'A port closure abroad slowed deliveries of steel and electrical parts. Local projects may cost more.', f: () => { s.economy.costIndex *= 1.025; s.economy.inflation += 0.004; } },

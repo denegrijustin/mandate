@@ -1,0 +1,14 @@
+/* Design tokens. Names match visual-handoff/04_DESIGN_TOKENS.json. Change values here, not in components. */
+:root {
+  --navy-900: #0b1626; --navy-800: #0f1d33; --navy-700: #182b47; --navy-600: #26405f; --navy-line: #35506f;
+  --ivory: #fbf6ea; --ivory-deep: #f1e9d6; --paper-line: #d9cdb2; --paper-strong: #8d8061;
+  --ink: #1b2430; --ink-soft: #55534a; --on-navy: #f4eedd; --on-navy-soft: #b9c3d1;
+  --gold: #d9a83f; --gold-deep: #7c5a10; --burgundy: #8c2038; --burgundy-soft: #f4dfe0; --green: #1f6b4e; --green-soft: #dfeee1; --amber-soft: #f8e8c3; --focus: #2c64b4;
+  --series-1: #2c64b4; --series-2: #c07f10; --series-3: #a32a48; --series-4: #1f8a70;
+  --seq-1: #e4ecf2; --seq-2: #b4cadb; --seq-3: #7ea3c2; --seq-4: #4a7aa3; --seq-5: #1f4f7a;
+  --app-strongApp: #1f6b4e; --app-weakApp: #8fbf9f; --app-undecided: #cfc8b6; --app-weakDis: #dda0a5; --app-strongDis: #8c2038;
+  --serif: 'Iowan Old Style', 'Palatino Nova', Palatino, 'Book Antiqua', Charter, Georgia, serif; --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2.25rem; --tap: 2.75rem; --radius: 4px; --shadow: 0 -8px 40px rgb(5 12 24 / .45); --fast: 160ms; --slow: 320ms;
+}
+.contrast { --ink-soft: #2b2a25; --paper-line: #6e6349; --paper-strong: #3c3521; --on-navy-soft: #f4eedd; --navy-line: #8fa5be; --ivory: #ffffff; --ivory-deep: #f4f0e4; --gold: #ffcf5c; --burgundy: #74122a; --green: #0f5138; --app-weakApp: #6aa57d; --app-weakDis: #c76f78; }
+@media (prefers-contrast: more) { :root { --ink-soft: #2b2a25; --paper-line: #6e6349; --on-navy-soft: #f4eedd; --navy-line: #8fa5be; } }

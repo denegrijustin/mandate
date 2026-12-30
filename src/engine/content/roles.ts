@@ -28,7 +28,7 @@ export const ROLES: Role[] = [
   { id: 'emergency-manager', title: 'Emergency manager', group: 'manager', appointer: 'manager', about: 'Plans for and runs disaster response', effect: '', salary: [105_000, 140_000], weights: { crisis: 3 }, field: 'Emergency management' },
   { id: 'planning-director', title: 'Planning director', group: 'manager', appointer: 'manager', about: 'Runs zoning and permits', effect: '', salary: [140_000, 175_000], weights: { competence: 3 }, field: 'City planning' },
 ];
-export const ROLE = Object.fromEntries(ROLES.map((r) => [r.id, r])) as Record<string, Role>;
+export const ROLE: Record<string, Role> = Object.assign(Object.create(null), Object.fromEntries(ROLES.map((r) => [r.id, r])));
 /** Roles the office holder can fill, or put forward, in each office. */
 export const rolesFor = (office: OfficeId, campaigning: boolean) =>
   ROLES.filter((r) => (r.group === 'campaign' && campaigning) || (office === 'mayor' && (r.group === 'mayor' || r.group === 'council')));

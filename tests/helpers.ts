@@ -1,0 +1,13 @@
+import { createCareer, type NewCareer } from '../src/engine/world.ts';
+import { SAMPLE } from '../src/engine/sample.ts';
+import { run } from '../src/engine/engine.ts';
+import { must } from '../src/engine/bot.ts';
+import { inbox } from '../src/engine/briefing.ts';
+import type { Command, ErrorCode, GameState, Proposal } from '../src/engine/types.ts';
+export const office = (seed = 'test', o: Partial<NewCareer> = {}) => createCareer({ ...SAMPLE, seed, start: 'office', ...o });
+export const campaign = (seed = 'test', o: Partial<NewCareer> = {}) => createCareer({ ...SAMPLE, seed, ...o });
+export const days = (s: GameState, n: number) => { for (let i = 0; i < n; i++) s = must(s, { type: 'time.advance', days: 1, untilInterrupt: false }); return s; };
+export const refused = (s: GameState, c: Command, actor: Parameters<typeof run>[2] = 'player'): ErrorCode | 'accepted' => { const r = run(s, c, actor); return r.ok ? 'accepted' : r.code; };
+export const hires = (s: GameState) => Object.values(s.seats).filter((x) => x.personId).map((x) => x.roleId).sort();
+export const seat = (s: GameState, role: string): Proposal => inbox(s).find((p) => p.payload.kind === 'appointment' && p.payload.roleId === role)!;
+export const approve = (s: GameState, p: Proposal) => must(s, { type: 'proposal.approve', id: p.id, rev: p.rev });

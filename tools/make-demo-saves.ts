@@ -1,0 +1,40 @@
+// Builds the two demonstration saves by playing the game through ordinary commands. Nothing about the outcome is stored.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createCareer } from '../src/engine/world.ts';
+import { SAMPLE } from '../src/engine/sample.ts';
+import { attempt, must, playDays, pushProject } from '../src/engine/bot.ts';
+import { inbox } from '../src/engine/briefing.ts';
+import { toFile } from '../src/engine/save.ts';
+import { fmtDate } from '../src/engine/calendar.ts';
+import type { GameState } from '../src/engine/types.ts';
+
+/** The evening before a council vote on a downtown district. Meetings are still available, so the result can go either way. */
+export function beforeVote(seed = 'demo-vote-9'): GameState {
+  let s = createCareer({ ...SAMPLE, seed, start: 'office' });
+  s = playDays(s, 60, { projects: false });
+  s = pushProject(s, 'mixed-use', 'downtown');
+  const p = inbox(s).find((x) => x.kind === 'project'); if (!p) throw new Error('No project reached the inbox.');
+  s = must(s, { type: 'proposal.approve', id: p.id, rev: p.rev });
+  const day = s.proposals[p.id]!.external!.day; while (s.day < day - 1) s = must(s, { type: 'time.advance', days: 1, untilInterrupt: false });
+  for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id });
+  return s;
+}
+/** A new mayor's hiring slate: some approved, one rejected, the rest waiting. */
+export function partialSlate(): GameState {
+  let s = createCareer({ ...SAMPLE, seed: 'demo-slate', start: 'office' });
+  s = must(s, { type: 'staff.autofill' });
+  const by = (r: string) => inbox(s).find((p) => p.payload.kind === 'appointment' && p.payload.roleId === r)!;
+  const chief = by('chief-of-staff'); if (chief.payload.kind === 'appointment') s = must(s, { type: 'staff.interview', personId: chief.payload.personId });
+  for (const r of ['chief-of-staff', 'budget-adviser']) { const p = by(r); s = must(s, { type: 'proposal.approve', id: p.id, rev: p.rev }); }
+  s = must(s, { type: 'proposal.reject', id: by('planning-adviser').id });
+  for (const i of s.interrupts) s = attempt(s, { type: 'interrupt.clear', id: i.id });
+  return s;
+}
+export const DEMOS = [
+  { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
+  { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
+];
+if (import.meta.main) {
+  mkdirSync('static/demos', { recursive: true });
+  for (const d of DEMOS) { const a = JSON.stringify(toFile(d.make(), d.label)); if (a !== JSON.stringify(toFile(d.make(), d.label))) throw new Error(`${d.id} is not deterministic`); writeFileSync(`static/demos/${d.id}.json`, a); console.log(d.id, fmtDate(JSON.parse(a).savedDay), `${Math.round(a.length / 1024)} KB, identical on a second build`); }
+}

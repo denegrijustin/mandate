@@ -45,7 +45,7 @@ export function projection(s: GameState, n: ElectionNight): { chance: Record<str
   const c = counted(n), seats = n.kind === 'primary' ? 2 : 1; if (c.ballots === 0) return { chance: Object.fromEntries(n.candidateIds.map((x) => [x, 0])), outstanding: 1 };
   let outN = 0; const exp: Record<string, number> = { ...c.totals };
   for (const p of n.precincts) { if (n.minute >= p.reportAt) continue; const early = Object.values(p.advance).reduce((a, b) => a + b, 0), guess = Math.max(0, Math.round((early / 0.42) * (1 + peekNormal(s.seed, `out/${p.id}/${n.day}`) * 0.06)) - early); outN += guess; for (const x of n.candidateIds) exp[x]! += guess * ((p.advance[x] ?? 0) / Math.max(1, early)); }
-  const total = c.ballots + outN, sorted = [...n.candidateIds].sort((a, b) => exp[b]! - exp[a]!), cut = sorted[seats - 1]!, next = sorted[seats], sd = Math.max(0.0008, (outN / total) * 0.11 + 0.0015 * Math.sign(outN)), chance: Record<string, number> = {};
+  const total = c.ballots + outN, sorted = [...n.candidateIds].sort((a, b) => exp[b]! - exp[a]!), cut = sorted[seats - 1]!, next = sorted[seats], sd = Math.max(0.0008, (outN / total) * 0.016 + 0.0008 * Math.sign(outN)), chance: Record<string, number> = {};
   for (const x of n.candidateIds) { const other = sorted.indexOf(x) < seats ? next : cut; const m = other === undefined ? 1 : (exp[x]! - exp[other]!) / total; chance[x] = outN === 0 ? (sorted.indexOf(x) < seats ? 1 : 0) : 1 / (1 + Math.exp(-1.7 * (m / sd))); }
   return { chance, outstanding: outN / total };
 }
@@ -65,6 +65,7 @@ export function finishNight(s: GameState) {
   s.elections.push(rec); const won = winners.includes('player'), lead = totals[0]!, me = totals.find((t) => t.id === 'player');
   const ev = record(s, { kind: 'election', title: n.kind === 'primary' ? `Primary: ${totals.slice(0, 2).map((t) => t.name).join(' and ')} advance` : `${lead.name} wins: ${n.title}`, detail: totals.map((t) => `${t.name} ${t.votes.toLocaleString('en-US')} (${pct(t.votes / ballots, 1)})`).join(', '), areaIds: r.areaIds, importance: 3 });
   news(s, 'ledger', ev.title, `Unofficial results. ${ev.detail}. Turnout was ${pct(rec.turnout, 1)}.`, ev.id);
+  if (rec.playerRan) s.careerLog.push({ day: s.day, text: `${n.kind === 'primary' ? (won ? 'Advanced from the primary' : 'Lost the primary') : won ? 'Won' : 'Lost'}: ${n.title}` });
   if (n.kind === 'primary') {
     for (const c of r.candidates) if (!winners.includes(c.id)) c.eliminated = true; r.phase = 'general'; learn(s, 'speaking', 2);
     // Losing candidates' groups are free to choose again.
