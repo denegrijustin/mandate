@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.2.0. Milestones 1, municipal foundation, and 2, start anywhere.
+Version 0.2.1. Milestones 1, municipal foundation, and 2, start anywhere.
 
 ## Section 03 of the brief
 
@@ -35,18 +35,17 @@ JD's direction, December 29, 2026: click anywhere on a US map, choose a party, a
 |---|---|
 | Tap anywhere on the national map, or search by name | Works. 13,071 towns in 50 states and DC |
 | Any town playable, sized to its population | Works. Areas, budget and conditions are estimates |
-| One news search per career: town, state, country | Works against test answers. **Not yet confirmed against the live service** |
+| One look at the news per career: town, state, country | Works with real headlines, refreshed daily |
 | Issues with headlines, what you can do, three answers each | Works. 38 subjects, sorted by keyword |
 | Party pull, up to four positions, rival positions, flip penalty | Works. State lean is a rough estimate |
 | State issues after about four months in office, national after about a year | Works |
-| Relay at `/mandate/api/issues` | Works locally. Live answers need the deployed worker |
 
 Known gaps
 
 - Every town uses the same simplified government and a 2027 election. Real rules by state are not modeled.
 - Roads, water and parks are drawn only in Olathe. Scene art exists only for Olathe.
 - Unincorporated places without mapped limits are left out.
-- Headlines are sorted by keyword, so some land under the wrong subject.
+- Headlines are sorted by keyword, so some land under the wrong subject. Small towns often rely on nearby stories
 - State and national subjects are debates and votes in the statehouse, not a full state or national government.
 
 ## Next
