@@ -1,5 +1,20 @@
 # Release notes
 
+## Unreleased, three looks
+
+- Each kind of screen has its own look. City Hall for the office, staff, budget and council. Situation Room for the map, storms and emergency money. Election Desk for returns and news
+- The clock bar and the tabs stay the same on every screen
+- A new mayor's office picture for every town except Olathe, which keeps its own
+- Headings, labels and buttons use Barlow Condensed, stored in the game so it works offline
+- The top bar, clock and map heading no longer overlap at the largest text size
+
+## Unreleased, more artwork
+
+- Every town now has pictures. Rooms outside Olathe use close views with no skyline, emblem or landmark
+- 35 of the 36 scenes are in the game: on issues, decisions, the World tab and the title page, with Montana and Washington scenes in careers there
+- A picture of a real place shown in another town's career carries a caption that says where it is
+- The scene of a meeting with the Blackfeet Nation is held back, because its own guide asks for a review by the nation's representatives first
+
 ## Next, easier to play
 
 - A new start step asks what the game should handle for you: campaign weeks, ads and polls, debates, hiring suggestions, small routine spending, council votes and the first storm response. Change it later in settings
