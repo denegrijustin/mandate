@@ -20,6 +20,7 @@ import { surface } from './agenda.ts';
 import { dailyField, weeklyField } from './field.ts';
 import { dailyMetro, hasMetro, leaveMetro, monthlyMetro, weeklyMetro } from './metro.ts';
 
+import { dailyBackers } from './backers.ts';
 import { dailyGoals } from './goals.ts';
 import { noteOffice, teaches } from './powers.ts';
 import { dailyTwist, settleDaily } from './daily.ts';
@@ -38,7 +39,7 @@ export function tick(s: GameState) {
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
   if (dow === 1) campaignHelp(s);
-  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyHazard(s); dailyTwist(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
+  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyBackers(s); dailyHazard(s); dailyTwist(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
     weeklyRace(s); weeklyField(s); weeklyMetro(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);

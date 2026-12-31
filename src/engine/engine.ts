@@ -19,6 +19,7 @@ import { answerMoment, deal, giveOrder, recall } from './field.ts';
 import * as M from './metro.ts';
 import { checkGoals, goalKind, swapGoal } from './goals.ts';
 import { usePower } from './powers.ts';
+import * as B from './backers.ts';
 import { settleDaily } from './daily.ts';
 import { offerStadium, submitStadium } from './stadium.ts';
 
@@ -91,6 +92,12 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'moment.answer': return answerMoment(s, c.id, c.choice);
     case 'goal.swap': return swapGoal(s, c.id);
     case 'power.use': return usePower(s, c.id, c.target);
+
+    case 'backer.accept': return B.acceptOffer(s, c.id, c.style);
+    case 'backer.push': return B.pushOffer(s, c.id);
+    case 'backer.decline': return B.declineOffer(s, c.id, c.loud);
+    case 'backer.meet': return B.courtBacker(s, c.id);
+    case 'deal.cross': return B.crossDeal(s, c.id);
 
     case 'metro.survey': return M.survey(s, c.towns, c.lines);
     case 'metro.send': return M.sendEnvoy(s, c.unitId, c.cityId, c.task);

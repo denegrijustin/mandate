@@ -1,3 +1,4 @@
+import { settleDecision } from './backers.ts';
 import type { BudgetDraft, DeptId, GameState, Proposal } from './types.ts';
 import { placeOf } from './place.ts';
 import { interrupt, money, news, post, record, round, shiftOpinion, totalPop } from './core.ts';
@@ -56,6 +57,7 @@ export function executeBudget(s: GameState, p: Proposal, d: BudgetDraft) {
   const ev = record(s, { kind: 'budget', title: `The ${d.fy} budget takes effect`, detail: `${money(spending(d))} at ${d.mill.toFixed(2)} mills.`, causes: [p.causeId], importance: 2, money: -spending(d) });
   const mill = d.mill / old.mill - 1;
   if (Math.abs(mill) > 0.001) shiftOpinion(s, null, -mill * 1.5, mill > 0 ? 'Higher property tax rate' : 'Lower property tax rate', ev.id, { retirees: 1.8, professionals: 1.2, families: 1, trades: 1, renters: 0.2 });
+  settleDecision(s, 'budget', mill > 0.001 ? 'raise' : 'hold', ev.id);
   const parks = d.depts.parks / old.depts.parks - 1.03; if (Math.abs(parks) > 0.02) shiftOpinion(s, null, parks * 0.5, parks > 0 ? 'More for parks and libraries' : 'Parks and library cuts', ev.id, { families: 1.5, renters: 1.1, retirees: 0.8, trades: 0.6, professionals: 0.8 });
   news(s, 'ledger', `${placeOf(s).name}’s ${d.fy} budget takes effect`, `The plan spends ${money(spending(d))}. The property tax rate is ${d.mill.toFixed(2)} mills${mill > 0.001 ? ', up from last year' : mill < -0.001 ? ', down from last year' : ', unchanged'}.`, ev.id);
 }

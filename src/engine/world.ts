@@ -14,8 +14,9 @@ import { emptyField, fieldHelp, syncField } from './field.ts';
 import { emptyMetro, goodLines, goodTowns, seedMetro } from './metro.ts';
 import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
 import { dailyGoals, emptyGoals } from './goals.ts';
+import { emptyBackers } from './backers.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
-export const SCHEMA = 7, GAME_VERSION = '0.5.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 8, GAME_VERSION = '0.6.0', DATA_VERSION = 'us-2027.1';
 
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];
@@ -50,7 +51,7 @@ export function createCareer(o: NewCareer): GameState {
     office: { id: 'resident', since: day, until: null }, pursuit: null, place: o.place ? structuredClone(o.place) : null, agenda: o.agenda ? structuredClone(o.agenda) : null, stances: {}, areas, people: {}, seats: {}, council: [], mayorName: '', managerName: '', clerkName: '', proposals: {}, policies: [], audit: [],
     finance: { balances: { ...start }, opening: { ...start }, ledger: [], debts: [], budget: { fy: y.y, mill: MILL_2026, depts }, adopted: null, revenueBase: { ...at.revenue }, years: [], ytd: { revenue: 0, expense: 0, debtService: 0 } },
     economy: { growth: 0.021, inflation: 0.026, interest: 0.041, unemployment: 0.036, salesIndex: 1, valueIndex: 1, costIndex: 1, confidence: 55, history: [] },
-    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? 'Filed to run for mayor' : 'Began as mayor' }], retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), challenge: null,
+    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? 'Filed to run for mayor' : 'Began as mayor' }], retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), backers: emptyBackers(), challenge: null,
   };
   s.managerName = personName(s); s.clerkName = personName(s); s.mayorName = personName(s);
   s.council = [makeMember(s, 'Ward 1', 1, 2027), makeMember(s, 'Ward 2', 2, 2027), makeMember(s, 'Ward 3', 3, 2029), makeMember(s, 'Ward 4', 4, 2029), makeMember(s, 'At large', null, 2027), makeMember(s, 'At large', null, 2029)];

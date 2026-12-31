@@ -19,6 +19,7 @@ import { TodayBar, TodaySheet } from './ui/screens/Today.tsx';
 import { AssistSheet } from './ui/screens/Assist.tsx';
 import { CitySheet, PrizeSheet, RegionSheet, StadiumSheet } from './ui/screens/Metro.tsx';
 import { GoalsSheet, PowersSheet } from './ui/screens/Goals.tsx';
+import { BackersSheet, CompanySheet, DealSheet, OfferSheet } from './ui/screens/Backers.tsx';
 import { DailySheet } from './ui/screens/Daily.tsx';
 import { IssuesSheet } from './ui/screens/Issues.tsx';
 import { BriefingSheet, CareerSheet, EventSheet, FileSheet, OpinionSheet, SettingsSheet, WithdrawSheet } from './ui/screens/More.tsx';
@@ -28,7 +29,7 @@ const TABS: [Tab, string][] = [['office', 'Office'], ['map', 'Map'], ['governmen
 const LOOK: Record<Tab, Look> = { office: 'hall', map: 'ops', government: 'hall', politics: 'hall', world: 'desk' };
 const SPEEDS = [1, 2, 5, 10];
 /** Every screen above the tabs has a short address. This is the one list of them. */
-export const ROUTES = ['inbox', 'batch', 'team', 'briefing', 'builder', 'budget', 'delegation', 'facts', 'opinion', 'career', 'settings', 'night', 'debate', 'result', 'withdraw', 'race', 'issues', 'assist', 'today', 'newgame', 'region', 'stadium', 'goals', 'powers[:<area>]', 'daily', 'prize:<id>', 'city:<id>', 'proposal:<id>', 'role:<id>', 'project:<id>', 'storm:<id>', 'member:<id>[:<proposal>]', 'event:<id>', 'election:<index>', 'file:<office>'] as const;
+export const ROUTES = ['inbox', 'batch', 'team', 'briefing', 'builder', 'budget', 'delegation', 'facts', 'opinion', 'career', 'settings', 'night', 'debate', 'result', 'withdraw', 'race', 'issues', 'assist', 'today', 'newgame', 'region', 'stadium', 'goals', 'powers[:<area>]', 'daily', 'backers', 'company:<id>', 'offer:<id>', 'deal:<id>', 'prize:<id>', 'city:<id>', 'proposal:<id>', 'role:<id>', 'project:<id>', 'storm:<id>', 'member:<id>[:<proposal>]', 'event:<id>', 'election:<index>', 'file:<office>'] as const;
 function Route({ link }: { link: string }) {
   const app = useApp(), [k, a, b] = link.split(':') as [string, string | undefined, string | undefined];
   switch (k) {
@@ -36,6 +37,7 @@ function Route({ link }: { link: string }) {
     case 'assist': return <AssistSheet />; case 'today': return <TodaySheet />; case 'newgame': return <NewGameSheet />; case 'issues': return <IssuesSheet />; case 'result': return <ElectionSheet i={app.game!.elections.length - 1} />; case 'election': return <ElectionSheet i={Number(a)} />; case 'proposal': return <ProposalSheet id={a!} />; case 'role': return <RoleSheet id={a!} />; case 'project': return <ProjectSheet id={a!} />; case 'storm': return <StormSheet id={a!} />; case 'member': return <MemberSheet id={a!} about={b} />; case 'event': return <EventSheet id={a!} />; case 'file': return <FileSheet office={a as OfficeId} />;
     case 'region': return <RegionSheet />; case 'stadium': return <StadiumSheet />; case 'prize': return <PrizeSheet id={a!} />; case 'city': return <CitySheet id={a!} />;
     case 'goals': return <GoalsSheet />; case 'powers': return <PowersSheet at={a} />; case 'daily': return <DailySheet />;
+    case 'backers': return <BackersSheet />; case 'company': return <CompanySheet id={a!} />; case 'offer': return <OfferSheet id={a!} />; case 'deal': return <DealSheet id={a!} />;
     default: return null;
   }
 }

@@ -7,6 +7,7 @@ import { estimatedApproval, promiseProgress } from './opinion.ts';
 import { rolesFor } from './content/roles.ts';
 import { projectedRevenue, spending, debtService } from './budget.ts';
 import { leaning } from './council.ts';
+import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
 
 export interface BriefItem { text: string; link?: string; tone?: 'good' | 'bad' | 'plain' }
@@ -51,7 +52,7 @@ export function answer(s: GameState, q: (typeof QUESTIONS)[number]): BriefItem[]
     case QUESTIONS[2]: { const m = new Map<string, { d: number; c: string | null }>(); for (const x of s.opinionShifts) if (x.day > s.day - 90) { const y = m.get(x.label) ?? { d: 0, c: x.causeId }; y.d += x.delta; m.set(x.label, y); } const l = [...m].sort((a, b) => Math.abs(b[1].d) - Math.abs(a[1].d)).slice(0, 6); return l.length ? [{ text: 'Largest estimated causes over 90 days. Daily life in each neighborhood also matters.' }, ...l.map(([k, v]) => ({ text: `${k}: ${v.d > 0 ? 'helped' : 'hurt'} ${Math.abs(v.d) > 0.03 ? 'a lot' : Math.abs(v.d) > 0.01 ? 'some' : 'a little'}`, tone: v.d > 0 ? 'good' as const : 'bad' as const, ...(v.c ? { link: `event:${v.c}` } : {}) }))] : [{ text: 'No single event stands out in the last 90 days.' }]; }
     case QUESTIONS[3]: { const l = projects.filter((p) => ['negotiation', 'council', 'design', 'construction'].includes(p.stage)); return l.length ? l.map((p) => { const pr = p.proposalId ? s.proposals[p.proposalId] : null; return { text: `${p.name}: ${pr?.risks[0] ?? 'Terms are not final, so costs could still move.'}`, link: `project:${p.id}` }; }) : [{ text: 'You have no active projects.' }]; }
     case QUESTIONS[4]: { const l = inbox(s).filter((p) => p.dissent.length); return l.length ? l.slice(0, 6).map((p) => ({ text: `${p.title}: ${p.dissent[0]}`, link: `proposal:${p.id}` })) : [{ text: 'No one has objected to anything in your inbox.' }]; }
-    default: return s.promises.length ? s.promises.map((p) => ({ text: `${p.text}: ${p.status === 'open' ? `${Math.max(0, Math.round(promiseProgress(s, p) * 100))}% of the way` : p.status}`, tone: p.status === 'kept' ? 'good' as const : p.status === 'broken' ? 'bad' as const : 'plain' as const })) : [{ text: 'You have not made any promises in office yet.' }];
+    default: { const deals = s.backers.deals.filter((d) => d.status !== 'void').slice(-8).map((d): BriefItem => ({ text: `To ${company(s, d.backer).name}: ${promiseText(s, d)}. ${d.status === 'kept' ? 'Kept.' : d.status === 'broken' ? 'Broken.' : d.status === 'called' ? 'They are waiting.' : 'Not due yet.'}`, link: `deal:${d.id}`, tone: d.status === 'kept' ? 'good' : d.status === 'broken' ? 'bad' : 'plain' })); return s.promises.length || deals.length ? [...s.promises.map((p) => ({ text: `${p.text}: ${p.status === 'open' ? `${Math.max(0, Math.round(promiseProgress(s, p) * 100))}% of the way` : p.status}`, tone: p.status === 'kept' ? 'good' as const : p.status === 'broken' ? 'bad' as const : 'plain' as const })), ...deals] : [{ text: 'You have not made any promises in office yet.' }]; }
   }
 }
 /** Walks back from one event to what caused it, as far as anyone could know. */

@@ -11,6 +11,8 @@ import { packaged, emptyMetro, goodLines, goodTowns, HOME, seedMetro } from './m
 import { COMPANIES, MEASURE, PRIZE, STYLES } from './content/metro.ts';
 import { CLOUT_CAP, dailyGoals, emptyGoals, GOAL } from './goals.ts';
 import { emptyPowers, noteOffice, POWER } from './powers.ts';
+import { emptyBackers } from './backers.ts';
+import { KIND, PLEDGE } from './content/backers.ts';
 import { goodDate, KINDS, TWISTS } from './daily.ts';
 import { MOMENT } from './content/moments.ts';
 
@@ -33,6 +35,8 @@ export const MIGRATIONS: Record<number, (s: Json) => Json> = {
   5: (s) => ({ ...s, schema: 6, metro: emptyMetro(), assist: { ...(s.assist as Json), metro: false } }),
   // Version 6 had no goals, abilities or daily challenge. Offices already held still count.
   6: (s) => ({ ...s, schema: 7, goals: emptyGoals(), powers: { ...emptyPowers(), held: heldBefore(s) }, challenge: null }),
+  // Version 7 had no companies offering money for promises.
+  7: (s) => ({ ...s, schema: 8, backers: emptyBackers() }),
 };
 function heldBefore(s: Json): string[] {
   const won = (s.elections as Json[]).filter((e) => e.kind === 'general' && (e.winnerIds as string[])[0] === 'player' && (s.day as number) > (e.day as number) + 75).map((e) => String(e.office)), now = String((s.office as Json).id), started = (s.careerLog as Json[])[0]?.text === 'Began as mayor' ? ['mayor'] : [];
@@ -41,7 +45,7 @@ function heldBefore(s: Json): string[] {
 export class SaveError extends Error {}
 const obj = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
 const SHAPE: Record<string, 'number' | 'string' | 'boolean' | 'object' | 'array'> = {
-  schema: 'number', seed: 'string', nextId: 'number', day: 'number', startDay: 'number', lastBriefing: 'number', difficulty: 'string', rng: 'object', alerts: 'object', player: 'object', office: 'object', areas: 'array', people: 'object', seats: 'object', council: 'array', mayorName: 'string', managerName: 'string', clerkName: 'string', proposals: 'object', policies: 'array', audit: 'array', finance: 'object', economy: 'object', projects: 'object', storms: 'array', readiness: 'number', elections: 'array', opinionShifts: 'array', approvalHistory: 'array', promises: 'array', cooldowns: 'object', history: 'array', news: 'array', interrupts: 'array', pendingEffects: 'array', world: 'object', careerLog: 'array', innerCircle: 'array', retired: 'boolean', stances: 'object', ironman: 'boolean', assist: 'object', funding: 'string', field: 'object', metro: 'object', goals: 'object', powers: 'object',
+  schema: 'number', seed: 'string', nextId: 'number', day: 'number', startDay: 'number', lastBriefing: 'number', difficulty: 'string', rng: 'object', alerts: 'object', player: 'object', office: 'object', areas: 'array', people: 'object', seats: 'object', council: 'array', mayorName: 'string', managerName: 'string', clerkName: 'string', proposals: 'object', policies: 'array', audit: 'array', finance: 'object', economy: 'object', projects: 'object', storms: 'array', readiness: 'number', elections: 'array', opinionShifts: 'array', approvalHistory: 'array', promises: 'array', cooldowns: 'object', history: 'array', news: 'array', interrupts: 'array', pendingEffects: 'array', world: 'object', careerLog: 'array', innerCircle: 'array', retired: 'boolean', stances: 'object', ironman: 'boolean', assist: 'object', funding: 'string', field: 'object', metro: 'object', goals: 'object', powers: 'object', backers: 'object',
 };
 /** Treats a file purely as data. Rejects anything malformed, oversized or tampered with. */
 export function fromText(text: string): { state: GameState; migratedFrom: number | null; label: string } {
@@ -104,11 +108,20 @@ function checkGoals(g: GameState) {
     && (c === null || (obj(c) && goodDate(c.date) && Object.hasOwn(KINDS, String(c.kind)) && Object.hasOwn(TWISTS, String(c.twist)) && day(c.end) && (c.result === null || (obj(c.result) && num(c.result.score) && list(c.result.parts, 6) && c.result.parts.every((x) => obj(x) && str(x.label, 60) && num(x.points) && num(x.of))))));
   if (!ok) throw new SaveError('This save has damaged goals or abilities.');
 }
+/** Deals move money and name places, so each must point at a real company, promise and area. */
+function checkBackers(g: GameState) {
+  const b = g.backers as unknown as Json, day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, yes = (x: unknown) => typeof x === 'boolean';
+  const deal = (d: Json) => str(d.id, 40) && !!KIND[String(d.backer)] && !!PLEDGE[String(d.pledge)] && (PLEDGE[String(d.pledge)]!.area ? g.areas.some((a) => a.id === d.areaId) : d.areaId === null) && day(d.amount) && (d.amount as number) > 0;
+  const ok = num(b.word, 0, 100) && day(b.nextOffer) && obj(b.ties) && Object.entries(b.ties).every(([k, v]) => !!KIND[k] && num(v, -1, 1)) && list(b.offers, 4) && b.offers.every((o) => deal(o) && day(o.opened) && day(o.expires) && yes(o.pushed))
+    && list(b.deals, 80) && b.deals.every((d) => deal(d) && ['quiet', 'open'].includes(d.style as string) && ['open', 'called', 'kept', 'broken', 'void'].includes(d.status as string) && day(d.made) && str(d.raceId, 40) && (d.call === null || day(d.call)) && (d.status !== 'called' || d.call !== null) && (d.ended === null || day(d.ended)) && yes(d.stalled) && yes(d.exposed) && str(d.how, 200))
+    && list(b.fallout, 80) && b.fallout.every((f) => str(f.id, 40) && str(f.deal, 40) && day(f.day) && ['found', 'story', 'proof', 'rival', 'leak', 'jobs', 'council', 'ads'].includes(f.kind as string));
+  if (!ok) throw new SaveError('This save has damaged company deals.');
+}
 export function validate(s: Json) {
   for (const [k, t] of Object.entries(SHAPE)) { const v = s[k], ok = t === 'array' ? Array.isArray(v) : t === 'object' ? obj(v) : typeof v === t; if (!ok || (t === 'number' && !Number.isFinite(v))) throw new SaveError(`This save is missing or has a bad value for “${k}”.`); }
   if (ASSIST_IDS.some((k) => typeof (s.assist as Json)[k] !== 'boolean') || !Object.hasOwn(FUNDING, s.funding as string)) throw new SaveError('This save has damaged help settings.');
   const g = s as unknown as GameState; checkPlace(s.place); checkAgenda(s.agenda, s.stances); const at = placeOf(g); if (g.areas.length !== at.areas.length || g.areas.some((a, i) => a?.id !== at.areas[i]!.id)) throw new SaveError('This save has the wrong number of areas.');
-  checkField(s.field as Json, new Set(g.areas.map((a) => a.id))); checkMetro(g); checkGoals(g);
+  checkField(s.field as Json, new Set(g.areas.map((a) => a.id))); checkMetro(g); checkGoals(g); checkBackers(g);
   if (Object.values(g.finance.balances).some((b) => !Number.isSafeInteger(b))) throw new SaveError('This save has an invalid balance.');
   if (Object.values(reconcile(g)).some((d) => d !== 0)) throw new SaveError('The money in this save does not add up.');
   for (const [id, p] of Object.entries(g.proposals)) if (!obj(p) || p.id !== id || !obj(p.payload)) throw new SaveError('This save has a damaged request.');
