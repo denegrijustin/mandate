@@ -5,6 +5,8 @@ import { inPlay } from './agenda.ts';
 import { batchable, problem } from './proposals.ts';
 import { money } from './core.ts';
 import { active, momentView, openMoment } from './field.ts';
+import { canAct } from './metro.ts';
+import { MEASURE } from './content/metro.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
 export interface TodayItem { id: string; title: string; why: string; link: string; due: number | null; auto: number | null; score: number }
@@ -15,6 +17,12 @@ export function today(s: GameState): TodayItem[] {
   const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
   if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
   const m = openMoment(s); if (m) add({ id: m.id, title: momentView(s, m).title, why: 'It will not wait. Answer on the map.', link: 'map', due: m.expires, score: 240 });
+  if (canAct(s)) {
+    const g = s.metro, t = g.table, st = g.stadium;
+    for (const p of g.prizes) if (p.status === 'open' && !p.passed && !p.offer && !p.proposalId) add({ id: p.id, title: `Make a pitch to ${p.name}`, why: `About ${p.jobs.toLocaleString('en-US')} jobs. Your neighbors are bidding.`, link: `prize:${p.id}`, due: p.closes, score: 52 + Math.max(0, 40 - (p.closes - s.day)) });
+    if (t && t.vote === null && !s.assist.metro) add({ id: 'region', title: `Regional vote: ${MEASURE[t.measure]!.name.toLowerCase()}`, why: 'Say how you will vote, and talk to other mayors.', link: 'region', due: t.day, score: 50 + Math.max(0, 30 - (t.day - s.day)) });
+    if (st?.stage === 'talks' && !st.terms && !st.authorized) add({ id: 'stadium', title: `The ${st.team} want a new home`, why: 'Bid for them, back a neighbor or stay out.', link: 'stadium', due: st.decides, score: 48 + Math.max(0, 40 - (st.decides - s.day)) });
+  }
   const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: 'Send them to a neighborhood on the map.', link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.

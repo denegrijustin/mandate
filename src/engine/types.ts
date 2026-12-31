@@ -12,7 +12,7 @@ export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
 /** Tasks the player lets the game handle. The last four are standing approvals for real decisions. No preset turns them on. */
-export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms' | 'field' | 'answer' | 'hire' | 'budget' | 'repairs';
+export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms' | 'field' | 'metro' | 'answer' | 'hire' | 'budget' | 'repairs';
 export type Assist = Record<AssistId, boolean>;
 export type Funding = 'shoestring' | 'standard' | 'backed' | 'warchest';
 /** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
@@ -46,7 +46,7 @@ export type HirePriority = 'balance' | 'competence' | 'integrity' | 'loyalty' | 
 
 export type ProposalStatus = 'draft' | 'staff-review' | 'pending' | 'approved' | 'external' | 'scheduled' | 'executing' | 'completed' | 'audited'
   | 'rejected' | 'deferred' | 'withdrawn' | 'expired' | 'blocked' | 'returned';
-export type ProposalKind = 'appointment' | 'project' | 'emergency' | 'budget' | 'routine' | 'decision';
+export type ProposalKind = 'appointment' | 'project' | 'emergency' | 'budget' | 'routine' | 'decision' | 'metro';
 export type RoutineCategory = 'grants' | 'studies' | 'events';
 export type Payload =
   | { kind: 'appointment'; roleId: string; personId: string; salary: Money; interim: boolean }
@@ -54,7 +54,10 @@ export type Payload =
   | { kind: 'emergency'; stormId: string; amount: Money; source: 'reserves' | 'bonds' }
   | { kind: 'budget'; draft: BudgetDraft }
   | { kind: 'routine'; category: RoutineCategory; vendor: string; amount: Money; risk: number; areaId: string | null; pledgeTo: string | null }
-  | { kind: 'decision'; templateId: string; choice: string | null; areaId: string | null };
+  | { kind: 'decision'; templateId: string; choice: string | null; areaId: string | null }
+  | { kind: 'metro'; act: 'bid'; prizeId: string; offer: Offer }
+  | { kind: 'metro'; act: 'join'; compactId: string; measure: MeasureId }
+  | { kind: 'metro'; act: 'stadium'; terms: StadiumTerms };
 export interface Approval { rev: number; hash: number; actor: string; authority: string; scope: string; day: Day; reason: string }
 export interface Proposal {
   id: string; rev: number; kind: ProposalKind; title: string; summary: string; ownerId: string; created: Day; due: Day | null; status: ProposalStatus;
@@ -133,12 +136,34 @@ export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'
 
 export type OrderType = 'canvass' | 'rally' | 'hold' | 'scout';
 /** One piece on the live map. `to` is set while it travels. */
-export interface Unit { id: string; kind: 'you' | 'crew' | 'aide'; name: string; at: string; to: string | null; left: Day | null; arrives: Day | null; order: OrderType | 'answer' | null; until: Day | null; /** The player gave this order, so helpers leave it alone. */ mine: boolean }
+export interface Unit { id: string; kind: 'you' | 'crew' | 'aide'; name: string; at: string; to: string | null; left: Day | null; arrives: Day | null; order: OrderType | 'answer' | 'away' | null; until: Day | null; /** The player gave this order, so helpers leave it alone. */ mine: boolean }
 /** The opponent who works against you between elections. */
 export interface Rival { id: string; name: string; portrait: number; party: Party; bio: string; at: string; next: string; note: string; truce: Day; asked: Day; courting: string | null; courtedOn: Day }
-export interface Moment { id: string; template: string; areaId: string; rival: string; opened: Day; expires: Day; status: 'open' | 'going' | 'won' | 'lost' | 'lapsed'; choice: string | null; result: string; auto: boolean }
+export interface Moment { id: string; template: string; areaId: string; /** The neighboring city, for metro moments. */ cityId?: string; rival: string; opened: Day; expires: Day; status: 'open' | 'going' | 'won' | 'lost' | 'lapsed'; choice: string | null; result: string; auto: boolean }
 export interface Pulse { id: string; day: Day; areaId: string; tone: 'good' | 'bad' | 'plain'; text: string }
 export interface Field { ground: Record<string, number>; tired: Record<string, number>; units: Unit[]; rival: Rival | null; scouted: Day; moments: Moment[]; lastMoment: Day; log: Pulse[] }
+
+/** Metro government. `home` always means your own city. */
+export type MayorStyle = 'builder' | 'guardian' | 'dealmaker' | 'showman';
+export type WantId = 'land' | 'taxes' | 'workers' | 'roads' | 'living';
+export type MeasureId = 'crews' | 'watershed' | 'transit' | 'housing' | 'truce' | 'sports';
+/** The fixed facts of a real neighboring town. */
+export interface MetroTown { id: string; name: string; label: string; state: string; county: string; pop: number; lon: number; lat: number; shape: string[] }
+/** The moving parts of a neighboring city. Marks run 0 to 100 and are what employers compare. */
+export interface MetroCity { id: string; mayor: string; portrait: number; style: MayorStyle; /** How they feel about you, -1 to 1. */ tie: number; pop: number; jobs: number; marks: Record<WantId, number>; /** You promised to vote for the next idea they bring. */ owed: boolean; scouted: Day; note: string }
+export type TripTask = 'visit' | 'court' | 'scout';
+export interface Trip { unitId: string; cityId: string; task: TripTask; prizeId: string | null; left: Day; arrives: Day; until: Day; done: boolean }
+export interface Offer { amount: Money; clawback: boolean; areaId: string; partner: string | null }
+/** An employer choosing a home. `at` is where their people can be met. */
+export interface Prize { id: string; template: string; name: string; at: string; moving: boolean; jobs: number; ask: Money; opened: Day; closes: Day; bids: Record<string, Money>; /** Your live offer, once authorized. */ offer: Offer | null; held: Money; proposalId: string | null; visits: number; passed: boolean; status: 'open' | 'won' | 'lost' | 'gone'; winner: string | null; check: Day | null; actual: number | null; result: string }
+export interface MayorVote { cityId: string; aye: boolean; weight: number; reason: string }
+export interface Table { measure: MeasureId; sponsor: string; opened: Day; day: Day; lobby: Record<string, number>; vote: boolean | null }
+export interface MetroResult { measure: MeasureId; day: Day; yes: number; no: number; passed: boolean; votes: MayorVote[] }
+export interface Compact { id: string; measure: MeasureId; since: Day; until: Day; members: string[]; joined: boolean; settled: boolean; annual: Money; proposalId: string | null; opened: boolean }
+export interface StadiumTerms { host: string; publicShare: number; years: number; upkeep: 'team' | 'public'; rights: 'team' | 'city' }
+export interface Stadium { team: string; home: string; cost: Money; leaseEnds: Day; talks: Day; decides: Day; stage: 'quiet' | 'talks' | 'building' | 'open' | 'settled'; hosts: string[]; rivalShare: number; terms: StadiumTerms | null; agreed: boolean; counter: StadiumTerms | null; patience: number; reply: string; proposalId: string | null; authorized: boolean; visits: number; winner: string | null; progress: number; note: string }
+export interface MetroNote { id: string; day: Day; cityId: string; tone: 'good' | 'bad' | 'plain'; text: string }
+export interface Metro { towns: MetroTown[]; lines: string[]; cities: MetroCity[]; trips: Trip[]; prizes: Prize[]; nextPrize: Day; table: Table | null; meets: Day; results: MetroResult[]; compacts: Compact[]; chair: string; running: boolean; stadium: Stadium | null; log: MetroNote[] }
 
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
@@ -152,7 +177,7 @@ export interface GameState {
   race: Race | null; elected: { office: OfficeId; start: Day; areaIds: string[] } | null; incoming: { name: string; start: Day } | null; innerCircle: { personId: string; from: string }[]; night: ElectionNight | null; elections: ElectionRecord[];
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
-  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field;
+  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field; metro: Metro;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -190,6 +215,16 @@ export type Command =
   | { type: 'field.recall'; unitId: string }
   | { type: 'field.deal' }
   | { type: 'moment.answer'; id: string; choice: string }
+  | { type: 'metro.survey'; towns: MetroTown[]; lines: string[] }
+  | { type: 'metro.send'; unitId: string; cityId: string; task: TripTask }
+  | { type: 'metro.bid'; prizeId: string; offer: Offer }
+  | { type: 'metro.pass'; prizeId: string }
+  | { type: 'metro.table'; measure: MeasureId }
+  | { type: 'metro.lobby'; cityId: string; approach: 'persuade' | 'trade' }
+  | { type: 'metro.vote'; aye: boolean }
+  | { type: 'metro.run'; running: boolean }
+  | { type: 'metro.stadium'; terms: StadiumTerms }
+  | { type: 'metro.stadium-submit' }
   | { type: 'race.file'; office: OfficeId }
   | { type: 'race.plan'; plan: CampaignAction[] }
   | { type: 'race.ads'; areaId: string | 'all'; weekly: Money }

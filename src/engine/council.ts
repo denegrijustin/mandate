@@ -9,6 +9,7 @@ import { templateOf } from './events.ts';
 import { pledge, submitPledge } from './routine.ts';
 import { projectedRevenue } from './budget.ts';
 import { metWith } from './field.ts';
+import { MEASURE } from './content/metro.ts';
 
 /** A member's leaning before any last-minute doubt, with the main reasons. Above zero means yes. */
 export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: number; reasons: { text: string; v: number }[] } {
@@ -59,6 +60,13 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
       const o = templateOf(pay.templateId, s)?.options.find((y) => y.id === pay.choice);
       add(0.12, 'Sees it as reasonable', '');
       if (o?.stance) { add(o.stance.tax * m.position.tax * 0.8, 'Agrees on spending', 'Disagrees on spending'); add(o.stance.growth * m.position.growth * 0.8, 'Agrees on growth', 'Disagrees on growth'); }
+      break;
+    }
+    case 'metro': {
+      const share = p.oneTime / Math.max(1, s.finance.balances.general);
+      if (pay.act === 'bid') { add(0.12 + m.position.growth * 0.35, 'Wants the jobs', 'Has doubts about chasing employers'); add(-Math.max(0, fiscal + 0.4) * share * 1.6, '', `Thinks ${money(p.oneTime)} is too much`); if (pay.offer.clawback) add(0.12, 'Likes the repayment terms', ''); if (homeMood.length) add(0.12, 'It would open in their ward', ''); }
+      if (pay.act === 'join') { const d = MEASURE[pay.measure]!; add(0.12, 'Sees the sense in working together', ''); add(d.stance.tax * m.position.tax * 0.7, 'Agrees on spending', 'Does not want the new cost'); add(d.stance.growth * m.position.growth * 0.6, 'Agrees on growth', 'Disagrees on growth'); if (pay.measure === 'crews') add(m.safety * 0.3, 'Puts safety first', ''); if (pay.measure === 'watershed') add(m.neighborhoods * 0.2, 'Has seen basements flood', ''); }
+      if (pay.act === 'stadium') { add(m.position.growth * 0.45 + 0.06, 'Wants the team', 'Doubts the team is worth it'); add(-Math.max(0, fiscal + 0.45) * pay.terms.publicShare * 0.8, '', 'Objects to public money for a stadium'); add((pay.terms.years - 25) * 0.012, 'Likes the long lease', 'Thinks the lease is too short'); if (pay.terms.upkeep === 'public') add(-0.12, '', 'Fears the upkeep bill'); }
       break;
     }
     case 'routine': break;

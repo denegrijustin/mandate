@@ -4,14 +4,14 @@ import { town } from '../town.ts';
 import { must } from '../../src/engine/bot.ts';
 import { assistAll } from '../../src/engine/assist.ts';
 import { answerMoment, foes, ground, momentView, openMoment, ORDERS, travelDays } from '../../src/engine/field.ts';
-import { MOMENTS } from '../../src/engine/content/moments.ts';
+import { MOMENT, MOMENTS } from '../../src/engine/content/moments.ts';
 import { reconcile } from '../../src/engine/core.ts';
 import { overallApproval } from '../../src/engine/opinion.ts';
 import { checksum, fromText, toFile } from '../../src/engine/save.ts';
 import { today } from '../../src/engine/today.ts';
 import type { GameState, Moment, OrderType } from '../../src/engine/types.ts';
 const order = (s: GameState, unitId: string, areaId: string, o: OrderType) => must(s, { type: 'field.order', unitId, areaId, order: o }), unit = (s: GameState, id: string) => s.field.units.find((u) => u.id === id)!;
-const put = (s: GameState, template: string, areaId = s.areas[0]!.id): GameState => { const n = structuredClone(s), t = MOMENTS.find((m) => m.id === template)!; n.field.moments.unshift({ id: 'moment-x', template, areaId, rival: foes(n)[0]!.name, opened: n.day, expires: n.day + t.days, status: 'open', choice: null, result: '', auto: false }); return n; };
+const put = (s: GameState, template: string, areaId = s.areas[0]!.id): GameState => { const n = structuredClone(s), t = MOMENTS.find((m) => m.id === template)!; n.field.moments.unshift({ id: 'moment-x', ...(MOMENT[template]?.when === 'metro' ? { cityId: s.metro.cities[0]!.id } : {}), template, areaId, rival: foes(n)[0]!.name, opened: n.day, expires: n.day + t.days, status: 'open', choice: null, result: '', auto: false }); return n; };
 const wait = (s: GameState) => { for (let i = 0; i < 400 && !openMoment(s); i++) s = days(s, 1); return s; };
 
 describe('orders on the live map', () => {

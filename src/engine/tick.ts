@@ -18,6 +18,7 @@ import { personName } from './people.ts';
 import { campaignHelp, standingHelp, stormHelp, weeklyHelp } from './assist.ts';
 import { surface } from './agenda.ts';
 import { dailyField, weeklyField } from './field.ts';
+import { dailyMetro, hasMetro, leaveMetro, monthlyMetro, weeklyMetro } from './metro.ts';
 
 export const PURSUITS: Record<PursuitId, { name: string; about: string; pay: number }> = {
   nonprofit: { name: 'Lead a local nonprofit', about: 'Builds trust and charm. Neighborhoods get to know you.', pay: 5_200 },
@@ -33,14 +34,14 @@ export function tick(s: GameState) {
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
   if (dow === 1) campaignHelp(s);
-  dailyEffects(s); dailyField(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
+  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
-    weeklyRace(s); weeklyField(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
+    weeklyRace(s); weeklyField(s); weeklyMetro(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
     if (!s.race) s.player.energy = clamp(s.player.energy + 6, 0, 100);
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }
-  if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
+  if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); monthlyMetro(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
   standingHelp(s); openRace(s, y);
 }
 function openRace(s: GameState, y: number) {
@@ -73,7 +74,7 @@ export function takeOffice(s: GameState) { allotOffice(s); openSeats(s); inviteI
 function leaveMayor(s: GameState) {
   endOfficeStaff(s); for (const p of Object.values(s.proposals)) if (['pending', 'deferred', 'returned', 'approved', 'external', 'scheduled', 'blocked'].includes(p.status)) { p.status = 'withdrawn'; p.log.push({ day: s.day, status: 'withdrawn', note: 'You left office before it took effect.' }); }
   for (const p of Object.values(s.projects)) if (['negotiation', 'council'].includes(p.stage)) p.stage = 'failed';
-  s.policies = []; const left = s.finance.balances.office; if (left) { post(s, 'office', -left, 'Returned at end of term'); post(s, 'general', left, 'Unspent Mayor’s Office money'); }
+  leaveMetro(s); s.policies = []; const left = s.finance.balances.office; if (left) { post(s, 'office', -left, 'Returned at end of term'); post(s, 'general', left, 'Unspent Mayor’s Office money'); }
 }
 function councilTerms(s: GameState, y: number) {
   s.council = s.council.map((c) => {
@@ -84,7 +85,7 @@ function councilTerms(s: GameState, y: number) {
 }
 /** The wider world moves on its own, and some of it reaches your town. */
 function region(s: GameState) {
-  const recent = s.world.region.slice(0, 5).map((x) => x.note), r = pick(s.rng, 'world', placeOf(s).region.filter((x) => !recent.includes(x.note))); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length);
+  if (!hasMetro(s)) { const recent = s.world.region.slice(0, 5).map((x) => x.note), r = pick(s.rng, 'world', placeOf(s).region.filter((x) => !recent.includes(x.note))); s.world.region.unshift({ ...r, day: s.day }); s.world.region.length = Math.min(24, s.world.region.length); }
   if (roll(s.rng, 'world') < 0.035) {
     const shocks = [
       { t: 'Shipping delays raise building costs', b: 'A port closure abroad slowed deliveries of steel and electrical parts. Local projects may cost more.', f: () => { s.economy.costIndex *= 1.025; s.economy.inflation += 0.004; } },

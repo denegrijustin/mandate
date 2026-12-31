@@ -5,6 +5,8 @@ import { batchable, isOpen, problem } from './proposals.ts';
 import { templateOf } from './events.ts';
 import { openings } from './campaign.ts';
 import { quote } from './projects.ts';
+import { canAct, chance, offerCap, openMeasures, stance } from './metro.ts';
+import type { Offer } from './types.ts';
 
 /** A plain autopilot used by tests, balancing and demonstration saves. It has no special powers:
  *  every step goes through the same commands a player uses. */
@@ -38,6 +40,18 @@ export function pushProject(s: GameState, template: string, site: string): GameS
   if (!p.agreed && p.counter) { s = attempt(s, { type: 'project.offer', projectId: p.id, terms: p.counter }); p = s.projects[p.id]!; }
   return p.agreed ? attempt(s, { type: 'project.submit', projectId: p.id }) : s;
 }
+/** Plays the metro the way a careful mayor would: visit, scout, bid on good fits, bring one idea to each council. */
+export function metroWeek(s: GameState): GameState {
+  if (!canAct(s)) return s; const m = s.metro, free = (kind: string) => s.field.units.find((u) => u.kind === kind && !['away', 'answer'].includes(u.order ?? ''));
+  for (const p of m.prizes.filter((x) => x.status === 'open' && !x.passed)) {
+    if (!p.offer && !p.proposalId) { const base: Offer = { amount: 0, clawback: false, areaId: s.areas[0]!.id, partner: null }, cap = offerCap(s, p), best = [0, 0.4, 0.7, 1, 1.25].map((x) => ({ ...base, amount: Math.min(cap, Math.round((p.ask * x) / 1000) * 1000) })).find((o) => chance(s, p, o) > 0.5); if (best) { s = attempt(s, { type: 'metro.bid', prizeId: p.id, offer: best }); const q = s.metro.prizes.find((x) => x.id === p.id)!.proposalId; if (q && isOpen(s.proposals[q]!)) s = attempt(s, { type: 'proposal.approve', id: q, rev: s.proposals[q]!.rev }); } }
+    const u = free('aide') ?? (s.player.attention > 1 ? free('you') : undefined); if (u && p.visits < 1.6) s = attempt(s, { type: 'metro.send', unitId: u.id, cityId: p.at, task: 'court' });
+  }
+  if (!m.table && openMeasures(s).length && m.meets - s.day > 40) s = attempt(s, { type: 'metro.table', measure: openMeasures(s).sort((a, b) => b.like.dealmaker - a.like.dealmaker)[0]!.id });
+  const t = s.metro.table; if (t) { if (t.vote === null) s = attempt(s, { type: 'metro.vote', aye: true }); for (const c of s.metro.cities) if (s.player.attention > 1 && t.lobby[c.id] === undefined && Math.abs(stance(s, c, t.measure, t.sponsor).score) < 0.2) s = attempt(s, { type: 'metro.lobby', cityId: c.id, approach: 'persuade' }); }
+  const u = free('aide'), cold = [...s.metro.cities].sort((a, b) => a.tie - b.tie)[0]; if (u && cold) s = attempt(s, { type: 'metro.send', unitId: u.id, cityId: cold.id, task: 'visit' });
+  if (!s.metro.running) s = attempt(s, { type: 'metro.run', running: true }); return s;
+}
 export function electionNight(s: GameState): GameState { while (s.night && !s.night.finished) s = must(s, { type: 'night.advance', minutes: 60 }); return attempt(s, { type: 'night.speech' }); }
 export function playDays(s: GameState, days: number, opt: NewCareerOptions = {}): GameState {
   const end = s.day + days; let week = -1;
@@ -49,6 +63,7 @@ export function playDays(s: GameState, days: number, opt: NewCareerOptions = {})
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
       if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
+      if (opt.metro) s = metroWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);

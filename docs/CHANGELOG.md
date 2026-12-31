@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.4.0, metro government
+
+- The Map tab now has two views, City and Metro. The metro shows the real cities around you, with real outlines and state lines. Olathe has eleven neighbors on both sides of the Kansas and Missouri line, and every other town gets its own
+- Each neighbor has a fictional mayor with a style, a memory and a city that changes every month
+- Send yourself or an aide across the city line to meet a mayor, court an employer or read a rival city's plans. A person on the road cannot work your own streets
+- Employers choose between cities. Win them with visits, money, a partner city or better streets, parks and taxes. Money goes out only after you sign and four council members agree, and comes back if you lose. Months later you learn how many jobs really came
+- A regional council meets four times a year. Put an idea on the agenda, persuade mayors or trade votes, then ask your own council to join. Six ideas, from shared emergency crews to a rail line. Mayors choose a chair each February
+- In a large metro, a fictional football team looks for a new $3.2 billion stadium. Host it, back a neighbor or stay out. The team can come, stay where it is or leave
+- Neighbors who trust you are likelier to send help in a storm. Eight new moments that will not wait come from across the city line
+- A new helper, "Keep up with the neighbors", visits mayors and votes the way you would. It never bids, trades favors or spends
+- A third demonstration save, "The stadium talks". Older saves gain their neighbors when they open
+
 ## 0.3.0, the live map
 
 - The map is now where you play. You, your volunteers and your staff are pieces. Pick one, tap a neighborhood and give an order: knock on doors, hold a rally, hold the ground or scout. Trips take a day or two, and working the same place again pays less

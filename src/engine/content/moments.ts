@@ -1,6 +1,6 @@
 import type { SkillId } from '../types.ts';
 
-/** Short windows that open on the map. Templates are data only. `{area}` is the neighborhood and `{rival}` the
+/** Short windows that open on the map. Templates are data only. `{area}` is the neighborhood, `{city}` and `{mayor}` a neighbor, and `{rival}` the
  *  leading opponent. Everyone and everything in them is fictional. */
 export interface Fx {
   /** Support on the ground here, on the -1 to 1 scale of the live map. */ ground?: number;
@@ -8,6 +8,7 @@ export interface Fx {
   /** In office only: approval here, and across the city. */ here?: number; city?: number;
   /** Campaign only: overall standing, yours and the leading rival's. */ standing?: number; rival?: number;
   volunteers?: number; energy?: number; council?: number;
+  /** Metro only: how the neighboring mayor feels about you. */ tie?: number;
 }
 export interface MomentOption {
   id: string; label: string; detail: string;
@@ -17,7 +18,7 @@ export interface MomentOption {
   good: Fx; goodText: string; bad?: Fx; badText?: string;
 }
 export interface MomentTemplate {
-  id: string; when: 'race' | 'office' | 'storm'; title: string; text: string; days: number; tone: 'chance' | 'threat';
+  id: string; when: 'race' | 'office' | 'storm' | 'metro'; title: string; text: string; days: number; tone: 'chance' | 'threat';
   options: MomentOption[]; lapse: Fx; lapseText: string;
 }
 export const MOMENTS: MomentTemplate[] = [
@@ -98,5 +99,41 @@ export const MOMENTS: MomentTemplate[] = [
     { id: 'church', label: 'Call every church and gym', detail: 'You know who will pick up.', test: 'trust', ease: 0.3, good: { ground: 0.17, here: 0.045 }, goodText: 'A gym opened in forty minutes. Someone brought pancakes.', bad: { ground: -0.03 }, badText: 'You found space for half of them.' },
     { id: 'rooms', label: 'Pay for motel rooms', detail: 'From your office budget.', cost: 8000, good: { ground: 0.12, here: 0.04 }, goodText: 'Everyone had a bed by midnight.' }],
     lapse: { ground: -0.18, here: -0.05 }, lapseText: 'The photo of the parked cars ran everywhere.' },
+
+  { id: 'aid-call', when: 'metro', title: '{city} is asking for help', text: 'A water main burst under their busiest street. {mayor} wants your crews tonight.', days: 2, tone: 'chance', options: [
+    { id: 'send', label: 'Send the crews now', detail: 'Overtime comes out of your office budget.', cost: 6000, good: { tie: 0.26, city: 0.003 }, goodText: '{mayor} came out to thank your crews by name.' },
+    { id: 'half', label: 'Send two trucks', detail: 'Keep the rest home in case.', good: { tie: 0.1 }, goodText: 'It was enough to matter, and {mayor} noticed.' },
+    { id: 'no', label: 'Say you are stretched thin', detail: 'You have your own streets to run.', test: 'trust', ease: 0.1, good: { tie: -0.02 }, goodText: '{mayor} understood.', bad: { tie: -0.16 }, badText: '{mayor} will remember the answer.' }],
+    lapse: { tie: -0.18 }, lapseText: '{mayor} never heard back from you.' },
+  { id: 'credit', when: 'metro', title: '{mayor} is taking credit for your work', text: 'They told a business lunch that {city} brought those new jobs to {area}.', days: 3, tone: 'threat', options: [
+    { id: 'laugh', label: 'Make a joke of it', detail: 'Correct the record and keep the friendship.', test: 'speaking', ease: 0.15, good: { city: 0.008, ground: 0.08, tie: 0.04 }, goodText: 'Your line got the laugh, and {mayor} called to say sorry.', bad: { tie: -0.08 }, badText: 'The joke came out sharper than you meant.' },
+    { id: 'facts', label: 'Publish the signed papers', detail: 'Nobody can argue with a date.', good: { city: 0.01, ground: 0.08, tie: -0.16 }, goodText: 'The facts won. {mayor} did not enjoy it.' },
+    { id: 'let', label: 'Let them have it', detail: 'Favors are worth more than headlines.', good: { tie: 0.14, city: -0.006 }, goodText: '{mayor} knows what you did, and owes you one.' }],
+    lapse: { city: -0.008, ground: -0.06 }, lapseText: 'The story ran their way.' },
+  { id: 'border-road', when: 'metro', title: 'A road at the {city} line is closing', text: 'They plan to shut it for repairs on Monday. Drivers in {area} just found out.', days: 3, tone: 'threat', options: [
+    { id: 'call', label: 'Ask {mayor} to work nights', detail: 'It costs them more, so you will need to be nice.', test: 'negotiation', ease: 0.2, good: { here: 0.04, ground: 0.12, tie: 0.05 }, goodText: 'They moved the work to nights. Few people noticed the closure.', bad: { here: -0.01, tie: -0.04 }, badText: '{mayor} said the contract was already signed.' },
+    { id: 'pay', label: 'Pay for the night shift', detail: 'From your office budget.', cost: 7500, good: { here: 0.04, ground: 0.1, tie: 0.1 }, goodText: 'The road stayed open by day, and {mayor} thanked you.' },
+    { id: 'press', label: 'Complain on the radio', detail: 'Drivers will hear that you are angry too.', good: { ground: 0.1, here: 0.015, tie: -0.2 }, goodText: 'Drivers cheered. {mayor} turned off the radio.' }],
+    lapse: { here: -0.04, ground: -0.12 }, lapseText: 'The line of cars reached the school.' },
+  { id: 'joint-press', when: 'metro', title: '{mayor} wants to share a stage', text: 'They are announcing a trail that would join {city} to {area}. Half the cameras in the region will be there.', days: 3, tone: 'chance', options: [
+    { id: 'yes', label: 'Stand beside them', detail: 'You share the credit and the cost overruns.', good: { tie: 0.16, city: 0.006, ground: 0.06 }, goodText: 'It was a good photo of two mayors getting along.' },
+    { id: 'more', label: 'Ask for your side to go first', detail: 'Your trail would open a season earlier.', test: 'negotiation', ease: 0.05, good: { tie: 0.05, here: 0.05, ground: 0.12 }, goodText: 'Your side breaks ground first. {mayor} was a good sport about it.', bad: { tie: -0.12 }, badText: '{mayor} made the announcement alone.' }],
+    lapse: { tie: -0.08 }, lapseText: 'The second chair on the stage stayed empty.' },
+  { id: 'water-line', when: 'metro', title: '{city} is running short of water', text: 'A pump failed. {mayor} asks to connect to your system for a week. People in {area} may see lower pressure.', days: 2, tone: 'chance', options: [
+    { id: 'yes', label: 'Open the valve', detail: 'Tell your own residents first.', good: { tie: 0.24, here: -0.015 }, goodText: 'It took nine days instead of seven. {mayor} sent a handwritten note.' },
+    { id: 'fee', label: 'Open it for a fair price', detail: 'Neighbors pay for water too.', test: 'economics', ease: 0.2, good: { tie: 0.1, city: 0.006 }, goodText: 'They paid without complaint and kept their taps running.', bad: { tie: -0.06 }, badText: '{mayor} thought the price was an insult.' }],
+    lapse: { tie: -0.2 }, lapseText: 'They trucked water in and told everyone why.' },
+  { id: 'leak', when: 'metro', title: 'Your private plans turned up in {city}', text: 'Someone sent {mayor} your list of sites in {area}. They called to tell you.', days: 3, tone: 'threat', options: [
+    { id: 'thank', label: 'Thank them and swap notes', detail: 'Show them a little more, on purpose.', test: 'trust', ease: 0.15, good: { tie: 0.2 }, goodText: 'You both learned something, and neither told the press.', bad: { tie: -0.05, city: -0.004 }, badText: 'What you shared was in the paper by Friday.' },
+    { id: 'hunt', label: 'Find out who sent it', detail: 'Your team will have a tense week.', good: { council: 0.02, tie: 0.03, energy: -5 }, goodText: 'It was a forwarded email and an honest mistake.' }],
+    lapse: { city: -0.006, tie: -0.05 }, lapseText: 'With no word from you, {mayor} mentioned it to a reporter.' },
+  { id: 'game-bet', when: 'metro', title: '{mayor} dares you to a bet', text: 'Your high schools meet on Friday. The losing mayor serves lunch in the other city.', days: 3, tone: 'chance', options: [
+    { id: 'yes', label: 'Take the bet', detail: 'Win or lose, people like a good sport.', test: 'charisma', ease: 0.25, good: { tie: 0.14, city: 0.006, ground: 0.05 }, goodText: 'Your side won. {mayor} looks good in an apron.', bad: { tie: 0.12, energy: -4 }, badText: 'You lost, and served four hundred plates in {city}.' },
+    { id: 'no', label: 'Send good wishes instead', detail: 'You are busy that week.', good: { tie: -0.02 }, goodText: 'Nobody minded much.' }],
+    lapse: { tie: -0.05 }, lapseText: '{mayor} told the crowd that you never answered.' },
+  { id: 'bus-line', when: 'metro', title: 'A bus route to {city} is about to end', text: 'Two hundred people in {area} ride it to work. {mayor} will keep it going if you share the cost.', days: 3, tone: 'threat', options: [
+    { id: 'split', label: 'Split the cost', detail: 'From your office budget.', cost: 8500, good: { here: 0.04, ground: 0.12, tie: 0.12 }, goodText: 'The route runs on, with a new stop on your side.' },
+    { id: 'firms', label: 'Ask employers to chip in', detail: 'They need those workers on time.', test: 'negotiation', ease: 0.1, good: { here: 0.045, ground: 0.12, tie: 0.06 }, goodText: 'Three companies agreed to cover the gap.', bad: { here: -0.02, tie: -0.03 }, badText: 'Only one company answered, and it said no.' }],
+    lapse: { here: -0.04, ground: -0.1, tie: -0.04 }, lapseText: 'The last bus ran on Friday with a sign taped to the door.' },
 ];
 export const MOMENT: Record<string, MomentTemplate> = Object.assign(Object.create(null), Object.fromEntries(MOMENTS.map((m) => [m.id, m])));

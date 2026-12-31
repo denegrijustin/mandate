@@ -1,3 +1,4 @@
+import { bond, cityName } from './metro.ts';
 import type { Candidate, Field, GameState, Moment, OrderType, Party, Unit } from './types.ts';
 import { EngineError } from './types.ts';
 import { areaName, campCash, payCash, placeOf } from './place.ts';
@@ -74,6 +75,7 @@ export function giveOrder(s: GameState, unitId: string, areaId: string, order: O
   const u = s.field.units.find((x) => x.id === unitId); if (!u) throw new EngineError('not-found', 'That team is not available right now.');
   if (!Object.hasOwn(ORDERS, order)) throw new EngineError('invalid', 'Pick one of the listed orders.'); if (!fieldAreas(s).includes(areaId)) throw new EngineError('invalid', 'You cannot send a team there.');
   if (order === 'rally' && u.kind !== 'you') throw new EngineError('unauthorized', 'Only you can draw a crowd. Send yourself.');
+  if (u.order === 'away') throw new EngineError('unavailable', u.kind === 'you' ? 'You are out of town. You can take orders when you get back.' : `${u.name} are out of town.`);
   if (u.order === 'answer') throw new EngineError('unavailable', 'You are already on your way to answer people. That comes first.');
   if (u.kind === 'you' && s.player.energy < ORDERS[order].energy + 10) throw new EngineError('limit', 'You are too tired. Rest for a few days first.');
   const cost = orderCost(s, order), from = racing(s) ? 'campaign' : 'office'; if (cost && s.finance.balances[from] < cost) throw new EngineError('funds', `This costs ${money(cost)}. You have ${money(s.finance.balances[from])}.`);
@@ -108,14 +110,14 @@ function finish(s: GameState, u: Unit) {
   if (o === 'canvass' && (u.kind !== 'you' || (!racing(s) && s.player.energy > 45))) { u.until = s.day + ORDERS.canvass.days; if (u.kind === 'you') s.player.energy = clamp(s.player.energy - ORDERS.canvass.energy, 0, 100); } else stop(u);
 }
 
-const fill = (s: GameState, m: Pick<Moment, 'areaId' | 'rival'>, x: string) => x.replaceAll('{area}', areaName(s, m.areaId)).replaceAll('{rival}', m.rival);
+const fill = (s: GameState, m: Pick<Moment, 'areaId' | 'rival' | 'cityId'>, x: string) => { const y = x.replaceAll('{area}', areaName(s, m.areaId)).replaceAll('{rival}', m.rival); return m.cityId ? y.replaceAll('{city}', cityName(s, m.cityId)).replaceAll('{mayor}', s.metro.cities.find((c) => c.id === m.cityId)?.mayor ?? 'The mayor') : y; };
 /** The words of a moment, with names filled in. */
 export function momentView(s: GameState, m: Moment) { const t = MOMENT[m.template]!; return { title: fill(s, m, t.title), text: fill(s, m, t.text), tone: t.tone, options: t.options.map((o) => ({ ...o, label: fill(s, m, o.label), detail: fill(s, m, o.detail), price: priceOf(s, o), chance: odds(s, m, o), blocked: blocked(s, m, o) })) }; }
 const priceOf = (s: GameState, o: MomentOption) => (o.cost ? (racing(s) ? campCash(s, o.cost) : payCash(s, o.cost)) : 0);
 /** Chance that it goes well. A team already in the area helps. */
 export function odds(s: GameState, m: Moment, o: MomentOption): number { return o.test ? clamp(0.28 + skill(s, o.test) * 0.6 + (o.ease ?? 0) + (s.field.units.some((u) => u.kind !== 'you' && !u.to && u.at === m.areaId) ? 0.12 : 0), 0.1, 0.95) : 1; }
 function blocked(s: GameState, m: Moment, o: MomentOption): string | null {
-  if (o.go) { const u = s.field.units.find((x) => x.kind === 'you'); if (!u) return 'You are not available.'; if (s.day + travelDays(s, u.at, m.areaId) > m.expires) return 'You are too far away to get there in time.'; if (s.player.energy < 15) return 'You are too tired to go.'; }
+  if (o.go) { const u = s.field.units.find((x) => x.kind === 'you'); if (!u || u.order === 'away') return u ? 'You are out of town.' : 'You are not available.'; if (s.day + travelDays(s, u.at, m.areaId) > m.expires) return 'You are too far away to get there in time.'; if (s.player.energy < 15) return 'You are too tired to go.'; }
   const c = priceOf(s, o); return c && s.finance.balances[racing(s) ? 'campaign' : 'office'] < c ? 'There is not enough money for this.' : null;
 }
 export function answerMoment(s: GameState, id: string, choice: string, mine = true): string {
@@ -125,7 +127,8 @@ export function answerMoment(s: GameState, id: string, choice: string, mine = tr
   if (o.go) { const u = s.field.units.find((x) => x.kind === 'you')!, d = travelDays(s, u.at, m.areaId); s.player.energy = clamp(s.player.energy - 6, 0, 100); if (d) { m.status = 'going'; send(s, u, m.areaId, 'answer', mine); return `You are on your way to ${areaName(s, m.areaId)}. ${d === 1 ? 'You arrive tomorrow.' : `You arrive in ${d} days.`}`; } stop(u); }
   return resolve(s, m, o);
 }
-function apply(s: GameState, areaId: string, fx: Fx, why: string) {
+function apply(s: GameState, areaId: string, fx: Fx, why: string, cityId?: string) {
+  const near = cityId && fx.tie ? s.metro.cities.find((c) => c.id === cityId) : undefined; if (near) bond(near, fx.tie!);
   const me = racing(s) ? s.race!.candidates[0]! : null, foe = me ? s.race!.candidates.filter((c) => !c.isPlayer && !c.eliminated).sort((a, b) => b.valence - a.valence)[0] : undefined;
   if (fx.ground) push(s, areaId, fx.ground);
   if (me && s.race!.areaIds.includes(areaId)) { if (fx.known) me.known[areaId] = clamp((me.known[areaId] ?? 0) + fx.known, 0, 0.97); if (fx.like) me.persuasion[areaId] = clamp((me.persuasion[areaId] ?? 0) + fx.like, -0.4, 0.75); }
@@ -134,7 +137,7 @@ function apply(s: GameState, areaId: string, fx: Fx, why: string) {
   if (fx.energy) s.player.energy = clamp(s.player.energy + fx.energy, 0, 100);
 }
 function resolve(s: GameState, m: Moment, o: MomentOption): string {
-  const good = !o.test || roll(s.rng, 'moments') < odds(s, m, o), v = fill(s, m, MOMENT[m.template]!.title); apply(s, m.areaId, good ? o.good : (o.bad ?? {}), v); if (o.test) learn(s, o.test, 0.8);
+  const good = !o.test || roll(s.rng, 'moments') < odds(s, m, o), v = fill(s, m, MOMENT[m.template]!.title); apply(s, m.areaId, good ? o.good : (o.bad ?? {}), v, m.cityId); if (o.test) learn(s, o.test, 0.8);
   return settle(s, m, good ? 'won' : 'lost', fill(s, m, good ? o.goodText : (o.badText ?? o.goodText)));
 }
 function settle(s: GameState, m: Moment, status: 'won' | 'lost' | 'lapsed', result: string): string {
@@ -147,9 +150,9 @@ function openNew(s: GameState) {
   if (s.day - start < gap || (race && s.race!.general - s.day < 4)) return; if (roll(s.rng, 'moments') > (storm ? 0.5 : race ? 0.16 : 0.055)) return;
   const kind = storm ? 'storm' : race ? 'race' : 'office'; if (kind === 'office' && s.office.id === 'state-house') return;
   const used = f.moments.map((m) => m.template), foe = [...foes(s)].sort((a, b) => (a.id < b.id ? -1 : 1)); if (!foe.length) return;
-  const list = MOMENTS.filter((t) => t.when === kind && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race')); if (!list.length) return;
+  const list = MOMENTS.filter((t) => (t.when === kind || (t.when === 'metro' && kind === 'office' && s.office.id === 'mayor' && s.metro.cities.length > 0)) && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race')); if (!list.length) return;
   const t: MomentTemplate = pick(s.rng, 'moments', list), rival = race ? s.field.rival?.name ?? foe[0]!.name : foe[0]!.name, places = storm ? storm.areas.map((a) => a.id) : race ? s.race!.areaIds : s.areas.map((a) => a.id), areaId = pick(s.rng, 'moments', places.length ? places : s.areas.map((a) => a.id));
-  const m: Moment = { id: newId(s, 'moment'), template: t.id, areaId, rival: s.race?.candidates.some((c) => c.name === rival && !c.eliminated) || !race ? rival : foe[0]!.name, opened: s.day, expires: s.day + t.days, status: 'open', choice: null, result: '', auto: false };
+  const m: Moment = { id: newId(s, 'moment'), template: t.id, areaId, ...(t.when === 'metro' ? { cityId: pick(s.rng, 'moments', s.metro.cities).id } : {}), rival: s.race?.candidates.some((c) => c.name === rival && !c.eliminated) || !race ? rival : foe[0]!.name, opened: s.day, expires: s.day + t.days, status: 'open', choice: null, result: '', auto: false };
   f.moments.unshift(m); f.moments.length = Math.min(f.moments.length, 16); f.lastMoment = s.day; interrupt(s, 'moment', fill(s, m, t.title), fill(s, m, t.text), `moment:${m.id}`);
 }
 /** Runs before the day's campaign stops. */
@@ -158,7 +161,7 @@ export function dailyField(s: GameState) {
   for (const u of f.units) { if (u.to && s.day >= u.arrives!) { u.at = u.to; Object.assign(u, { to: null, left: null, arrives: null }); if (u.order === 'answer') { stop(u); const m = f.moments.find((x) => x.status === 'going'); if (m) resolve(s, m, MOMENT[m.template]!.options.find((o) => o.id === m.choice)!); } } if (u.order && !u.to && u.until !== null && s.day >= u.until) finish(s, u); }
   const m = openMoment(s);
   if (m && s.assist.field && s.day >= m.expires) { const o = momentView(s, m).options.filter((x) => !x.blocked).sort((a, b) => (b.chance + (b.go ? -0.1 : 0)) - (a.chance + (a.go ? -0.1 : 0)))[0]; if (o) answerMoment(s, m.id, o.id, false); }
-  if (m?.status === 'open' && s.day > m.expires) { const t = MOMENT[m.template]!; apply(s, m.areaId, t.lapse, fill(s, m, t.title)); settle(s, m, 'lapsed', fill(s, m, t.lapseText)); }
+  if (m?.status === 'open' && s.day > m.expires) { const t = MOMENT[m.template]!; apply(s, m.areaId, t.lapse, fill(s, m, t.title), m.cityId); settle(s, m, 'lapsed', fill(s, m, t.lapseText)); }
   openNew(s);
 }
 /** Runs each Monday, after rivals in a race have moved. */
@@ -187,7 +190,7 @@ export function deal(s: GameState): string {
 export const dealOdds = (s: GameState) => clamp(0.25 + skill(s, 'negotiation') * 0.6, 0.1, 0.9);
 /** Moves idle teams for a player who asked for help. Never you, and never a team you sent yourself. */
 export function fieldHelp(s: GameState) {
-  const free = s.field.units.filter((u) => u.kind !== 'you' && (!u.order || !u.mine)); const taken = new Set(s.field.units.filter((u) => u.order && u.mine).map((u) => u.to ?? u.at));
+  const free = s.field.units.filter((u) => u.kind !== 'you' && u.order !== 'away' && (!u.order || !u.mine)); const taken = new Set(s.field.units.filter((u) => u.order && u.mine).map((u) => u.to ?? u.at));
   for (const u of free) { const best = fieldAreas(s).filter((id) => !taken.has(id)).sort((a, b) => need(s, b) - need(s, a))[0]; if (!best) continue; taken.add(best); if ((u.to ?? u.at) !== best || !u.order) giveOrder(s, u.id, best, u.kind === 'aide' && ground(s, best) < -0.25 ? 'hold' : 'canvass', false); }
 }
 const need = (s: GameState, id: string) => area(s, id).pop * (1.1 - ground(s, id)) * (1 - (s.field.tired[id] ?? 0) * 0.6);

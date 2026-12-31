@@ -5,7 +5,9 @@ import { FACTS, ORGS, ISSUES } from '../src/engine/content/scenario.ts';
 import { ROLES } from '../src/engine/content/roles.ts';
 import { PROJECTS } from '../src/engine/content/projects.ts';
 import { EVENTS } from '../src/engine/content/events.ts';
+import { MEASURES, PRIZES } from '../src/engine/content/metro.ts';
 import { fromText } from '../src/engine/save.ts';
+const KC = JSON.parse(readFileSync('src/data/metro-kc.json', 'utf8')) as { towns: { shape: string[]; pop: number }[]; lines: string[] }, borders = JSON.parse(readFileSync('src/data/us/borders.json', 'utf8'));
 const bad: string[] = [], ok = (c: unknown, m: string) => { if (!c) bad.push(m); }, uniq = (l: string[], w: string) => ok(new Set(l).size === l.length, `Duplicate ${w}`);
 const geo = JSON.parse(readFileSync('src/data/olathe-geo.json', 'utf8')), ids: string[] = GEO.areas.map((a) => a.id), [x0, y0, x1, y1] = geo.bbox as number[];
 const walk = (c: unknown, f: (p: number[]) => void): void => { if (Array.isArray(c)) { if (typeof c[0] === 'number') f(c as number[]); else c.forEach((x) => walk(x, f)); } };
@@ -16,5 +18,7 @@ for (const p of GEO.precincts) ok(ids.includes(p.area), `${p.id}: unknown area`)
 uniq(FACTS.map((f) => f.id), 'fact id'); for (const f of FACTS) ok(f.source && f.claim, `${f.id}: no source`); uniq(ROLES.map((r) => r.id), 'role id'); for (const o of Object.values(ORGS)) ok(Object.hasOwn(ISSUES, o.issue), `${o.name}: unknown issue`);
 for (const d of PROJECTS) { uniq(d.sites.map((s) => s.id), `${d.id} site`); ok(d.minCityShare <= d.maxCityShare && d.scopeRange[0] <= d.defaultScope && d.defaultScope <= d.scopeRange[1], `${d.id}: bad ranges`); for (const s of d.sites) ok(s.at[0] > x0! && s.at[0] < x1! && s.at[1] > y0! && s.at[1] < y1!, `${s.id}: site is off the map`); }
 uniq(EVENTS.map((t) => t.id), 'event id'); for (const t of EVENTS) { ok(t.options.length >= 2, `${t.id}: needs two options`); uniq(t.options.map((o) => o.id), `${t.id} option`); for (const o of t.options) ok(o.upside && o.downside, `${t.id}/${o.id}: no upside or downside`); }
-for (const f of ['before-the-vote', 'half-hired']) try { fromText(readFileSync(`static/demos/${f}.json`, 'utf8')); } catch (e) { bad.push(`${f}: ${(e as Error).message}`); }
-if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`Data is valid: ${ids.length} areas, ${GEO.precincts.length} precincts, ${ROLES.length} roles, ${EVENTS.length} events, ${FACTS.length} sourced or labeled claims, 2 demonstration saves.`);
+for (const f of ['before-the-vote', 'half-hired', 'metro']) try { fromText(readFileSync(`static/demos/${f}.json`, 'utf8')); } catch (e) { bad.push(`${f}: ${(e as Error).message}`); }
+ok(KC.towns.length === 11 && KC.towns.every((t) => t.shape.length && t.pop > 0) && KC.lines.length, 'The Kansas City metro is incomplete'); ok(borders.lines.length > 20 && borders.license, 'State borders are missing');
+uniq(PRIZES.map((p) => p.id), 'employer'); for (const p of PRIZES) ok(Math.abs(Object.values(p.wants).reduce((n, x) => n + x!, 0) - 1) < 0.001, `${p.id}: wants do not add to 1`); uniq(MEASURES.map((m) => m.id), 'measure');
+if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`Data is valid: ${ids.length} areas, ${GEO.precincts.length} precincts, ${ROLES.length} roles, ${EVENTS.length} events, ${FACTS.length} sourced or labeled claims, ${KC.towns.length} metro neighbors, 3 demonstration saves.`);

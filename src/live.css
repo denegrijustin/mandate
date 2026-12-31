@@ -16,3 +16,5 @@
 .lead { background: var(--gold); color: #14283d; padding: .5rem .8rem; font: 700 1.2rem/1.2 var(--label); animation: rise var(--slow) ease-out; }
 @media (min-width: 860px) { .tray { bottom: 5.2rem; border-radius: 0 0 4px 4px; } .orders { grid-template-columns: repeat(4, minmax(0, 1fr)); } .moment .orders { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); } .map.live svg { height: min(52dvh, 32rem); } }
 @media (orientation: landscape) and (max-height: 480px) { .tray { position: static; } .map.live svg { height: 74dvh; } .orders { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.switch { display: flex; flex: none; border: 1.5px solid var(--navy-line); border-radius: var(--radius); overflow: hidden; } .switch button { min-height: var(--tap); min-width: 4.2rem; padding: 0 .8rem; border: 0; background: none; color: var(--ink); font: 700 1.05rem/1 var(--label); } .switch button[aria-pressed=true] { background: var(--gold); color: #102e29; } .switch button:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.map.metro .area:focus-visible path { stroke: var(--focus); }

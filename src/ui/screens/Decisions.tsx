@@ -18,11 +18,11 @@ import { here, statusTag } from './Tabs.tsx';
 import { Ratings } from './People.tsx';
 import { Scene } from '../../assets/registry.tsx';
 
-type Filter = 'all' | 'urgent' | 'personnel' | 'finance' | 'council' | 'projects' | 'emergency' | 'waiting' | 'overdue' | 'closed';
-const FILTERS: [Filter, string][] = [['all', 'Needs you'], ['urgent', 'Urgent'], ['personnel', 'Personnel'], ['finance', 'Money'], ['council', 'Decisions'], ['projects', 'Projects'], ['emergency', 'Emergency'], ['waiting', 'Awaiting others'], ['overdue', 'Due this week'], ['closed', 'Closed']];
+type Filter = 'all' | 'urgent' | 'personnel' | 'finance' | 'council' | 'projects' | 'metro' | 'emergency' | 'waiting' | 'overdue' | 'closed';
+const FILTERS: [Filter, string][] = [['all', 'Needs you'], ['urgent', 'Urgent'], ['personnel', 'Personnel'], ['finance', 'Money'], ['council', 'Decisions'], ['projects', 'Projects'], ['metro', 'Region'], ['emergency', 'Emergency'], ['waiting', 'Awaiting others'], ['overdue', 'Due this week'], ['closed', 'Closed']];
 function filtered(s: GameState, f: Filter): Proposal[] {
   if (f === 'waiting') return Object.values(s.proposals).filter((p) => ['approved', 'external', 'scheduled', 'executing'].includes(p.status)); if (f === 'closed') return Object.values(s.proposals).filter((p) => ['completed', 'audited', 'rejected', 'expired', 'withdrawn', 'blocked'].includes(p.status)).reverse().slice(0, 60);
-  const b = inbox(s); return { all: b, urgent: b.filter((p) => p.urgent), personnel: b.filter((p) => p.kind === 'appointment'), finance: b.filter((p) => p.kind === 'budget' || p.kind === 'routine'), council: b.filter((p) => p.kind === 'decision'), projects: b.filter((p) => p.kind === 'project'), emergency: b.filter((p) => p.kind === 'emergency'), overdue: b.filter((p) => p.due !== null && p.due - s.day <= 7) }[f];
+  const b = inbox(s); return { all: b, urgent: b.filter((p) => p.urgent), personnel: b.filter((p) => p.kind === 'appointment'), finance: b.filter((p) => p.kind === 'budget' || p.kind === 'routine'), council: b.filter((p) => p.kind === 'decision'), projects: b.filter((p) => p.kind === 'project'), metro: b.filter((p) => p.kind === 'metro'), emergency: b.filter((p) => p.kind === 'emergency'), overdue: b.filter((p) => p.due !== null && p.due - s.day <= 7) }[f];
 }
 export function InboxSheet() {
   const s = useGame(), [f, setF] = useState<Filter>('all'), list = filtered(s, f), batch = inbox(s).filter(batchable);
@@ -33,6 +33,7 @@ export function InboxSheet() {
 export function effect(s: GameState, p: Proposal): string {
   const pay = p.payload;
   switch (pay.kind) {
+    case 'metro': return pay.act === 'bid' ? `Sends the offer to the council. If it passes, ${money(p.oneTime)} is held in reserve and paid only if you win.` : pay.act === 'join' ? `Asks the council to join.${p.annual ? ` If it passes, the city pays ${money(p.annual)} a year.` : ' There is no yearly cost.'}` : `Sends the stadium terms to the council. If they pass, they are your final offer. The city pays ${money(p.oneTime)} only if the team accepts.`;
     case 'appointment': { const r = ROLE[pay.roleId]!, n = s.people[pay.personId]!.name; return r.appointer === 'player' ? `${n} is hired as ${r.title.toLowerCase()} at ${money(pay.salary)} a year. They start within two weeks${s.elected && s.office.id !== 'mayor' ? ' of your swearing-in' : ''}.` : `Sends ${n}’s name to the council. They are not appointed unless the council votes yes.`; }
     case 'project': return `Sends this plan to the council. If it passes, the city commits ${money(p.oneTime)} and work begins.`; case 'budget': return `Sends the ${pay.draft.fy} budget to the council. If it passes, it takes effect January 1.`; case 'emergency': return `Calls a special meeting in two days. If the council agrees, ${money(pay.amount)} is spent on repairs.`; case 'routine': return `Pays ${money(p.oneTime)} to ${pay.vendor} from your office budget.`;
     case 'decision': { const o = templateOf(pay.templateId, s)?.options.find((x) => x.id === pay.choice); return !o ? 'Choose an option first.' : decisionNeedsCouncil(s, pay) ? `Sends “${o.label}” to the council, because it uses ${money(o.general!)} from the general fund.` : `Carries out “${o.label}”${o.office ? ` for ${money(o.office)} from your office budget` : ''}.`; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { say, start } from '../../app/store.ts';
-import { around, find, isGuided, loadUs, seedOf, type Town, type UsData } from '../../app/places.ts';
+import { around, find, isGuided, loadUs, metroOf, seedOf, type Town, type UsData } from '../../app/places.ts';
 import { lookUp, type Search, type Stage } from '../../app/search.ts';
 import { makeAgenda, MAX_STANCES } from '../../engine/agenda.ts';
 import { createCareer, type NewCareer } from '../../engine/world.ts';
@@ -33,8 +33,8 @@ export function Create({ guided, onBack }: { guided: boolean; onBack: () => void
   const settle = async () => {
     if (!us || !town) return; const key = `${town.i}/${online}`;
     if (asked.current !== key) {
-      let made: PlaceSeed | null = null; if (!isGuided(town)) try { made = await seedOf(us.towns, town); } catch { say('That town’s map could not load. Check your connection and try again.', true); return; }
-      asked.current = key; stop.current?.abort(); setSeed(made); setSeek(null); up({ stances: {}, ...(home ? {} : { hometown: `${town.name}, ${STATES[town.state]!.name}` }) });
+      let made: PlaceSeed | null = null, near: NewCareer['metro'] = null; if (!isGuided(town)) try { [made, near] = await Promise.all([seedOf(us.towns, town), metroOf(us.towns, town)]); } catch { say('That town’s map could not load. Check your connection and try again.', true); return; }
+      asked.current = key; stop.current?.abort(); setSeed(made); setSeek(null); up({ stances: {}, metro: near, ...(home ? {} : { hometown: `${town.name}, ${STATES[town.state]!.name}` }) });
       if (online) { stop.current = new AbortController(); void lookUp(town, us.towns, stop.current.signal, setSeek); }
     }
     setStep(1);

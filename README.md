@@ -1,6 +1,6 @@
 # MANDATE
 
-A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city government: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
+A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city and metro government: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
 
 It runs in a browser, saves on your device, and needs no account, service or connection after the first load.
 
@@ -21,7 +21,7 @@ npm start        # builds, then serves http://localhost:4173
 | `npm run test:e2e` | Plays the built game in Chromium (needs Playwright) |
 | `npm run simulate -- 12 4` | Runs 4 careers of 12 years with no screen |
 | `npm run validate:data` | Checks maps, roles, events, sources and demonstration saves |
-| `npm run demo-saves` | Rebuilds the two demonstration saves |
+| `npm run demo-saves` | Rebuilds the three demonstration saves |
 | `npm run handoff` | Builds `releases/MANDATE_VISUAL_HANDOFF.zip` |
 | `npm run release` | Builds the playable and source archives |
 

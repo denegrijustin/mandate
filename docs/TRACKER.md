@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.3.0. Milestones 1, municipal foundation, 2, start anywhere, and 3, the live map.
+Version 0.4.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, and 4, metro government.
 
 ## Section 03 of the brief
 
@@ -62,8 +62,26 @@ JD's direction, December 30, 2026: make the game more dynamic and fun while it s
 Known gaps
 
 - State representatives have pieces but no rival and no moments of their own outside a race
-- Monthly goals, unlocks and a daily challenge are planned after metro
+
+## Milestone 4, metro government
+
+| Item | State |
+|---|---|
+| Metro map with real neighbors for every town | Works. City limits are real, conditions and mayors are made up |
+| Trips: meet, court, read plans | Works for you and one aide |
+| Employers choosing a city, with incentives, partners and repayment | Works. Ten kinds of employer, including a hospital |
+| Regional council, vote trading, agreements, chair | Works. Six ideas |
+| Rail line, watershed fund, shared storm crews, housing plan, incentive truce | Works as agreements with yearly costs and effects |
+| Stadium talks and sports authority | Works in metros of about 900,000 or more. The authority borrows, but its own budget is not simulated |
+
+Known gaps
+
+- Johnson County government is not modeled, and county offices cannot be run for
+- Land use is one score per neighbor. There is no annexation or zoning map
+- Hospitals are employers to win. They are not run as a system
+- The chair is the only regional office
+- Neighbors' storms appear only as moments
 
 ## Next
 
-Metro government and sports authorities, state, national, world, then longevity and release, in the order of section 21.
+Monthly goals, office unlocks and a daily challenge. Then state, national, world, then longevity and release, in the order of section 21.

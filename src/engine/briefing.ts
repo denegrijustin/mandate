@@ -7,6 +7,7 @@ import { estimatedApproval, promiseProgress } from './opinion.ts';
 import { rolesFor } from './content/roles.ts';
 import { projectedRevenue, spending, debtService } from './budget.ts';
 import { leaning } from './council.ts';
+import { MEASURE } from './content/metro.ts';
 
 export interface BriefItem { text: string; link?: string; tone?: 'good' | 'bad' | 'plain' }
 export interface Briefing { by: string; acting: boolean; since: string; changed: BriefItem[]; matters: BriefItem[]; sign: BriefItem[]; wait: BriefItem[]; nothing: BriefItem[]; away: string | null }
@@ -63,6 +64,7 @@ export function important(s: GameState): { date: number; text: string }[] {
   const y = parts(s.day).y, out: { date: number; text: string }[] = [];
   if (s.race) { if (s.race.phase === 'primary' && s.race.primary) out.push({ date: s.race.primary, text: 'Primary' }); out.push({ date: s.race.general, text: 'General election' }); for (const d of s.race.debates) if (!d.done && d.day >= s.day) out.push({ date: d.day, text: 'Debate' }); }
   for (const p of Object.values(s.proposals)) if (p.status === 'external' && p.external) out.push({ date: p.external.day, text: `Council vote: ${p.title}` });
+  if (s.office.id === 'mayor') { if (s.metro.table) out.push({ date: s.metro.table.day, text: `Regional vote: ${MEASURE[s.metro.table.measure]!.name}` }); for (const p of s.metro.prizes) if (p.status === 'open' && !p.passed) out.push({ date: p.closes, text: `${p.name} chooses a city` }); if (s.metro.stadium?.stage === 'talks') out.push({ date: s.metro.stadium.decides, text: `The ${s.metro.stadium.team} choose a home` }); }
   if (s.office.id === 'mayor') out.push({ date: s.day <= toDay(y, 7, 1) ? toDay(y, 7, 1) : toDay(y + 1, 7, 1), text: 'City budget arrives' });
   if (s.elected) out.push({ date: s.elected.start, text: 'You take office' }); else if (s.office.until) out.push({ date: s.office.until, text: 'Your term ends' });
   return out.filter((x) => x.date >= s.day).sort((a, b) => a.date - b.date);
