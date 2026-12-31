@@ -13,7 +13,7 @@ import { SERVICES, SERVICE_IDS } from './content/governor.ts';
 import { desk } from './governor.ts';
 import { usDesk, up, yearMoney } from './congress.ts';
 import { approachOf } from './agenda.ts';
-import { THEME } from './content/themes.ts';
+import { subject } from './content/themes.ts';
 
 /** Abilities the player opens by holding office and pays for with clout. What an office teaches stays with you,
  *  so the road you take to a job changes how you play it. None of them approves, hires or signs anything. */
@@ -91,7 +91,7 @@ function act(s: GameState, id: PowerId, at: string): string {
     case 'order': { const k = at as 'schools', g = s.gov!; g.marks[k] = clamp(g.marks[k] + 5, 0, 100); for (const b of g.blocs) b.tie = clamp(b.tie - 0.03, -1, 1); shiftOpinion(s, null, 0.012, 'Your executive order'); return `${SERVICES[k].name} improved at once. Lawmakers grumble that you skipped them.`; }
     case 'casework': { const c = s.congress!; up(c, 'touch', 10); shiftOpinion(s, null, 0.022, 'Casework week'); learn(s, 'administration', 1); return 'Two hundred checks, visas and pensions came loose in five days. People at home are telling each other.'; }
     case 'sunday': { const c = s.congress!; up(c, 'name', 4 + skill(s, 'speaking') * 4); up(c, 'party', 1); learn(s, 'speaking', 1.2); return 'Nine minutes, one good line, and a mug you were not allowed to keep. The country knows you a little better.'; }
-    case 'hold': { const c = s.congress!, v = nextVote(s)!, g = c.blocs.find((b) => b.id === v.sponsor)!; c.votes = c.votes.filter((x) => x !== v); s.interrupts = s.interrupts.filter((i) => i.link !== `us-vote:${v.id}`); g.tie = clamp(g.tie - 0.15, -1, 1); up(c, 'name', 5); s.player.energy = clamp(s.player.energy - 20, 0, 100); shiftOpinion(s, null, -0.02, 'You talked all night', null, approachOf(v.theme, v.approach)!.likes); return `Fourteen hours, one recipe for chili, and the bill on ${THEME[v.theme]!.name.toLowerCase()} is gone from the calendar.`; }
+    case 'hold': { const c = s.congress!, v = nextVote(s)!, g = c.blocs.find((b) => b.id === v.sponsor)!; c.votes = c.votes.filter((x) => x !== v); s.interrupts = s.interrupts.filter((i) => i.link !== `us-vote:${v.id}`); g.tie = clamp(g.tie - 0.15, -1, 1); up(c, 'name', 5); s.player.energy = clamp(s.player.energy - 20, 0, 100); shiftOpinion(s, null, -0.02, 'You talked all night', null, approachOf(v.theme, v.approach)!.likes); return `Fourteen hours, one recipe for chili, and the bill on ${subject(v.theme)} is gone from the calendar.`; }
     case 'delegation': { const c = s.congress!, n = Math.round((yearMoney(s) * 0.4) / 1e5) * 1e5; c.works.left += n; return `Nobody agreed on anything else, but you have ${money(n)} more in projects to place at home.`; }
     case 'convene': for (const c of s.metro.cities) bond(c, 0.09); return 'A long dinner, and nobody left early. Every mayor in the region is a little warmer to you.';
     case 'grant': { const sum = Math.round(cash(s, 900_000) * (s.office.id === 'mayor' ? 0.5 : 1)); post(s, 'general', sum, 'State grant you secured'); shiftOpinion(s, null, 0.015, 'You brought home a state grant'); return `${placeOf(s).name} receives a state grant of ${money(sum)}.`; }

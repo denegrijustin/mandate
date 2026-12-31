@@ -135,3 +135,5 @@ export const THEMES: Theme[] = [
 ];
 export const THEME: Record<string, Theme> = Object.assign(Object.create(null), Object.fromEntries(THEMES.map((x) => [x.id, x])));
 export const LEVELS: Record<Level, { name: string; soon: string }> = { local: { name: 'Local', soon: '' }, state: { name: 'State', soon: 'These reach you after a few months in office, or when you run for the statehouse.' }, federal: { name: 'National', soon: 'These reach you later in your career.' } };
+/** A subject's name inside a sentence. Names of programs keep their capital letters. */
+export const subject = (id: string) => THEME[id]!.name.toLowerCase().replace('medicare', 'Medicare').replace('social security', 'Social Security');

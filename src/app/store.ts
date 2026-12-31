@@ -3,7 +3,8 @@ import { useSyncExternalStore } from 'react';
 import type { Command, GameState } from '../engine/types.ts';
 import { run } from '../engine/engine.ts';
 import { createCareer, restartOptions } from '../engine/world.ts';
-import { fmtDate, isHigh } from '../engine/calendar.ts';
+import { wide } from '../engine/governor.ts';
+import { fmtDate } from '../engine/calendar.ts';
 import { openMoment, momentView, racing } from '../engine/field.ts';
 import { play } from './sound.ts';
 import { loadUs, metroById, metroOf, seedOf } from './places.ts';
@@ -76,7 +77,7 @@ export function open(link: string) {
 export const back = () => set({ stack: app.stack.slice(0, -1) });
 export const closeAll = () => set({ stack: [] });
 export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), link] });
-export function start(game: GameState) { if (game.day === game.startDay) forget(game); set({ fresh: false, game, tab: 'office', mapView: bench(game) && inSession(game) ? 'capitol' : game.town && !racing(game) && !isHigh(game.office.id) ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
+export function start(game: GameState) { if (game.day === game.startDay) forget(game); set({ fresh: false, game, tab: 'office', mapView: bench(game) && inSession(game) ? 'capitol' : game.town && !racing(game) && !wide(game.office.id) ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
 /** A career from before the metro existed gets its real neighbors the first time it opens. If they cannot load, the city map works as before. */
 async function meetNeighbors(g: GameState) { if (!g.place || g.metro.towns.length) return; const id = g.place.id; try { const near = await metroById(id); if (near && app.game?.place?.id === id && !app.game.metro.towns.length) send({ type: 'metro.survey', ...near }, true); } catch { /* Tried again next time. */ } }
 /** Starts a day's challenge from its first morning. The current career is saved first and is not touched. */

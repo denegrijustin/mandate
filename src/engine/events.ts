@@ -8,7 +8,7 @@ import { area, turf, money, news, post, record, shiftOpinion } from './core.ts';
 import { clamp, roll } from './rng.ts';
 import { overallApproval } from './opinion.ts';
 import { submit } from './proposals.ts';
-import { THEME } from './content/themes.ts';
+import { subject, THEME } from './content/themes.ts';
 import { itemOf, settleStance } from './agenda.ts';
 import { stateMoney } from './governor.ts';
 import { dealTemplate, lapseDecision, settleDecision } from './backers.ts';
@@ -30,7 +30,7 @@ export function themeTemplate(s: GameState, id: string): EventTemplate | undefin
   const lead = floor ? 'Floor vote' : local ? (mayor ? 'Residents want action' : 'Council vote') : t.level === 'state' ? `${at.stateName} debate` : 'National debate', where = x?.live && x.sources[0] ? `When your career began, headlines here included “${x.sources[0].title}” (${x.sources[0].site}). ` : '';
   const reach = local ? 1 : floor ? 1 : 0.6, options = t.approaches.map((a) => { const said = s.stances[id] === a.id, fx: Effect[] = [{ type: 'opinion', delta: 0.045 * reach, on: 'city', cohorts: a.likes }]; if (local) fx.push(...a.effects.map((e) => (e.type === 'area' && !mayor ? { ...e, delta: e.delta * 0.5 } : e))); else if (floor) fx.push({ type: 'opinion', delta: 0.02, on: 'city', cohorts: a.likes, delay: 120 });
     return { id: a.id, label: `${a.label}${said ? ' (your position)' : ''}`, detail: a.detail, ...(local && mayor && a.cost ? { general: a.cost } : {}), stance: a.position, effects: fx, upside: a.upside, downside: a.downside }; });
-  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate'], title: `${lead}: ${t.name.toLowerCase()}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
+  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate'], title: `${lead}: ${subject(t.id)}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
 }
 const option = (s: GameState, pay: Decision) => templateOf(pay.templateId, s)?.options.find((o) => o.id === pay.choice);
 export const decisionCost = (s: GameState, pay: Decision) => ({ office: option(s, pay)?.office ?? 0, general: option(s, pay)?.general ?? 0 });
@@ -69,7 +69,7 @@ export function weeklyEvents(s: GameState) {
 export function raise(s: GameState, t: EventTemplate, areaId: string | null, causeId: string | null) {
   s.cooldowns[`event/${t.id}`] = s.day + t.cooldown;
   const ev = record(s, { kind: 'event', title: eventText(s, t.title, areaId), detail: eventText(s, t.text, areaId), causes: [causeId], areaIds: areaId ? [areaId] : [] });
-  submit(s, { title: eventText(s, t.title, areaId), summary: eventText(s, t.text, areaId), ownerId: 'staff', payload: { kind: 'decision', templateId: t.id, choice: null, areaId }, areaIds: areaId ? [areaId] : [], due: s.day + t.days, urgent: t.urgent, causeId: ev.id, recommendation: 'Staff compared the options below. None is free of tradeoffs.', dissent: [t.dissent], evidence: [t.evidence], risks: ['Outcomes depend on the economy, the weather and how well the work is done.'], ifNothing: t.ifNothing });
+  submit(s, { title: eventText(s, t.title, areaId), summary: eventText(s, t.text, areaId), ownerId: 'staff', payload: { kind: 'decision', templateId: t.id, choice: null, areaId }, areaIds: areaId ? [areaId] : [], due: s.day + t.days, urgent: t.urgent, causeId: ev.id, recommendation: 'Staff compared the options below. None is free of tradeoffs.', dissent: [t.dissent], evidence: [t.evidence], risks: ['Outcomes depend on the economy, the weather and how well the work is done.'], ifNothing: eventText(s, t.ifNothing, areaId) });
 }
 function apply(s: GameState, e: Effect, areaId: string | null, label: string, causeId: string | null) {
   if (e.type === 'event') { s.pendingEffects.push({ day: s.day + e.delay, type: 'event', areaId, amount: 0, label: e.id, causeId }); return; }
@@ -102,7 +102,7 @@ const headline = (s: GameState, label: string, areaId: string | null) => `${s.of
 /** Nothing was authorized. The world simply moves on without a decision. */
 export function onDecisionLapse(s: GameState, p: Proposal, pay: Decision) {
   const t = templateOf(pay.templateId, s); if (!t) return;
-  const ev = record(s, { kind: 'decision', title: `No action: ${p.title}`, detail: t.ifNothing, causes: [p.causeId], areaIds: p.areaIds });
+  const ev = record(s, { kind: 'decision', title: `No action: ${p.title}`, detail: eventText(s, t.ifNothing, p.areaIds[0] ?? null), causes: [p.causeId], areaIds: p.areaIds });
   for (const e of t.lapse) apply(s, e, pay.areaId, `No action on ${p.title.toLowerCase()}`, ev.id); lapseDecision(s, t.id, ev.id);
 }
 export function dailyEffects(s: GameState) {

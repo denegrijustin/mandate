@@ -1,4 +1,4 @@
-import { isHigh } from '../../engine/calendar.ts';
+import { wide } from '../../engine/governor.ts';
 import type { ReactNode } from 'react';
 import { open, send, useGame } from '../../app/store.ts';
 import { approachOf, believed, inPlay, MAX_STANCES, partyPull } from '../../engine/agenda.ts';
@@ -27,7 +27,7 @@ export function IssueCard({ item, value, onChange, price, me, extra, start, at }
 export const PARTY_NAME: Record<Party, string> = { Democratic: 'a Democrat', Republican: 'a Republican', Libertarian: 'a Libertarian', Independent: 'an independent' };
 /** How a party label plays with voters across a place, by the game's own estimate. */
 export function partyLine(s: GameState, party: Party): string {
-  const office = s.race?.office ?? 'mayor', list = isHigh(office) ? regionsNow(s).filter((r) => s.race!.areaIds.includes(r.id)) : s.areas, n = list.reduce((t, a) => t + partyPull(s, office, party, a.id, s.player.position.tax) * a.pop, 0) / list.reduce((t, a) => t + a.pop, 0);
+  const office = s.race?.office ?? 'mayor', list = wide(office) ? regionsNow(s).filter((r) => s.race!.areaIds.includes(r.id)) : s.areas, n = list.reduce((t, a) => t + partyPull(s, office, party, a.id, s.player.position.tax) * a.pop, 0) / list.reduce((t, a) => t + a.pop, 0);
   return n > 0.06 ? 'Your party label helps you here.' : n < -0.06 ? 'Your party label costs you some votes here.' : 'Your party label makes little difference here.';
 }
 export function IssuesSheet() {

@@ -33,7 +33,7 @@ describe('starting above city hall', () => {
   });
   it('enforces the state’s minimum age', () => { expect(() => seat('young', { place: place('TX'), office: 'state-senate', age: 24 })).toThrow(/26/); expect(() => seat('none', { place: place('NE'), office: 'state-senate' })).toThrow(/does not exist/); });
   it('lets a resident file for any open level and says what they would miss', () => {
-    let s = createCareer({ ...SAMPLE, seed: 'jump', start: 'office' }); s = pass(s, 40); const list = openings(s); expect(list.map((o) => o.office).sort()).toEqual(['council', 'governor', 'mayor', 'state-house', 'state-senate']);
+    let s = createCareer({ ...SAMPLE, seed: 'jump', start: 'office' }); s = pass(s, 40); const list = openings(s); expect(list.map((o) => o.office).sort()).toEqual(['council', 'governor', 'mayor', 'state-house', 'state-senate', 'us-house', 'us-senate']);
     const u = list.find((o) => o.office === 'state-senate')!; expect(skipCost(s, 'state-senate')).toHaveLength(1); if (u.eligible) { s = must(s, { type: 'race.file', office: 'state-senate' }); expect(s.race!.office).toBe('state-senate'); }
     const r = seat('res'); r.powers.held = []; r.office = { id: 'resident', since: r.day, until: null }; expect(skipCost(r, 'state-senate')).toHaveLength(2);
   });

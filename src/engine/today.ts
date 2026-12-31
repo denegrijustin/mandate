@@ -9,7 +9,7 @@ import { canAct } from './metro.ts';
 import { openScene, sceneView } from './cast.ts';
 import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
-import { THEME } from './content/themes.ts';
+import { subject, THEME } from './content/themes.ts';
 import { POST_IDS } from './content/governor.ts';
 import { askPlan, canName, chamberName, chambers, countVotes, crewsLeft, desk, majorityOf, whyNoPlan } from './governor.ts';
 import { billAsk, fedAskText, fedTip, FILE_BY as US_FILE_BY, inWashington, usDesk, usExpected, usNeeded, whyNoBill, whyNoFed, whyNoHold } from './congress.ts';
@@ -58,9 +58,9 @@ export function today(s: GameState): TodayItem[] {
     if (!u.panel) add({ id: 'us-panel', title: 'Pick your committee', why: 'It decides your hearings and which bills come easier.', link: 'us-panel', due: s.office.since + 21, score: 76 });
     if (h) add({ id: h.id, title: 'Question a witness', why: 'Three questions, on camera.', link: 'hearing', due: h.day, score: 73 });
     if (sp?.stage === 'open' && !sp.press) add({ id: 'us-spend', title: 'Ask for projects back home', why: 'The yearly spending bill is being written.', link: 'us-spend', due: sp.day, score: 66 });
-    for (const v of u.votes) if (!v.tally && v.aye === null) add({ id: v.id, title: `${v.owed ? 'You promised this vote' : 'Decide your vote'}: ${THEME[v.theme]!.name.toLowerCase()}`, why: whyNoHold(s, v) ? 'Missing it costs you at home.' : 'It is close. They need you, and they know it.', link: `us-vote:${v.id}`, due: v.day, score: 64 + Math.max(0, 20 - (v.day - s.day)) });
+    for (const v of u.votes) if (!v.tally && v.aye === null) add({ id: v.id, title: `${v.owed ? 'You promised this vote' : 'Decide your vote'}: ${subject(v.theme)}`, why: whyNoHold(s, v) ? 'Missing it costs you at home.' : 'It is close. They need you, and they know it.', link: `us-vote:${v.id}`, due: v.day, score: 64 + Math.max(0, 20 - (v.day - s.day)) });
     if (!whyNoBill(s) && inWashington(s.day)) add({ id: 'us-bill', title: u.filed ? 'File a second bill' : 'File a bill in Congress', why: u.filed ? 'You can carry two a year.' : 'This is how a national law gets your name on it.', link: 'us-bill:new', due: toDay(parts(s.day).y, 1, 3) + US_FILE_BY, score: u.filed ? 34 : 60 });
-    for (const b of u.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && usExpected(s, billAsk(b)) < usNeeded(u) * 1.04) add({ id: b.id, title: `Find votes: ${THEME[b.theme]!.name.toLowerCase()}`, why: `You count about ${Math.round(usExpected(s, billAsk(b)))} of the ${usNeeded(u)} you need.`, link: `us-bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
+    for (const b of u.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && usExpected(s, billAsk(b)) < usNeeded(u) * 1.04) add({ id: b.id, title: `Find votes: ${subject(b.theme)}`, why: `You count about ${Math.round(usExpected(s, billAsk(b)))} of the ${usNeeded(u)} you need.`, link: `us-bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
     if (a && !whyNoFed(s, a.kind, a.areaId)) add({ id: 'us-ask', title: `The ${areaName(s, a.areaId)} region is asking`, why: fedAskText(s, a), link: 'us-works', due: a.due, score: 50 }); else if (t) add({ id: 'us-works', title: t.kind ? 'Start a project at home' : 'Finish a project at home', why: t.text, link: t.link ?? 'us-works', score: 46 });
   }
   const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
