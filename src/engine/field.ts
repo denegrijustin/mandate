@@ -196,7 +196,7 @@ function rivalWeek(s: GameState) {
 export function metWith(s: GameState, memberId: string) { const r = s.field.rival; if (r?.courting === memberId) { r.courting = null; r.note = 'Lost a friend on the council'; } }
 export const DEAL = { days: 60, meetings: 2, wait: 120 };
 export function deal(s: GameState): string {
-  const r = s.field.rival; if (!r || racing(s) || !['mayor', 'governor'].includes(s.office.id)) throw new EngineError('unauthorized', 'You can only make a deal between elections, as mayor or governor.');
+  const r = s.field.rival; if (!r || racing(s) || !['mayor', 'governor', 'us-house', 'us-senate'].includes(s.office.id)) throw new EngineError('unauthorized', 'You can only make a deal between elections, as mayor, governor or a member of Congress.');
   if (s.day < r.truce) throw new EngineError('limit', 'You already have a truce.'); if (r.asked && s.day - r.asked < DEAL.wait) throw new EngineError('limit', `${r.name} will not talk again so soon.`); if (s.player.attention < DEAL.meetings) throw new EngineError('limit', 'This takes two meetings. They reset on Monday.');
   s.player.attention -= DEAL.meetings; r.asked = s.day; learn(s, 'negotiation', 1); if (roll(s.rng, 'field') > dealOdds(s)) { r.note = 'Turned down a truce'; return `${r.name} listened, smiled and said no.`; }
   r.truce = s.day + DEAL.days; r.courting = null; r.note = 'Keeping to your truce'; for (const id of fieldAreas(s)) push(s, id, -0.05); record(s, { kind: 'moment', title: `You and ${r.name} agree to a truce`, detail: 'You gave them credit for an idea of theirs. They will stand down for two months.', importance: 2 }); return `Done. ${r.name} stands down for two months, and you share some credit.`;

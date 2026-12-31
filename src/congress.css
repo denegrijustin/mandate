@@ -1,0 +1,9 @@
+/* Congress: three gauges that follow you everywhere, the steps up, the witness table. */
+.gauges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.gauges li { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: .15rem .4rem; font-size: .85rem; } .gauges b { font-family: var(--label); font-size: 1.25rem; line-height: 1; } .gauges .meter { grid-column: 1 / -1; }
+.ranks { list-style: none; margin: 0 0 .7rem; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; } .ranks li { border-top: 5px solid var(--paper-line); padding: .35rem .2rem 0 0; font-size: .75rem; line-height: 1.2; color: var(--ink-soft); }
+.ranks .done { border-color: var(--green); } .ranks .now { border-color: var(--gold); color: inherit; font-weight: 700; }
+.pulls { list-style: none; margin: .8rem 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; } .pulls li { border-top: 2px solid currentColor; padding-top: .4rem; display: grid; gap: .15rem; align-content: start; } .pulls span { font-size: .8rem; opacity: .8; }
+.witness { display: flex; gap: 1rem; align-items: center; } .rounds { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .6rem; } .rounds li { display: grid; gap: .2rem; padding: .7rem .8rem; border-left: 4px solid var(--paper-line); } .rounds .now { border-color: var(--gold); font-size: 1.15rem; } .rounds .hit { border-color: var(--app-strongApp); } .rounds .miss { border-color: var(--app-strongDis); } .rounds b { font-size: .85rem; }
+.us-floor .me { stroke: var(--navy-900); stroke-width: 1; }
+@media (max-width: 400px) { .pulls { gap: .4rem; } .pulls b { font-size: .92rem; } }
