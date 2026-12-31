@@ -6,6 +6,7 @@ import { ROLES } from '../src/engine/content/roles.ts';
 import { PROJECTS } from '../src/engine/content/projects.ts';
 import { EVENTS } from '../src/engine/content/events.ts';
 import { MEASURES, PRIZES } from '../src/engine/content/metro.ts';
+import { HOUSE_SEATS, SENATE_CLASS } from '../src/engine/content/congress.ts';
 import { fromText } from '../src/engine/save.ts';
 const KC = JSON.parse(readFileSync('src/data/metro-kc.json', 'utf8')) as { towns: { shape: string[]; pop: number }[]; lines: string[] }, borders = JSON.parse(readFileSync('src/data/us/borders.json', 'utf8'));
 const bad: string[] = [], ok = (c: unknown, m: string) => { if (!c) bad.push(m); }, uniq = (l: string[], w: string) => ok(new Set(l).size === l.length, `Duplicate ${w}`);
@@ -21,4 +22,5 @@ uniq(EVENTS.map((t) => t.id), 'event id'); for (const t of EVENTS) { ok(t.option
 for (const f of ['before-the-vote', 'half-hired', 'metro', 'town', 'congress']) try { fromText(readFileSync(`static/demos/${f}.json`, 'utf8')); } catch (e) { bad.push(`${f}: ${(e as Error).message}`); }
 ok(KC.towns.length === 11 && KC.towns.every((t) => t.shape.length && t.pop > 0) && KC.lines.length, 'The Kansas City metro is incomplete'); ok(borders.lines.length > 20 && borders.license, 'State borders are missing');
 uniq(PRIZES.map((p) => p.id), 'employer'); for (const p of PRIZES) ok(Math.abs(Object.values(p.wants).reduce((n, x) => n + x!, 0) - 1) < 0.001, `${p.id}: wants do not add to 1`); uniq(MEASURES.map((m) => m.id), 'measure');
+ok(Object.keys(HOUSE_SEATS).length === 50 && Object.values(HOUSE_SEATS).reduce((a, n) => a + n, 0) === 435, 'House seats do not add to 435 across 50 states'); { const all = Object.values(SENATE_CLASS).flatMap((x) => x.split(' ')); ok(all.length === 100 && Object.keys(HOUSE_SEATS).every((x) => all.filter((y) => y === x).length === 2), 'Every state needs two senators in the class lists'); }
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); } console.log(`Data is valid: ${ids.length} areas, ${GEO.precincts.length} precincts, ${ROLES.length} roles, ${EVENTS.length} events, ${FACTS.length} sourced or labeled claims, ${KC.towns.length} metro neighbors, 5 demonstration saves.`);

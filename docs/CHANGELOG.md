@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.12.0, Congress
+
+- Run for the U.S. House or the U.S. Senate in any of the 50 states. Climb there through city hall, the statehouse and the governor's office, or skip straight to it at the start of a career or when the race opens. The game says what the skip costs. You must be 25 for the House and 30 for the Senate, however you get there
+- **Home is still the map.** A House member answers to the regions in the district, a senator to the whole state. Place federal projects on it, three sites in every region: a research lab, a rail station, a river levee, a wildlife refuge, an interstate bridge and more. Name them, enlarge them, and hear about it from the regions you passed over
+- **Three gauges pull against each other.** Home, your party and the country. Pick a weekly rhythm between home and Washington. Too long in the capital and voters notice
+- **Carry bills with your name on them.** Count votes group by group on the floor map, trade, share the credit with the other side, and get through committee, the floor, the other chamber and the president
+- **Vote, or hold out.** Bills by other members need your answer. When the count is close you can hold out for money for home, and be remembered for it
+- **A committee seat and hearings.** Read the witness, choose how to press, and climb from member to chair
+- **The spending bill comes every fall.** Ask loudly or quietly, and decide what to do if the government shuts down
+- **Leaving a governor's office has a price.** Your successor calls and wants things
+- Four new monthly goals, four new abilities, seven new decisions, six new moments and new scenes for the people who follow you
+- A week in Congress to try under Load or import
+- Saves from earlier versions open as before. New saves are version 11
+
 ## 0.11.0, governor, on top of the town
 
 - Run for governor of any of the 50 states, then run the state. Come up through city hall and the statehouse, or skip straight there at the start of a career or whenever the race opens. The game says what the skip costs. Minimum ages and term limits follow each state
