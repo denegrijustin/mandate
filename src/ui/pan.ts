@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 /** Dragging, pinching and zooming for a flat map of W by H units. A press that moved is a drag and never a tap. */
 export function usePan(W: number, H: number, max: number, first = 1) {
   const box = useRef<HTMLDivElement>(null), [v, setV] = useState({ x: W / 2, y: H / 2, z: first }), [size, setSize] = useState({ w: 360, h: 400 }), drag = useRef(new Map<number, { x: number; y: number }>()), moved = useRef(0);
-  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => setSize({ w: el.clientWidth || 360, h: el.clientHeight || 400 })); o.observe(el); return () => o.disconnect(); }, []);
+  useEffect(() => { const el = box.current?.querySelector('svg') ?? box.current; if (!el || typeof ResizeObserver === 'undefined') return; const o = new ResizeObserver(() => { const r = el.getBoundingClientRect(); setSize({ w: r.width || 360, h: r.height || 400 }); }); o.observe(el); return () => o.disconnect(); }, []);
   const fit = Math.min(size.w / W, size.h / H), k = fit * v.z, vw = size.w / k, vh = size.h / k, u = 1 / k;
   const clampV = (n: typeof v) => { const z = Math.min(max, Math.max(1, n.z)), f = fit * z, hw = size.w / f / 2, hh = size.h / f / 2; return { z, x: hw * 2 >= W ? W / 2 : Math.min(W - hw, Math.max(hw, n.x)), y: hh * 2 >= H ? H / 2 : Math.min(H - hh, Math.max(hh, n.y)) }; };
   const zoom = (m: number) => setV((o) => clampV({ ...o, z: o.z * m }));

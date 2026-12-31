@@ -219,15 +219,40 @@ The last race on JD's ladder. It covers the campaign only. The term in office is
 | Contested convention and a House vote | Works |
 | Independents and signatures | Works |
 | Losing, leaving, running again | Works |
-| The term as president | Not built. A winner's career waits on the day of the oath |
+| The term as president | Built in milestone 13 |
 
 Known gaps
 
-- Promised jobs are remembered but have no effect until the term is built
 - No paid polls and no company money in this race
 - Maine and Nebraska do not split their votes
 - No scene art for the convention, the campaign plane or the House vote
 - How long the run takes a person, against the proposed 12 hours, and whether it is fun, is unknown
+
+## Milestone 13, the presidency
+
+The top of JD's ladder. It covers national government and world politics together.
+
+| Item | State |
+|---|---|
+| Entering by election, by starting in office, or from a save that was waiting | Works |
+| Cabinet and Senate votes, promised jobs, scandals | Works |
+| Bills, both chambers, midterms, bills from Congress, vetoes and overrides | Works |
+| Budget, debt, taxes, shutdowns | Works. Totals are rounded from real ones, effects are estimates |
+| Orders, the Supreme Court, the central bank | Works |
+| Storms, crews and federal projects by state | Works |
+| 18 countries, calls, trips, deals, tariffs, frozen money, aid | Works. Real countries, invented leaders |
+| Crises, strategic use of force, missions and the 60-day vote | Works. Force always needs a second confirmation |
+| Re-election, two-term limit, leaving, legacy, library | Works |
+
+Known gaps
+
+- Eighteen countries, not all of them. The rest are drawn in gray
+- Alliances are pacts with one country at a time. Leaders change, but rivals do not make deals with each other
+- No impeachment, resignation or succession
+- Governing works the same in both terms
+- How long a term takes a person, against the proposed 35 hours, and whether it is fun, is unknown
+
+Next: the world without you, meaning successors, later careers in the same world and other starting years.
 
 ## Milestone 14, the living town
 

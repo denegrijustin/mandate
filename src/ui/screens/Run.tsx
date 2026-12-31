@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { closeAll, command, getApp, open, quit, say, send, useGame } from '../../app/store.ts';
-import { exportFile } from '../../app/storage.ts';
+import { closeAll, command, getApp, open, send, swap, useGame } from '../../app/store.ts';
 import { play } from '../../app/sound.ts';
-import { fmtDate, fmtLong, parts } from '../../engine/calendar.ts';
+import { fmtDate, fmtLong } from '../../engine/calendar.ts';
 import { money, pct } from '../../engine/core.ts';
 import { counted } from '../../engine/election.ts';
 import { ground, openMoment } from '../../engine/field.ts';
@@ -46,7 +45,8 @@ function Standing({ brief }: { brief?: boolean }) {
 
 // ---- The country on a map
 type Layer = 'polls' | 'ground' | 'lean' | 'when' | 'votes' | 'ballot';
-const SIDES = ['var(--app-strongDis)', 'var(--app-weakDis)', 'var(--app-undecided)', 'var(--app-weakApp)', 'var(--app-strongApp)'], SEQ = [1, 2, 3, 4, 5].map((n) => `var(--seq-${n})`), PARTY = ['#b9555c', '#dfaaa6', '#d2ccbf', '#a5bfe3', '#5b88c6'];
+const SIDES = ['var(--app-strongDis)', 'var(--app-weakDis)', 'var(--app-undecided)', 'var(--app-weakApp)', 'var(--app-strongApp)'], SEQ = [1, 2, 3, 4, 5].map((n) => `var(--seq-${n})`);
+export const PARTY = ['#b9555c', '#dfaaa6', '#d2ccbf', '#a5bfe3', '#5b88c6'];
 const band = (cuts: number[], n: number) => cuts.filter((c) => n >= c).length;
 interface Layered { name: string; unit: string; about: string; colors: string[]; words: string[]; at: (code: string) => number; note: (code: string) => string }
 function layerOf(s: GameState, k: Layer): Layered {
@@ -182,12 +182,13 @@ export function RunBefore({ year }: { year: number }) {
     <p className="note">{own ? `First you win your party’s nomination, state by state, starting in Iowa in February ${year}. It takes ${n0(MAJORITY)} delegates. Then comes a running mate, a convention and the fall.` : `Without a big party there are no primaries. You gather signatures to get on the ballot in every state by the end of August ${year}, then face both parties at once.`} In November the winner of each state takes its electoral votes, and {TO_WIN} make a president. If nobody gets there, the House of Representatives chooses.</p></>;
 }
 /** The day you are sworn in. The term itself is the next release, so the career rests here. */
-export function Oath() {
-  const s = useGame(), q = s.run, e = [...s.elections].reverse().find((x) => x.office === 'president' && x.winnerIds[0] === 'player'), ev = e ? electorsFrom(e.byArea) : null, mine = e?.totals.find((t) => t.id === 'player'), y = parts(s.day).y;
+/** The first morning. How you got here, before the work starts. */
+export function OathSheet() {
+  const s = useGame(), q = s.run, e = [...s.elections].reverse().find((x) => x.office === 'president' && x.winnerIds[0] === 'player'), ev = e ? electorsFrom(e.byArea) : null, mine = e?.totals.find((t) => t.id === 'player');
   useEffect(() => { play('called'); }, []);
-  return <main className="page oath"><div className="hero"><Scene id="inauguration" at={here(s)} /><h1>President {s.player.name}</h1><p>{fmtLong(q ? swearIn(q.year) : s.day)}</p></div>
+  return <Sheet title="January 20"><div className="oath"><div className="hero"><Scene id="inauguration" at={here(s)} /><h1>President {s.player.name}</h1><p>{fmtLong(q ? swearIn(q.year) : s.day)}</p></div>
     <p style={{ fontSize: '1.15rem' }}>It is cold and bright, and a very old book is under your hand. Someone in the third row is from {s.player.hometown || placeOf(s).name}. They have been crying since the band started. You began as {/^[aeiou]/i.test(placeOf(s).name) ? 'an' : 'a'} {placeOf(s).name} resident.</p>
     <div className="cols"><div>{e && ev && <Section title="How you got here"><Road need={TO_WIN} parts={[{ n: ev.player ?? 0, color: HUES[0]! }, { n: ALL_ELECTORS - (ev.player ?? 0), color: HUES[1]! }]} left={[ev.player ?? 0, 'electoral votes for you']} right={[ALL_ELECTORS - (ev.player ?? 0), 'for everyone else']} note={e.recount ?? `You won ${pct((mine?.votes ?? 0) / e.ballots, 1)} of ${n0(e.ballots)} votes.`} /><NationMap label="States you won" fill={(c) => (leaderIn(e.byArea[usId(c)]!)[0]![0] === 'player' ? HUES[0]! : HUES[1]!)} note={(c) => (leaderIn(e.byArea[usId(c)]!)[0]![0] === 'player' ? 'Yours' : 'Theirs')} selected={null} onSelect={() => open(`election:${s.elections.indexOf(e)}`)} /></Section>}</div>
       <div><Section title="The climb"><ul className="rows">{s.careerLog.map((c, i) => <li key={i}><span className="grow">{c.text}</span><span className="soft num small">{fmtDate(c.day)}</span></li>)}</ul></Section>{!!q?.owed.length && <Section title="Jobs you promised"><ul className="rows">{q.owed.map((o) => <li key={o.job}><span className="grow">{o.job}</span><span className="soft">{o.who}</span></li>)}</ul></Section>}
-        <div className="note"><p><b>Your term begins in the next release.</b> The game stops the calendar here in {y}, so nothing passes you by. This career is saved, and it will open in the White House when that part is built.</p><div className="actions" style={{ marginTop: '.6rem' }}><Btn kind="primary" onClick={() => { exportFile(s); say('Your career file is downloading.'); }}>Save a copy to a file</Btn><Btn onClick={() => open('career')}>See your career</Btn><Btn onClick={() => void quit()}>Back to the title</Btn></div></div></div></div></main>;
+        <Btn kind="primary" block onClick={() => swap('pres-cabinet')}>Go inside</Btn></div></div></div></Sheet>;
 }

@@ -2,12 +2,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCareer } from '../src/engine/world.ts';
 import { SAMPLE } from '../src/engine/sample.ts';
-import { attempt, congressWeek, must, playDays, pushProject } from '../src/engine/bot.ts';
+import { attempt, congressWeek, must, playDays, presidentWeek, pushProject } from '../src/engine/bot.ts';
 import { inbox } from '../src/engine/briefing.ts';
 import { toFile } from '../src/engine/save.ts';
 import { fedTip, whyNoBill } from '../src/engine/congress.ts';
 import { fmtDate } from '../src/engine/calendar.ts';
 import { forecast } from '../src/engine/run.ts';
+import { alive } from '../src/engine/president.ts';
+import { liveCrisis } from '../src/engine/world-stage.ts';
 import type { GameState } from '../src/engine/types.ts';
 
 /** The evening before a council vote on a downtown district. Meetings are still available, so the result can go either way. */
@@ -58,12 +60,21 @@ export function lastWeeks(seed = 'demo-president'): GameState {
     for (const x of s.interrupts) s = must(s, { type: 'interrupt.clear', id: x.id }); return s;
   } throw new Error('No close race for president turned up.');
 }
+/** Your first year in the White House, with a crisis abroad and Congress still thinking about your bill. */
+export function inTheOval(seed = 'demo-white-house'): GameState {
+  for (let i = 0; i < 12; i++) {
+    let s = createCareer({ ...SAMPLE, seed: `${seed}-${i}`, start: 'office', office: 'president', party: 'Republican' }); const ready = () => !!liveCrisis(s) && s.pres!.bills.some(alive);
+    for (let w = 0; w < 60 && !(w > 6 && ready()); w++) { if (!liveCrisis(s)) s = presidentWeek(s); for (let d = 0; d < 7 && !(w > 6 && ready()); d++) s = must(s, { type: 'time.advance', days: 1, untilInterrupt: false }); }
+    if (!ready() || s.pres!.world.mission) continue; for (const x of s.interrupts) s = must(s, { type: 'interrupt.clear', id: x.id }); return s;
+  } throw new Error('No busy week in the White House turned up.');
+}
 export const DEMOS = [
   { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
   { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
   { id: 'metro', label: 'Demo: the stadium talks begin', make: () => inTheMetro() },
   { id: 'town', label: 'Demo: a town you built', make: () => builtTown() },
   { id: 'congress', label: 'Demo: a week in Congress', make: () => inCongress() },
+  { id: 'white-house', label: 'Demo: a crisis in the White House', make: () => inTheOval() },
   { id: 'president', label: 'Demo: three weeks to election day', make: () => lastWeeks() },
 ];
 if (import.meta.main) {

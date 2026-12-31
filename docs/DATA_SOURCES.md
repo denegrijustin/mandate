@@ -25,6 +25,10 @@
 | When polls close | [270toWin](https://www.270towin.com/poll-closing-times), read December 2026 | Public facts, cited | The latest closing time in each state |
 | Order of the primaries | [270toWin 2024 calendar](https://www.270towin.com/2024-presidential-election-calendar/), read December 2026 | Public facts, cited | Simplified into twelve nights shared by both parties. Future dates are the game's own |
 | District of Columbia population and 2024 vote | Entered by hand from the 2020 census count and the 2024 result | Public facts | **To check again:** the exact lead. It does not affect any other state |
+| World map: `src/data/world.json` | Natural Earth 1:110m countries, through the world-atlas 2.0.2 package | Public domain. The package is ISC | Projected, simplified and joined by `tools/geo/build_world_map.mjs`. Borders are as drawn there and take no side in any dispute |
+| Countries, capitals, what they sell and how much they trade | Real countries. Trade and power are the game's own scale | Project license | Labeled in the game |
+| Foreign leaders, cabinet, justices, the bank chair, crises | Fictional | Project license | Labeled in the game. Leaders are invented for every career |
+| Federal budget totals and debt | Rounded to be close to recent federal figures | Public facts, simplified | **To check again:** the exact totals for each year |
 | Candidates, running mates, polls, delegates for each state | Fictional, or the game's own scale | Project license | Labeled in the game |
 | Groups in Congress, members, the president, party sizes, committees, bills, project costs | Fictional or estimated | Project license | Labeled in the game |
 | Groups of lawmakers, leaders, governors, party sizes, bills | Fictional. Party sizes are estimated from each state's lean | Project license | Labeled in the game |

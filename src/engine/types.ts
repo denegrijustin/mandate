@@ -173,7 +173,7 @@ export type GoalKind = 'race' | Exclude<OfficeId, 'resident'>;
 export interface Goal { id: string; template: string; /** The area, person, city or employer it is about. */ ref: string | null; start: number; target: number; status: 'open' | 'met' }
 /** This month's goals. `mark` is the next ID when they were set, so anything numbered from there on is new. */
 export interface Goals { kind: GoalKind | null; opened: Day; until: Day; mark: number; items: Goal[]; swapped: boolean; last: string[]; met: number; sweeps: number }
-export type PowerId = 'work-floor' | 'line' | 'push' | 'donors' | 'answer' | 'open-door' | 'colleague' | 'address' | 'fix-week' | 'favor' | 'convene' | 'grant' | 'pulpit' | 'mansion' | 'order' | 'sunday' | 'casework' | 'hold' | 'delegation';
+export type PowerId = 'work-floor' | 'line' | 'push' | 'donors' | 'answer' | 'open-door' | 'colleague' | 'address' | 'fix-week' | 'favor' | 'convene' | 'grant' | 'pulpit' | 'mansion' | 'order' | 'sunday' | 'casework' | 'hold' | 'delegation' | 'oval' | 'retreat' | 'hotline';
 export interface Powers { clout: number; held: (Exclude<OfficeId, 'resident'> | 'chair')[]; used: Partial<Record<PowerId, Day>> }
 /** The statehouse. Lawmakers act in groups, so you bargain with a dozen of them and never with 125 people. */
 export type CommitteeId = 'money' | 'schools' | 'safety' | 'roads' | 'homes';
@@ -280,6 +280,36 @@ export interface Run {
   mates: RunMate[]; mate: RunMate | null; speech: string | null; scandal: Day | null; debates: RunDebate[]; owed: { who: string; job: string; day: Day }[]; groups: RunGroup[]; dinners: number;
   electors: Record<string, number> | null; winners: Record<string, string>; popular: Record<string, number>; winner: string | null; note: string; calls: Record<string, { to: string; at: number }>;
 }
+/** The presidency. Lines are what Washington spends money on, and how well each is going, 0 to 100. */
+export type PresLine = 'health' | 'schools' | 'defense' | 'justice' | 'science';
+export type PresPostId = 'state' | 'treasury' | 'defense' | 'justice' | 'un' | 'homeland';
+export type PresRhythm = 'desk' | 'road' | 'hill' | 'world';
+export type ViceTask = 'senate' | 'road' | 'abroad' | 'rest';
+export interface Aide { id: string; name: string; portrait: number; kind: 'expert' | 'ally' | 'bridge' | 'promised'; party: Party; skill: number; bio: string }
+/** `owed` is the person you promised this job to during the campaign. */
+export interface PresPost { holder: Aide | null; slate: Aide[]; named: { id: string; day: Day } | null; owed: string | null; trouble: string | null }
+/** A bill of yours, moving through the House and then the Senate. */
+export interface PresBill extends Push { id: string; theme: string; approach: string; extras: ExtraId[]; partner: string | null; filed: Day; day: Day; stage: 'house' | 'senate' | 'law' | 'dead'; toured: string[]; tally: TwoTally; note: string }
+/** A bill Congress wrote and sent to you. */
+export interface PresMail { id: string; theme: string; approach: string; sponsor: string; opened: Day; day: Day; call: 'sign' | 'veto' | 'pass' | null; result: 'law' | 'stopped' | 'override' | null; tally: TwoTally | null }
+export interface PresOrder { id: string; signed: Day; ruling: Day | null; status: 'live' | 'safe' | 'struck' | 'pulled' }
+export interface Justice { id: string; name: string; portrait: number; age: number; position: Position; mine: boolean; skill: number }
+export interface PresBook extends Push { year: number; levels: Record<PresLine, number>; tax: number; stage: 'draft' | 'sent' | 'law' | 'stuck'; day: Day; tally: TwoTally | null; note: string }
+export interface PresStorm { id: string; kind: string; hits: { id: string; need: number; crews: number }[]; crews: number; started: Day; ends: Day; calls: string[]; stage: 'response' | 'over'; score: number; fund: number | null }
+export type DealKind = 'trade' | 'security' | 'science';
+export interface NationState { leader: string; portrait: number; style: string; since: Day; tie: number; calm: number; /** 0 none, 1 some, 2 steep. */ tariff: number; theirs: number; sanction: boolean; aid: boolean; deals: DealKind[]; talk: { deal: DealKind; at: number; day: Day } | null; met: Day; visits: number }
+/** `heat` is danger, or suffering in a disaster. `will` is how far the other side is from giving way, or how much help is still needed. */
+export interface Crisis { id: string; template: string; nation: string; second: string | null; heat: number; will: number; opened: Day; next: Day; used: string[]; last: string[]; proof: number; suspect: string | null; truth: string | null; blamed: string | null; stage: 'open' | 'over'; result: string; good: boolean | null }
+/** Troops abroad against an armed group. Never against a country. */
+export interface Mission { id: string; nation: string; since: Day; size: number; progress: number; hurt: number; cost: Money; vote: 'none' | 'asked' | 'yes' | 'no'; day: Day | null }
+export interface WorldAsk { id: string; nation: string; template: string; opened: Day; due: Day }
+export interface World { nations: Record<string, NationState>; crisis: Crisis | null; nextCrisis: Day; mission: Mission | null; trip: { to: string; back: Day } | null; ask: WorldAsk | null; nextAsk: Day; standing: number; past: { id: string; template: string; nation: string; day: Day; good: boolean; text: string }[] }
+export interface Presidency {
+  seated: boolean; terms: number; left: Day | null; states: AreaState[]; rhythm: PresRhythm; blocs: StateBloc[]; majority: { house: 'Democratic' | 'Republican'; senate: 'Democratic' | 'Republican' };
+  vice: { name: string; portrait: number; kind: string; state: string; tie: number; task: ViceTask }; posts: Record<PresPostId, PresPost>; marks: Record<PresLine, number>; levels: Record<PresLine, number>; tax: number; debt: Money; gap: Money; book: PresBook | null; shut: Day | null;
+  bank: { name: string; portrait: number; lean: number; free: number; until: Day; slate: Aide[]; asked: Day }; bills: PresBill[]; filed: number; mail: PresMail[]; nextMail: Day; orders: PresOrder[]; court: Justice[]; seat: { left: string; opened: Day; slate: Justice[]; named: { id: string; day: Day } | null } | null; nextSeat: Day;
+  storm: PresStorm | null; nextStorm: Day; works: { built: Building[]; left: Money }; world: World; laws: { theme: string; approach: string; day: Day }[]; vetoes: number; deeds: { day: Day; text: string; tone: 'good' | 'bad' | 'plain' }[]; log: Pulse[]; library: string | null;
+}
 /** Presidents who won a race the player was in. They replace the invented ones from that term on. */
 export interface Chief { name: string; portrait: number; party: Party; position: Position; term: number; since: number }
 export interface GameState {
@@ -295,7 +325,7 @@ export interface GameState {
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
   careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
-  /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; /** The state, from the first day you run for governor or Congress. */ gov: Governorship | null; /** From the first day you serve in Congress. */ congress: Congress | null; /** Your latest race for president. */ run: Run | null; chiefs: Chief[]; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
+  /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; /** The state, from the first day you run for governor or Congress. */ gov: Governorship | null; /** From the first day you serve in Congress. */ congress: Congress | null; /** Your latest race for president. */ run: Run | null; chiefs: Chief[]; /** From your first day in the White House. */ pres: Presidency | null; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
   /** Missing in daily challenges, and in careers begun before 0.9.0 until their next day. */ story?: Story;
   /** What you built and signed in town. Missing in daily challenges, and in careers begun before 0.10.0 until their next day. */ town?: Town;
 }
@@ -406,6 +436,40 @@ export type Command =
   | { type: 'gov.build'; kind: string; areaId: string; slot: number }
   | { type: 'gov.ribbon'; id: string; name: NameChoice }
   | { type: 'gov.more' }
+  | { type: 'pres.rhythm'; id: PresRhythm }
+  | { type: 'pres.vice'; task: ViceTask }
+  | { type: 'pres.name'; post: PresPostId; id: string }
+  | { type: 'pres.fire'; post: PresPostId }
+  | { type: 'pres.stand'; post: PresPostId }
+  | { type: 'pres.file'; theme: string; approach: string; extras: ExtraId[] }
+  | { type: 'pres.amend'; billId: string; extras: ExtraId[] }
+  | { type: 'pres.share'; billId: string; blocId: string }
+  | { type: 'pres.tour'; billId: string; areaId: string }
+  | { type: 'pres.drop'; billId: string }
+  | { type: 'pres.meet'; blocId: string; on: string | null; approach: 'listen' | 'persuade' | 'trade' }
+  | { type: 'pres.mail'; id: string; call: 'sign' | 'veto' | 'pass' }
+  | { type: 'pres.order'; id: string; on: boolean }
+  | { type: 'pres.budget'; levels: Record<PresLine, number>; tax: number }
+  | { type: 'pres.shut'; way: 'deal' | 'hold' }
+  | { type: 'pres.judge'; id: string }
+  | { type: 'pres.bank'; way: 'press' | 'praise' }
+  | { type: 'pres.chair'; id: string }
+  | { type: 'pres.crews'; areaId: string; crews: number }
+  | { type: 'pres.storm'; call: string }
+  | { type: 'pres.build'; kind: string; areaId: string; slot: number }
+  | { type: 'pres.ribbon'; id: string; name: NameChoice }
+  | { type: 'pres.library'; id: string }
+  | { type: 'world.call'; nation: string }
+  | { type: 'world.visit'; nation: string }
+  | { type: 'world.talks'; nation: string; deal: DealKind }
+  | { type: 'world.press'; nation: string }
+  | { type: 'world.sign'; nation: string }
+  | { type: 'world.tariff'; nation: string; level: number }
+  | { type: 'world.sanction'; nation: string; on: boolean }
+  | { type: 'world.aid'; nation: string; on: boolean }
+  | { type: 'world.answer'; yes: boolean }
+  | { type: 'world.act'; way: string; target: string | null; /** Must be true for anything that sends ships or troops. */ sure: boolean }
+  | { type: 'world.mission'; way: 'more' | 'less' | 'congress' | 'home'; sure: boolean }
   | { type: 'us.panel'; id: PanelId }
   | { type: 'us.rhythm'; id: RhythmId }
   | { type: 'us.file'; theme: string; approach: string; extras: ExtraId[] }

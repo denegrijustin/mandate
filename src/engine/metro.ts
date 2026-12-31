@@ -83,7 +83,7 @@ export function sendEnvoy(s: GameState, unitId: string, cityId: string, task: Tr
 }
 function trips(s: GameState) {
   const m = s.metro; m.trips = m.trips.filter((t) => { const u = s.field.units.find((x) => x.id === t.unitId); return u?.order === 'away'; });
-  for (const u of s.field.units) if (u.order === 'away' && !tripOf(s, u.id)) Object.assign(u, { order: null, until: null });
+  for (const u of s.field.units) if (u.order === 'away' && !tripOf(s, u.id) && !(u.kind === 'you' && s.pres?.world.trip)) Object.assign(u, { order: null, until: null });
   for (const t of m.trips) { const u = s.field.units.find((x) => x.id === t.unitId)!; if (!t.done && s.day >= t.arrives) { t.done = true; arrive(s, t.cityId, t.task, t.prizeId, u.kind === 'you'); } if (s.day >= t.until) Object.assign(u, { order: null, until: null }); }
   m.trips = m.trips.filter((t) => s.day < t.until);
 }
