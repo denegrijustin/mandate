@@ -17,12 +17,15 @@ import { setAssist } from './assist.ts';
 import { assertPlayer } from './authority.ts';
 import { answerMoment, deal, giveOrder, recall } from './field.ts';
 import * as M from './metro.ts';
+import { checkGoals, goalKind, swapGoal } from './goals.ts';
+import { usePower } from './powers.ts';
+import { settleDaily } from './daily.ts';
 import { offerStadium, submitStadium } from './stadium.ts';
 
 /** The only way to change a game. Works on a copy and returns it only if everything succeeds. */
 export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Result {
   const s = structuredClone(state);
-  try { return { ok: true, message: dispatch(s, cmd, actor), state: s }; }
+  try { const message = dispatch(s, cmd, actor); if (goalKind(s) === s.goals.kind) checkGoals(s); settleDaily(s); return { ok: true, message, state: s }; }
   catch (e) { if (e instanceof EngineError) return { ok: false, state, error: e.message, code: e.code }; throw e; }
 }
 const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' || i.level === 'moment' ? s.alerts.notices : s.alerts.elections));
@@ -33,8 +36,8 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
   switch (c.type) {
     case 'time.advance': {
       if (!Number.isInteger(c.days) || c.days < 1 || c.days > 366) throw new EngineError('invalid', 'Pick between 1 and 366 days.');
-      if (s.night && !s.night.finished) throw new EngineError('invalid', 'Finish election night first.');
-      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; }
+      if (s.night && !s.night.finished) throw new EngineError('invalid', 'Finish election night first.'); if (s.challenge?.result) throw new EngineError('unavailable', 'This challenge is over.');
+      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; if (s.challenge?.result) break; }
       return '';
     }
     case 'interrupt.clear': s.interrupts = s.interrupts.filter((i) => i.id !== c.id); return '';
@@ -86,6 +89,8 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'field.recall': return recall(s, c.unitId);
     case 'field.deal': return deal(s);
     case 'moment.answer': return answerMoment(s, c.id, c.choice);
+    case 'goal.swap': return swapGoal(s, c.id);
+    case 'power.use': return usePower(s, c.id, c.target);
 
     case 'metro.survey': return M.survey(s, c.towns, c.lines);
     case 'metro.send': return M.sendEnvoy(s, c.unitId, c.cityId, c.task);

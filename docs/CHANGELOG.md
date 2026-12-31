@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.5.0, goals, abilities and the daily challenge
+
+- Three short goals each month, such as gaining ground in one area, winning a council vote or landing an employer. They sit on the Office and Map screens, never stop the clock and cost nothing if you miss them. Trade one a month for another
+- Goals earn clout. Clout pays for ten abilities, from a small-donor drive to calling in a favor before a vote. Each needs time before you can use it again
+- Each office teaches its own abilities, and you keep them. A mayor who came up through the council or the statehouse has tools that others lack. Leading the region teaches one too
+- No ability hires, signs or approves anything
+- A daily challenge on the title screen. The date picks the town, the candidate and a twist, so everyone gets the same start. Win a primary in nine weeks or make the most of 100 days as mayor, for a score out of 1,000. It works offline, and scores stay on your device. Copy your result to compare with someone
+- The challenge has its own save, so it never replaces a career
+- Saves from earlier versions open with goals ready and past offices remembered
+
 ## 0.4.0, metro government
 
 - The Map tab now has two views, City and Metro. The metro shows the real cities around you, with real outlines and state lines. Olathe has eleven neighbors on both sides of the Kansas and Missouri line, and every other town gets its own

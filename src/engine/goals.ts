@@ -1,0 +1,113 @@
+import type { AreaState, Goal, GameState, GoalKind, Goals } from './types.ts';
+import { EngineError } from './types.ts';
+import { parts, toDay } from './calendar.ts';
+import { clamp, pick, roll } from './rng.ts';
+import { area, money, record } from './core.ts';
+import { areaName, campCash } from './place.ts';
+import { fieldAreas, ground, racing } from './field.ts';
+import { cityName } from './metro.ts';
+import { rolesFor } from './content/roles.ts';
+
+/** Three short goals for each month. Meeting one earns clout, which pays for the abilities in powers.ts.
+ *  Missing one costs nothing. Everything a goal measures is something the player can already see. */
+export const CLOUT_CAP = 10, SWEEP = 1;
+export const emptyGoals = (): Goals => ({ kind: null, opened: 0, until: 0, mark: 0, items: [], swapped: false, last: [], met: 0, sweeps: 0 });
+export const goalKind = (s: GameState): GoalKind | null => (s.retired ? null : racing(s) ? 'race' : s.office.id === 'resident' ? null : s.office.id);
+
+type Offer = { ref?: string; start: number; target: number };
+interface Template {
+  id: string; kinds: GoalKind[]; clout: number; street?: boolean;
+  /** What to ask for this month, or null when it makes no sense now. */ offer: (s: GameState, used: string[]) => Offer | null;
+  /** Where things stand. Null when the person or place is gone. */ now: (s: GameState, g: Goal) => number | null;
+  title: (s: GameState, g: Goal) => string; how: (s: GameState, g: Goal) => string; show: (n: number, g: Goal) => string; link: string | ((g: Goal) => string);
+}
+const ALL: GoalKind[] = ['race', 'mayor', 'council', 'state-house'];
+const count = (n: number) => `${Math.round(n)}`;
+const side = (n: number) => { const v = Math.round(n * 100); return v > 5 ? `yours +${v}` : v < -5 ? `theirs +${-v}` : 'even'; };
+/** IDs rise by one, so anything numbered from `mark` on happened under the current goals. */
+const since = (s: GameState, id: string) => Number(id.slice(id.lastIndexOf('-') + 1)) >= s.goals.mark;
+/** Ledger entries of this month, read from the end so long careers stay quick. */
+function entries(s: GameState, ok: (label: string, account: string, amount: number) => boolean) { let n = 0, sum = 0; const l = s.finance.ledger; for (let i = l.length - 1; i >= 0 && since(s, l[i]!.id); i--) if (ok(l[i]!.label, l[i]!.account, l[i]!.amount)) { n++; sum += l[i]!.amount; } return { n, sum }; }
+const held = (s: GameState) => fieldAreas(s).filter((id) => ground(s, id) > 0.05).length;
+const mine = (s: GameState) => rolesFor('mayor', false).filter((r) => r.appointer !== 'manager');
+const filled = (s: GameState) => mine(s).filter((r) => s.seats[r.id]?.personId).length;
+
+export const TEMPLATES: Template[] = [
+  { id: 'gain', kinds: ALL, clout: 1, street: true, link: 'map',
+    offer: (s, used) => { const list = fieldAreas(s).filter((id) => ground(s, id) < 0.5 && !used.includes(id)).sort((a, b) => weight(area(s, b), ground(s, b)) - weight(area(s, a), ground(s, a))).slice(0, 4); if (!list.length) return null; const ref = pick(s.rng, 'goals', list), start = ground(s, ref); return { ref, start, target: clamp(Math.round((start + 0.14) * 20) / 20, -0.7, 0.6) }; },
+    now: (s, g) => (s.areas.some((a) => a.id === g.ref) ? ground(s, g.ref!) : null), title: (s, g) => `Gain ground in ${areaName(s, g.ref!)}`, how: (_s, g) => `Send a team there and keep them at it. The goal is ${side(g.target)}.`, show: side },
+  { id: 'lead', kinds: ALL, clout: 2, street: true, link: 'map',
+    offer: (s) => { const n = held(s), all = fieldAreas(s).length; return n < all ? { start: n, target: Math.min(all, n + (all > 4 ? 2 : 1)) } : null; },
+    now: held, title: (_s, g) => `Lead the street in ${g.target} areas`, how: () => 'Spread your teams out. An area counts once it leans your way on the map.', show: count },
+  { id: 'scout', kinds: ['race', 'mayor', 'council'], clout: 1, link: 'map',
+    offer: () => ({ start: 0, target: 1 }), now: (s) => (s.field.scouted >= s.goals.opened + 21 ? 1 : 0), title: () => 'Find out where rivals go next', how: () => 'Give a team the scouting order. It takes three days.', show: count },
+  { id: 'money', kinds: ['race'], clout: 1, link: 'race',
+    offer: (s) => ({ start: 0, target: Math.max(500, Math.round(campCash(s, 9_000) / 500) * 500) }), now: (s) => entries(s, (_l, a, n) => a === 'campaign' && n > 0).sum, title: (_s, g) => `Raise ${money(g.target)}`, how: () => 'Put calls to donors in your week, or hire a fundraiser.', show: money },
+  { id: 'crew', kinds: ['race'], clout: 1, link: 'race',
+    offer: (s) => { const n = s.race!.candidates[0]!.volunteers; return { start: n, target: n + 6 }; }, now: (s) => s.race?.candidates[0]!.volunteers ?? null, title: (_s, g) => `Grow to ${g.target} volunteers`, how: () => 'Add volunteer recruiting to your week. More volunteers win ground faster.', show: count },
+  { id: 'backing', kinds: ['race'], clout: 2, link: 'race',
+    offer: (s) => { const n = s.race!.candidates[0]!.endorsements.length; return s.race!.orgs.some((o) => !o.choice && o.decides < s.goals.until - 1) ? { start: n, target: n + 1 } : null; }, now: (s) => s.race?.candidates[0]!.endorsements.length ?? null, title: () => 'Win an endorsement', how: () => 'Meet with a group before it decides. Groups back candidates who share their top issue.', show: count },
+  { id: 'moment', kinds: ['race'], clout: 2, link: 'map',
+    offer: () => ({ start: 0, target: 1 }), now: (s) => s.field.moments.filter((m) => m.status === 'won' && since(s, m.id)).length, title: () => 'Turn a sudden moment your way', how: () => 'When something breaks on the map, answer it and have it go well. A team nearby helps your odds.', show: count },
+  { id: 'crowds', kinds: ['race', 'mayor'], clout: 1, link: 'map',
+    offer: () => ({ start: 0, target: 2 }), now: (s) => entries(s, (l) => l === 'Rally' || l === 'Town hall').n, title: (s) => (racing(s) ? 'Hold two rallies' : 'Hold two town halls'), how: () => 'Send yourself to an area on the map and draw a crowd.', show: count },
+  { id: 'friend', kinds: ['mayor'], clout: 1, link: (g) => `member:${g.ref}`,
+    offer: (s) => { const l = s.council.filter((m) => m.relationship < 0.4); if (!l.length) return null; const m = pick(s.rng, 'goals', l); return { ref: m.id, start: m.relationship, target: m.relationship + 0.15 }; },
+    now: (s, g) => s.council.find((m) => m.id === g.ref)?.relationship ?? null, title: (s, g) => `Build trust with ${s.council.find((m) => m.id === g.ref)?.name ?? 'a council member'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
+  { id: 'staff', kinds: ['mayor'], clout: 1, link: 'team',
+    offer: (s) => { const n = filled(s); return mine(s).length - n >= 2 ? { start: n, target: n + 2 } : null; }, now: filled, title: () => 'Fill two jobs in your office', how: () => 'Pick people or review recommendations. They start after you approve them.', show: count },
+  { id: 'votes', kinds: ['mayor'], clout: 2, link: 'government',
+    offer: () => ({ start: 0, target: 1 }), now: (s) => Object.values(s.proposals).filter((p) => p.external?.vote?.passed && p.external.day >= s.goals.opened).length, title: () => 'Win a council vote', how: () => 'Sign something that needs the council, then line up four votes.', show: count },
+  { id: 'build', kinds: ['mayor'], clout: 3, link: 'builder',
+    offer: (s) => (Object.values(s.projects).some((p) => ['negotiation', 'council', 'design', 'construction'].includes(p.stage)) ? null : { start: 0, target: 1 }), now: (s) => Object.values(s.projects).filter((p) => ['design', 'construction'].includes(p.stage)).length, title: () => 'Get a new project approved', how: () => 'Agree on terms with a partner, sign, and win the council vote.', show: count },
+  { id: 'neighbor', kinds: ['mayor'], clout: 1, link: 'metro',
+    offer: (s) => { const l = s.metro.cities.filter((c) => c.tie < 0.4); if (!l.length) return null; const c = pick(s.rng, 'goals', l); return { ref: c.id, start: c.tie, target: c.tie + 0.1 }; },
+    now: (s, g) => s.metro.cities.find((c) => c.id === g.ref)?.tie ?? null, title: (s, g) => `Win over the mayor of ${cityName(s, g.ref!)}`, how: () => 'Visit from the metro map. Going yourself counts for more than sending an aide.', show: () => '' },
+  { id: 'employer', kinds: ['mayor'], clout: 3, link: (g) => `prize:${g.ref}`,
+    offer: (s) => { const p = s.metro.prizes.find((x) => x.status === 'open' && !x.passed && x.closes > s.day + 12 && x.closes < s.goals.until); return p ? { ref: p.id, start: 0, target: 1 } : null; },
+    now: (s, g) => { const p = s.metro.prizes.find((x) => x.id === g.ref); return p ? Number(p.status === 'won') : null; }, title: (s, g) => `Land ${s.metro.prizes.find((x) => x.id === g.ref)?.name ?? 'the employer'}`, how: () => 'Make a pitch, then visit or sweeten it before they choose a city.', show: count },
+];
+export const GOAL: Record<string, Template> = Object.assign(Object.create(null), Object.fromEntries(TEMPLATES.map((t) => [t.id, t])));
+/** Areas where many people live and a rival has the upper hand come first. */
+const weight = (a: AreaState, g: number) => a.pop * (1.2 - g);
+
+export function goalView(s: GameState, g: Goal) {
+  const t = GOAL[g.template]!, now = t.now(s, g), done = g.status === 'met', n = done ? g.target : now ?? g.start, span = g.target - g.start;
+  return { id: g.id, status: g.status, clout: t.clout, title: t.title(s, g), how: t.how(s, g), link: typeof t.link === 'string' ? t.link : t.link(g), progress: done ? 1 : clamp(span ? (n - g.start) / span : 0), text: t.show(n, g) ? `${t.show(n, g)[0]!.toUpperCase()}${t.show(n, g).slice(1)} now, ${t.show(g.target, g)} needed` : '' };
+}
+export const daysLeft = (s: GameState) => Math.max(0, s.goals.until - s.day);
+const make = (t: Template, o: Offer): Goal => ({ id: `${t.id}:${o.ref ?? ''}`, template: t.id, ref: o.ref ?? null, start: o.start, target: o.target, status: 'open' });
+/** Goals worth offering now that are not already on the list. */
+function choose(s: GameState, street: boolean | null, avoid: string[]): Goal | null {
+  const g = s.goals, used = g.items.map((x) => x.template), refs = g.items.map((x) => x.ref ?? ''), list = TEMPLATES.filter((t) => t.kinds.includes(g.kind!) && !used.includes(t.id) && (street === null || !!t.street === street));
+  while (list.length) { const fresh = list.filter((t) => !avoid.includes(t.id)), t = pick(s.rng, 'goals', fresh.length ? fresh : list), o = t.offer(s, refs); if (o) return make(t, o); list.splice(list.indexOf(t), 1); }
+  // Offices with few other duties get a second neighborhood.
+  const o = GOAL.gain!.offer(s, refs); return o ? make(GOAL.gain!, o) : null;
+}
+function begin(s: GameState, kind: GoalKind | null) {
+  const last = s.goals.items.map((x) => x.template); Object.assign(s.goals, { kind, opened: s.day, until: 0, mark: s.nextId, items: [], swapped: false, last }); const g = s.goals; if (!kind) return;
+  const { y, m } = parts(s.day), first = (n: number) => toDay(y + Math.floor((m - 1 + n) / 12), ((m - 1 + n) % 12) + 1, 1); g.until = first(1) - s.day < 14 ? first(2) : first(1);
+  const r = kind === 'race' ? s.race : null, vote = r ? (r.phase === 'primary' && r.primary !== null && s.day < r.primary ? r.primary : r.general) : null;
+  // The last days before a vote belong to the vote.
+  if (vote !== null && vote < g.until) { g.until = vote; if (vote - s.day < 14) { g.until = vote + 1; return; } }
+  for (const street of [true, false, roll(s.rng, 'goals') < 0.3 ? null : false]) { const x = choose(s, street, last); if (x) g.items.push(x); }
+}
+/** Pays out any goal that has been reached. Safe to run as often as you like. */
+export function checkGoals(s: GameState) {
+  const g = s.goals; if (!g.kind || s.day >= g.until) return;
+  for (const x of g.items) {
+    if (x.status !== 'open') continue; const t = GOAL[x.template]!, n = t.now(s, x); if (n === null || n < x.target - 1e-9) continue;
+    x.status = 'met'; g.met++; earn(s, t.clout); record(s, { kind: 'goal', title: `Goal met: ${t.title(s, x)}`, detail: `You earned ${t.clout} clout.` });
+    if (g.items.length > 1 && g.items.every((z) => z.status === 'met')) { g.sweeps++; earn(s, SWEEP); }
+  }
+}
+const earn = (s: GameState, n: number) => { s.powers.clout = Math.min(CLOUT_CAP, s.powers.clout + n); };
+/** Runs once a day, after everything else that could move a goal. */
+export function dailyGoals(s: GameState) { checkGoals(s); const kind = goalKind(s); if (kind !== s.goals.kind || (kind && s.day >= s.goals.until)) begin(s, kind); }
+/** Trades one goal for another, once a month. */
+export function swapGoal(s: GameState, id: string): string {
+  const g = s.goals, i = g.items.findIndex((x) => x.id === id), old = g.items[i]; if (!old) throw new EngineError('not-found', 'That goal is no longer on your list.');
+  if (old.status !== 'open') throw new EngineError('invalid', 'You already met that goal.'); if (g.swapped) throw new EngineError('limit', 'You can trade one goal a month.');
+  const next = choose(s, null, [old.template]); if (!next || next.id === old.id) throw new EngineError('unavailable', 'There is nothing better to aim for right now.');
+  g.items[i] = next; g.swapped = true; return `New goal: ${GOAL[next.template]!.title(s, next).replace(/^./, (c) => c.toLowerCase())}.`;
+}

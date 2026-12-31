@@ -39,8 +39,8 @@ export function foes(s: GameState): Foe[] {
 }
 export const scouting = (s: GameState) => s.day < s.field.scouted;
 export const openMoment = (s: GameState): Moment | null => s.field.moments.find((m) => m.status === 'open') ?? null;
-const pulse = (s: GameState, areaId: string, tone: 'good' | 'bad' | 'plain', text: string) => { s.field.log.unshift({ id: newId(s, 'pulse'), day: s.day, areaId, tone, text }); s.field.log.length = Math.min(s.field.log.length, 14); };
-const push = (s: GameState, id: string, by: number) => { const g = ground(s, id); s.field.ground[id] = clamp(by > 0 ? g + by * (1 - Math.max(0, g)) : g + by * (1 + Math.min(0, g)), -1, 1); };
+export const pulse = (s: GameState, areaId: string, tone: 'good' | 'bad' | 'plain', text: string) => { s.field.log.unshift({ id: newId(s, 'pulse'), day: s.day, areaId, tone, text }); s.field.log.length = Math.min(s.field.log.length, 14); };
+export const push = (s: GameState, id: string, by: number) => { const g = ground(s, id); s.field.ground[id] = clamp(by > 0 ? g + by * (1 - Math.max(0, g)) : g + by * (1 + Math.min(0, g)), -1, 1); };
 /** Your own campaign stops move your piece and win ground too. */
 export function campaignStop(s: GameState, areaId: string, big: boolean) { const u = s.field.units.find((x) => x.kind === 'you'); if (u && !u.order) u.at = areaId; push(s, areaId, big ? 0.05 : 0.035); }
 /** True while an order on the map takes your day, so the weekly plan waits. */

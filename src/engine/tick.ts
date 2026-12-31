@@ -20,6 +20,10 @@ import { surface } from './agenda.ts';
 import { dailyField, weeklyField } from './field.ts';
 import { dailyMetro, hasMetro, leaveMetro, monthlyMetro, weeklyMetro } from './metro.ts';
 
+import { dailyGoals } from './goals.ts';
+import { noteOffice, teaches } from './powers.ts';
+import { dailyTwist, settleDaily } from './daily.ts';
+
 export const PURSUITS: Record<PursuitId, { name: string; about: string; pay: number }> = {
   nonprofit: { name: 'Lead a local nonprofit', about: 'Builds trust and charm. Neighborhoods get to know you.', pay: 5_200 },
   consultant: { name: 'Work as a consultant', about: 'Builds negotiation and economic skill. Pays best.', pay: 11_500 },
@@ -34,7 +38,7 @@ export function tick(s: GameState) {
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
   if (dow === 1) campaignHelp(s);
-  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
+  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyHazard(s); dailyTwist(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
     weeklyRace(s); weeklyField(s); weeklyMetro(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
@@ -42,7 +46,7 @@ export function tick(s: GameState) {
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }
   if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); monthlyMetro(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
-  standingHelp(s); openRace(s, y);
+  standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
 }
 function openRace(s: GameState, y: number) {
   const r = s.race;
@@ -57,12 +61,12 @@ function changeOffice(s: GameState) {
     if (!same && o.id === 'mayor') leaveMayor(s);
     if (office === 'council' && !same) s.council.splice(s.council.findIndex((c) => c.ward === null && c.nextElection % 4 === 1), 1);
     if (o.id === 'council' && !same) s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
-    s.office = { id: office, since: s.day, until: office === 'state-house' ? termStart(parts(s.day).y + placeOf(s).info.every) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
+    const fresh = !s.powers.held.includes(office as 'mayor'); s.office = { id: office, since: s.day, until: office === 'state-house' ? termStart(parts(s.day).y + placeOf(s).info.every) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
     record(s, { kind: 'career', title: `You take office: ${placeOf(s).offices[office]}`, importance: 3 }); s.careerLog.push({ day: s.day, text: `Sworn in: ${placeOf(s).offices[office]}` });
     makePromises(s, s.player.priorities, s.office.until! - 30);
     if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
     if (office === 'mayor') { if (!same) takeOffice(s); s.mayorName = s.player.name; }
-    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.', 'briefing');
+    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, `${office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.'}${fresh ? ` New abilities: ${teaches(office as 'mayor').join(', ')}.` : ''}`, 'briefing');
   } else if (o.until !== null && s.day >= o.until) {
     if (o.id === 'mayor') leaveMayor(s); if (o.id === 'council') s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
     s.careerLog.push({ day: s.day, text: `Left office: ${placeOf(s).offices[o.id]}` }); record(s, { kind: 'career', title: `Your term ends: ${placeOf(s).offices[o.id]}`, importance: 3 });

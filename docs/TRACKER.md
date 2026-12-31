@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.4.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, and 4, metro government.
+Version 0.5.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, and 5, goals and the daily challenge.
 
 ## Section 03 of the brief
 
@@ -82,6 +82,20 @@ Known gaps
 - The chair is the only regional office
 - Neighbors' storms appear only as moments
 
+## Milestone 5, goals, abilities and the daily challenge
+
+| Item | State |
+|---|---|
+| Three goals a month, clout, one trade | Works in a race and in every office |
+| Ten abilities taught by offices | Works. Council and statehouse have two and one, because those jobs are still light |
+| Daily challenge, two kinds, eight twists | Works offline. Scores and streaks stay on the device |
+
+Known gaps
+
+- There is no shared scoreboard. That would need a server that receives scores
+- The same date gives the same town only while two players run the same version of the game
+- Someone who edits their device can replay a first try
+
 ## Next
 
-Monthly goals, office unlocks and a daily challenge. Then state, national, world, then longevity and release, in the order of section 21.
+The route from mayor to Congress and the presidency, planned in its own thread. State government comes first in the order of section 21.

@@ -7,6 +7,8 @@ import { openings } from './campaign.ts';
 import { quote } from './projects.ts';
 import { canAct, chance, offerCap, openMeasures, stance } from './metro.ts';
 import type { Offer } from './types.ts';
+import { fieldAreas, ground, momentView, openMoment } from './field.ts';
+import { readyPowers, targets } from './powers.ts';
 
 /** A plain autopilot used by tests, balancing and demonstration saves. It has no special powers:
  *  every step goes through the same commands a player uses. */
@@ -71,5 +73,23 @@ export function playDays(s: GameState, days: number, opt: NewCareerOptions = {})
     s = must(s, { type: 'time.advance', days: Math.min(7 - (s.day % 7), end - s.day), untilInterrupt: false });
     if (opt.check) opt.check(s);
   }
+  return s;
+}
+/** Goes after this month's goals the way an attentive player would, then spends clout on whatever is ready. */
+export function chaseGoals(s: GameState): GameState {
+  const open = s.goals.items.filter((g) => g.status === 'open'), idle = () => s.field.units.find((u) => u.kind !== 'you' && !u.order), you = s.field.units.find((u) => u.kind === 'you'), areas = fieldAreas(s);
+  const send = (areaId: string, order: 'canvass' | 'scout') => { const u = idle() ?? s.field.units.find((x) => x.kind === 'crew' && x.order === 'canvass' && !x.to && x.at !== areaId && !open.some((g) => g.ref === x.at)); if (u) s = attempt(s, { type: 'field.order', unitId: u.id, areaId, order }); };
+  for (const g of open) {
+    if (g.template === 'scout' && s.field.scouted < s.goals.opened + 21 && !s.field.units.some((u) => u.order === 'scout')) { const u = s.field.units.find((x) => x.kind !== 'you' && !['away', 'answer'].includes(x.order ?? '')); if (u) s = attempt(s, { type: 'field.order', unitId: u.id, areaId: u.at, order: 'scout' }); }
+    if (g.template === 'gain') { if (!s.field.units.some((u) => (u.to ?? u.at) === g.ref && u.order === 'canvass')) send(g.ref!, 'canvass'); if (you && !you.order && s.player.energy > 60) s = attempt(s, { type: 'field.order', unitId: 'you', areaId: g.ref!, order: 'canvass' }); }
+    if (g.template === 'lead') { const next = areas.filter((a) => ground(s, a) <= 0.07 && !s.field.units.some((u) => (u.to ?? u.at) === a)).sort((a, b) => ground(s, b) - ground(s, a))[0]; if (next) send(next, 'canvass'); }
+    if (g.template === 'crowds' && you && !you.order && s.player.energy > 40) s = attempt(s, { type: 'field.order', unitId: 'you', areaId: areas[s.day % areas.length]!, order: 'rally' });
+    if (g.template === 'friend' && s.player.attention > 1) s = attempt(s, { type: 'council.meet', memberId: g.ref!, proposalId: null, approach: 'listen' });
+    if (g.template === 'neighbor' && !s.field.units.some((u) => u.order === 'away')) for (const id of ['you', 'aide']) if (!s.field.units.some((u) => u.order === 'away')) s = attempt(s, { type: 'metro.send', unitId: id, cityId: g.ref!, task: 'visit' });
+    if (g.template === 'build' && s.day % 7 === 0) s = pushProject(s, 'stormworks', 'mill-creek');
+    if (g.template === 'crew' && s.race && !s.assist.week) s = attempt(s, { type: 'race.plan', plan: s.race.plan.map((a, i) => (i === 3 ? { type: 'volunteers' as const } : a)) });
+  }
+  const m = openMoment(s); if (m) { const o = momentView(s, m).options.filter((x) => !x.blocked).sort((a, b) => b.chance - a.chance)[0]; if (o) s = attempt(s, { type: 'moment.answer', id: m.id, choice: o.id }); }
+  for (const p of readyPowers(s)) { const t = targets(s, p).sort((a, b) => ground(s, a.id) - ground(s, b.id))[0]; if (p.target === 'none' || t) s = attempt(s, { type: 'power.use', id: p.id, target: t?.id ?? null }); }
   return s;
 }

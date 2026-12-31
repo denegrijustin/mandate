@@ -5,8 +5,10 @@ import { createCareer, restartOptions } from '../engine/world.ts';
 import { fmtDate } from '../engine/calendar.ts';
 import { openMoment, momentView } from '../engine/field.ts';
 import { play } from './sound.ts';
-import { metroById } from './places.ts';
-import { autosave, put, storageMessage } from './storage.ts';
+import { loadUs, metroById, metroOf, seedOf } from './places.ts';
+import { autosave, load, put, storageMessage } from './storage.ts';
+import { createDaily, dailyTown } from '../engine/daily.ts';
+import { keepScore, slotOf } from './daily.ts';
 
 export type Tab = 'office' | 'map' | 'government' | 'politics' | 'world';
 export interface Toast { id: number; text: string; bad: boolean }
@@ -34,7 +36,12 @@ const saveSoon = () => { timer ??= setTimeout(() => void saveNow(), 1200); };
 export function send(cmd: Command, quiet = false): boolean {
   if (!app.game) return false; const before = app.game, r = run(before, cmd);
   if (!r.ok) { say(r.error, true); return false; }
-  set({ game: r.state }); if (!quiet) say(r.message); saveSoon(); return true;
+  set({ game: r.state }); if (!quiet) say(r.message); cheer(before, r.state); saveSoon(); return true;
+}
+/** Marks a goal reached and a challenge finished, whatever the player was doing at the time. */
+function cheer(before: GameState, now: GameState) {
+  const won = now.history.slice(before.history.length).filter((e) => e.kind === 'goal'); if (won.length) { play('good'); say(`${won.map((e) => e.title).join('. ')}. ${won.length > 1 ? `You now have ${now.powers.clout} clout.` : won[0]!.detail}`); }
+  const c = now.challenge; if (c?.result && !before.challenge?.result) { keepScore(c.date, c.result.score); set({ speed: 0, stack: ['daily'], toast: null }); play('called'); }
 }
 /** Sends an order from the live map, with the sound that goes with it. */
 export function command(cmd: Command): boolean {
@@ -44,7 +51,7 @@ export function command(cmd: Command): boolean {
 const levels = { urgent: 'urgent', expiring: 'expiring', emergency: 'emergencies', election: 'elections', result: 'elections', notice: 'notices', moment: 'notices', auto: 'auto' } as const;
 /** Moves time and stops for anything the player asked to be told about. */
 export function advance(days: number) {
-  const g = app.game; if (!g) return;
+  const g = app.game; if (!g) return; if (g.challenge?.result) { set({ speed: 0 }); open('daily'); return; }
   if (g.night && !g.night.finished) { set({ speed: 0 }); open('night'); return; }
   const seen = new Set(g.interrupts.map((i) => i.id)); if (!send({ type: 'time.advance', days, untilInterrupt: true }, true)) { set({ speed: 0 }); return; }
   const n = app.game!, fresh = n.interrupts.filter((i) => !seen.has(i.id) && n.alerts[levels[i.level]]); // A moment slows the clock instead of stopping it, unless the player was skipping ahead.
@@ -55,7 +62,7 @@ export function advance(days: number) {
 }
 export const setSpeed = (speed: number) => set({ speed });
 export function open(link: string) {
-  const tabs: Record<string, Tab> = { map: 'map', economy: 'world', race: 'politics' };
+  const tabs: Record<string, Tab> = { map: 'map', economy: 'world', race: 'politics', government: 'government' };
   if (link === 'metro') { set({ tab: 'map', mapView: 'metro', stack: [] }); return; }
   if (tabs[link]) { set({ tab: tabs[link], stack: [] }); return; }
   if (app.stack.at(-1) !== link) set({ stack: [...app.stack, link], speed: 0, toast: null });
@@ -66,10 +73,16 @@ export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), l
 export function start(game: GameState) { set({ fresh: false, game, tab: 'office', mapView: 'city', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
 /** A career from before the metro existed gets its real neighbors the first time it opens. If they cannot load, the city map works as before. */
 async function meetNeighbors(g: GameState) { if (!g.place || g.metro.towns.length) return; const id = g.place.id; try { const near = await metroById(id); if (near && app.game?.place?.id === id && !app.game.metro.towns.length) send({ type: 'metro.survey', ...near }, true); } catch { /* Tried again next time. */ } }
+/** Starts a day's challenge from its first morning. The current career is saved first and is not touched. */
+export async function playDaily(date: string) {
+  try { set({ speed: 0 }); await saveNow(); const { towns } = await loadUs(), t = dailyTown(date, towns), [place, near] = await Promise.all([seedOf(towns, t), metroOf(towns, t)]); start(createDaily(date, place, near)); } catch { say('That town could not load. Check your connection and try again.', true); }
+}
+export async function resumeDaily(date: string) { try { start(await load(slotOf(date))); } catch (e) { say((e as Error).message, true); } }
 export async function quit() { set({ speed: 0 }); await saveNow(); set({ game: null, stack: [] }); }
 /** Keeps a permanent copy of this career, then starts over. If the copy fails, nothing changes. */
 export async function newGame(again: boolean) {
   const g = app.game; if (!g) return; set({ speed: 0 });
+  if (g.challenge) { if (again) return playDaily(g.challenge.date); await saveNow(); set({ game: null, stack: [], fresh: true }); return; }
   try { await saveNow(); await put(`manual-${Date.now()}`, 'manual', `Kept on ${fmtDate(g.day)}, before a new game`, g); } catch (e) { say(storageMessage(e), true); return; }
   if (again) { start(createCareer(restartOptions(g))); say('Your old career is saved. Back to day one.'); } else set({ game: null, stack: [], fresh: true });
 }

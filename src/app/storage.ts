@@ -5,7 +5,7 @@ import { fmtDate } from '../engine/calendar.ts';
 /** Local saves only. Three autosaves rotate, manual slots stay until you delete them, and every
  *  upgraded save keeps its original as a backup. A write replaces a record in one transaction,
  *  so an interrupted write leaves the previous copy intact. */
-export interface SlotMeta { key: string; kind: 'auto' | 'manual' | 'backup' | 'demo'; label: string; name: string; date: string; office: string; savedAt: number; size: number }
+export interface SlotMeta { key: string; kind: 'auto' | 'manual' | 'backup' | 'demo' | 'daily'; label: string; name: string; date: string; office: string; savedAt: number; size: number }
 interface Slot extends SlotMeta { text: string }
 const DB = 'mandate', STORE = 'slots';
 let conn: Promise<IDBDatabase> | null = null;
@@ -30,13 +30,15 @@ export async function load(key: string): Promise<GameState> {
 }
 const RING = 3;
 export async function autosave(s: GameState) {
+  // A challenge has its own place, so it never pushes out a career. The three newest are kept.
+  if (s.challenge) { const d = s.challenge.date; await put(`daily-${d}`, 'daily', `Daily challenge, ${d}`, s); for (const x of (await list()).filter((m) => m.kind === 'daily').sort((a, b) => (a.key < b.key ? 1 : -1)).slice(RING)) if (x.key !== `daily-${d}`) await remove(x.key); return; }
   const autos = (await list()).filter((x) => x.kind === 'auto');
   const free = Array.from({ length: s.ironman ? 1 : RING }, (_, i) => `auto-${i}`).find((k) => !autos.some((a) => a.key === k));
   await put(free ?? autos.at(-1)!.key, 'auto', 'Autosave', s);
 }
 /** Newest save that still passes its checks. Damaged copies are skipped, not deleted. */
 export async function latest(): Promise<{ state: GameState; skipped: number } | null> {
-  let skipped = 0; for (const m of await list()) { if (m.kind === 'backup' || m.kind === 'demo') continue; try { return { state: await load(m.key), skipped }; } catch { skipped++; } }
+  let skipped = 0; for (const m of await list()) { if (m.kind !== 'auto' && m.kind !== 'manual') continue; try { return { state: await load(m.key), skipped }; } catch { skipped++; } }
   return null;
 }
 export const framed = () => { try { return self !== top; } catch { return true; } };
