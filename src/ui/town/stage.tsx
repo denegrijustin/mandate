@@ -167,7 +167,7 @@ export class Stage {
   }
   private man(g: CanvasRenderingContext2D, shirt: string, skin: number, prop: Prop, x: number, y: number, n: number, stepping: number, scale: number) { this.sprites.draw(g, `man/${shirt}/${skin}/${prop}/${stepping}`, () => <Person shirt={shirt} skin={skin} prop={prop} step={stepping} />, MAN, x, y, n, this.t, '#ffc857', false, scale); }
   /** A small heart or a small storm over somebody's head. */
-  private feel(g: CanvasRenderingContext2D, x: number, y: number, age: number, mood: number) { if (age > 2.6 || Math.abs(mood) < 0.08) return; g.save(); g.translate(x, y - age * 2.4); g.globalAlpha = Math.min(1, age * 4, (2.6 - age) * 2); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(0, -4, 6, 5.2, 0, 0, 7); g.fill(); if (mood > 0) { g.fillStyle = '#d9405a'; g.fill(HEART); } else { g.strokeStyle = '#8d2438'; g.lineWidth = 1.2; g.stroke(CROSS); } g.restore(); }
+  private feel(g: CanvasRenderingContext2D, x: number, y: number, age: number, mood: number) { if (age > 2.6 || Math.abs(mood) < 0.08) return; g.save(); g.translate(x, y - age * 2.4); g.globalAlpha = Math.min(1, age * 4, (2.6 - age) * 2); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(0, -4, 6, 5.2, 0, 0, 7); g.fill(); if (mood > 0) { g.fillStyle = '#d9405a'; g.fill(marks().heart); } else { g.strokeStyle = '#8d2438'; g.lineWidth = 1.2; g.stroke(marks().cross); } g.restore(); }
   private rough(i: number, j: number) { return this.scene.districts.some((d) => d.bad.roads > 0.45 && i > d.i - 0.2 && i < d.i + STEP && j > d.j - 0.2 && j < d.j + STEP); }
   private crowd(c: Crowd, things: { z: number; f: () => void }[], n: number, seen: (x: number, y: number) => boolean) {
     const t = this.t, sc = this.scene, color = c.who ? FACTION_COLOR[c.who] : c.kind === 'theirs' ? this.colors.theirs : this.colors.mine, prop = (k: number): Prop => { if (c.kind === 'glad') return k % 3 ? 'balloon' : 'flag'; if (c.kind === 'ribbon') return k % 3 ? null : 'balloon'; if (c.kind !== 'angry') return k % 2 ? 'flag' : null; const own: Prop = c.who === 'porch' ? 'stroller' : c.who === 'heritage' ? 'candle' : c.who === 'greens' ? 'bucket' : c.who === 'wallet' ? 'paper' : null; return k % 2 ? 'sign' : own; };
@@ -221,4 +221,5 @@ export class Stage {
     g.font = `700 15px ${this.font}`; for (const f of this.floats) { const a = this.t - f.born, [x, y] = this.screen(f.i, f.j, 4); g.globalAlpha = Math.min(1, a * 4, (4.2 - a) * 1.6); const w = g.measureText(f.text).width; pill(Math.min(this.w - w / 2 - 14, Math.max(w / 2 + 14, x)), y - a * 13, f.text, '#fffaf0', f.tone); } g.globalAlpha = 1;
   }
 }
-const HEART = new Path2D('M0-1.4C-4-4-3.4-7-1.6-7-.6-7 0-6.2 0-5.6 0-6.2.6-7 1.6-7 3.4-7 4-4 0-1.4z'), CROSS = new Path2D('M-3-7.4 0-5M3-7.4 0-5M-2.8-1.8q2.8-2.4 5.6 0');
+// Made on first use, so this file also loads where there is no canvas, such as the handoff builder.
+let made: { heart: Path2D; cross: Path2D } | null = null; const marks = () => (made ??= { heart: new Path2D('M0-1.4C-4-4-3.4-7-1.6-7-.6-7 0-6.2 0-5.6 0-6.2.6-7 1.6-7 3.4-7 4-4 0-1.4z'), cross: new Path2D('M-3-7.4 0-5M3-7.4 0-5M-2.8-1.8q2.8-2.4 5.6 0') });
