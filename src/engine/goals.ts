@@ -6,6 +6,8 @@ import { area, money, record } from './core.ts';
 import { areaName, campCash } from './place.ts';
 import { fieldAreas, ground, racing } from './field.ts';
 import { cityName } from './metro.ts';
+import { BLOC } from './content/capitol.ts';
+import { whyNotFile } from './capitol.ts';
 import { rolesFor } from './content/roles.ts';
 
 /** Three short goals for each month. Meeting one earns clout, which pays for the abilities in powers.ts.
@@ -21,7 +23,7 @@ interface Template {
   /** Where things stand. Null when the person or place is gone. */ now: (s: GameState, g: Goal) => number | null;
   title: (s: GameState, g: Goal) => string; how: (s: GameState, g: Goal) => string; show: (n: number, g: Goal) => string; link: string | ((g: Goal) => string);
 }
-const ALL: GoalKind[] = ['race', 'mayor', 'council', 'state-house'];
+const STATE: GoalKind[] = ['state-house', 'state-senate'], ALL: GoalKind[] = ['race', 'mayor', 'council', ...STATE];
 const count = (n: number) => `${Math.round(n)}`;
 const side = (n: number) => { const v = Math.round(n * 100); return v > 5 ? `yours +${v}` : v < -5 ? `theirs +${-v}` : 'even'; };
 /** IDs rise by one, so anything numbered from `mark` on happened under the current goals. */
@@ -66,6 +68,13 @@ export const TEMPLATES: Template[] = [
   { id: 'employer', kinds: ['mayor'], clout: 3, link: (g) => `prize:${g.ref}`,
     offer: (s) => { const p = s.metro.prizes.find((x) => x.status === 'open' && !x.passed && x.closes > s.day + 12 && x.closes < s.goals.until); return p ? { ref: p.id, start: 0, target: 1 } : null; },
     now: (s, g) => { const p = s.metro.prizes.find((x) => x.id === g.ref); return p ? Number(p.status === 'won') : null; }, title: (s, g) => `Land ${s.metro.prizes.find((x) => x.id === g.ref)?.name ?? 'the employer'}`, how: () => 'Make a pitch, then visit or sweeten it before they choose a city.', show: count },
+  { id: 'bill', kinds: STATE, clout: 3, link: 'government',
+    offer: (s) => { const b = s.capitol?.bills.find((x) => x.stage === 'floor' && x.day < s.goals.until - 1); return b ? { ref: b.id, start: 0, target: 1 } : null; }, now: (s, g) => { const b = s.capitol?.bills.find((x) => x.id === g.ref); return b ? Number(!!b.tally?.passed) : null; }, title: () => 'Pass your bill on the floor', how: () => 'Meet with split groups, change the bill or trade a vote before the day comes.', show: count },
+  { id: 'file', kinds: STATE, clout: 1, link: 'government',
+    offer: (s) => (whyNotFile(s) ? null : { start: s.capitol!.filed, target: s.capitol!.filed + 1 }), now: (s) => s.capitol?.filed ?? null, title: () => 'File a bill', how: () => 'Pick a subject people care about and an answer enough groups can live with.', show: count },
+  { id: 'group', kinds: STATE, clout: 1, link: (g) => `bloc:${g.ref}`,
+    offer: (s) => { const l = (s.capitol?.blocs ?? []).filter((b) => b.tie < 0.4).sort((a, b) => b.seats - a.seats).slice(0, 5); if (!l.length) return null; const b = pick(s.rng, 'goals', l); return { ref: b.id, start: b.tie, target: b.tie + 0.12 }; },
+    now: (s, g) => s.capitol?.blocs.find((b) => b.id === g.ref)?.tie ?? null, title: (_s, g) => `Build trust with the ${BLOC[g.ref!]?.name.replace(/^First/, 'first') ?? 'group'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
 ];
 export const GOAL: Record<string, Template> = Object.assign(Object.create(null), Object.fromEntries(TEMPLATES.map((t) => [t.id, t])));
 /** Areas where many people live and a rival has the upper hand come first. */

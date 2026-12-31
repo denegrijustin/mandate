@@ -1,4 +1,6 @@
 import type { GameState, IssueId, Payload, Proposal } from './types.ts';
+import { isState } from './calendar.ts';
+import { isQuiet } from './pace.ts';
 import { areaName, cash, heads, payCash, placeOf } from './place.ts';
 import { EVENTS, type Condition, type Effect, type EventTemplate } from './content/events.ts';
 import { area, money, news, post, record, shiftOpinion } from './core.ts';
@@ -22,17 +24,17 @@ export const templateOf = (id: string, s: GameState): EventTemplate | undefined 
 const WORST: Partial<Record<IssueId, EventTemplate['areaBy']>> = { roads: { metric: 'roads', order: 'lowest' }, housing: { metric: 'affordability', order: 'lowest' }, safety: { metric: 'safety', order: 'lowest' }, parks: { metric: 'parks', order: 'lowest' }, storm: { metric: 'stormwater', order: 'lowest' }, transit: { metric: 'congestion', order: 'highest' }, growth: { metric: 'affordability', order: 'highest' }, taxes: { metric: 'parks', order: 'lowest' } };
 /** A decision built from what people are raising. The same three answers appear on the campaign trail and in office. */
 export function themeTemplate(s: GameState, id: string): EventTemplate | undefined {
-  const t = Object.hasOwn(THEME, id) ? THEME[id] : undefined; if (!t) return undefined; const x = itemOf(s, id), at = placeOf(s), office = s.office.id, mayor = office === 'mayor', local = t.level === 'local', floor = t.level === 'state' && office === 'state-house';
+  const t = Object.hasOwn(THEME, id) ? THEME[id] : undefined; if (!t) return undefined; const x = itemOf(s, id), at = placeOf(s), office = s.office.id, mayor = office === 'mayor', local = t.level === 'local', floor = t.level === 'state' && isState(office);
   const lead = floor ? 'Floor vote' : local ? (mayor ? 'Residents want action' : 'Council vote') : t.level === 'state' ? `${at.stateName} debate` : 'National debate', where = x?.live && x.sources[0] ? `When your career began, headlines here included “${x.sources[0].title}” (${x.sources[0].site}). ` : '';
   const reach = local ? 1 : floor ? 1 : 0.6, options = t.approaches.map((a) => { const said = s.stances[id] === a.id, fx: Effect[] = [{ type: 'opinion', delta: 0.045 * reach, on: 'city', cohorts: a.likes }]; if (local) fx.push(...a.effects.map((e) => (e.type === 'area' && !mayor ? { ...e, delta: e.delta * 0.5 } : e))); else if (floor) fx.push({ type: 'opinion', delta: 0.02, on: 'city', cohorts: a.likes, delay: 120 });
     return { id: a.id, label: `${a.label}${said ? ' (your position)' : ''}`, detail: a.detail, ...(local && mayor && a.cost ? { general: a.cost } : {}), stance: a.position, effects: fx, upside: a.upside, downside: a.downside }; });
-  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house'], title: `${lead}: ${t.name.toLowerCase()}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
+  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house', 'state-senate'], title: `${lead}: ${t.name.toLowerCase()}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
 }
 const option = (s: GameState, pay: Decision) => templateOf(pay.templateId, s)?.options.find((o) => o.id === pay.choice);
 export const decisionCost = (s: GameState, pay: Decision) => ({ office: option(s, pay)?.office ?? 0, general: option(s, pay)?.general ?? 0 });
 /** General fund spending always needs a council vote. */
 export const decisionNeedsCouncil = (s: GameState, pay: Decision) => decisionCost(s, pay).general > 0;
-export const eventText = (s: GameState, t: string, areaId: string | null) => t.replaceAll('{area}', areaId ? areaName(s, areaId) : 'the city');
+export const eventText = (s: GameState, t: string, areaId: string | null) => t.replaceAll('{area}', areaId ? areaName(s, areaId) : 'the city').replaceAll('{mayor}', s.mayorName);
 
 function metric(s: GameState, c: Condition, areaId: string | null): number {
   switch (c.metric) {
@@ -55,8 +57,8 @@ function pickArea(s: GameState, t: EventTemplate): string | null {
 export function weeklyEvents(s: GameState) {
   if (s.office.id === 'resident') return;
   if (Object.values(s.proposals).filter((p) => p.kind === 'decision' && ['pending', 'deferred'].includes(p.status)).length >= 3) return;
-  if (roll(s.rng, 'events') > (s.office.id === 'mayor' ? 0.3 : 0.16)) return;
-  const asked = (s.agenda?.items ?? []).filter((x) => s.agenda!.surfaced.includes(x.theme) && !(s.office.id === 'state-house' && x.level === 'local')).map((x) => ({ ...themeTemplate(s, x.theme)!, weight: x.weight * (x.level === 'local' ? 3 : s.office.id === 'state-house' ? 3 : 1.2) }));
+  if (roll(s.rng, 'events') > (s.office.id === 'mayor' ? (isQuiet(s) ? 0.2 : 0.3) : isState(s.office.id) ? 0.05 : 0.16)) return;
+  const asked = (s.agenda?.items ?? []).filter((x) => s.agenda!.surfaced.includes(x.theme) && !(isState(s.office.id) && x.level !== 'federal')).map((x) => ({ ...themeTemplate(s, x.theme)!, weight: x.weight * (x.level === 'local' ? 3 : 1.2) }));
   const live = [...EVENTS, ...asked].filter((t) => !t.onlyFollowUp && (t.id !== 'siren' || placeOf(s).info.storm === 'thunder') && t.offices.includes(s.office.id) && (s.cooldowns[`event/${t.id}`] ?? 0) <= s.day).map((t) => ({ t, areaId: pickArea(s, t) })).filter(({ t, areaId }) => t.when.every((c) => (c.op === '<' ? metric(s, c, areaId) < c.value : metric(s, c, areaId) > c.value)));
   const total = live.reduce((n, x) => n + x.t.weight, 0); if (!total) return;
   let r = roll(s.rng, 'events') * total;

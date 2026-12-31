@@ -3,6 +3,7 @@ import { areaName, payCash, placeOf } from './place.ts';
 import { money, post, record, round, shiftOpinion, holder } from './core.ts';
 import { clamp, int, pick, roll } from './rng.ts';
 import { submit } from './proposals.ts';
+import { isQuiet } from './pace.ts';
 import { brokenPledge } from './council.ts';
 import { DELEGATE_ROLE } from './authority.ts';
 import { EngineError } from './types.ts';
@@ -25,8 +26,10 @@ const ITEMS: Record<RoutineCategory, { vendor: string; title: string; why: strin
     { vendor: 'Common Ground Printing', title: 'Town hall mailer', why: 'Invites residents to an open session with you.', lo: 4_000, hi: 11_000 },
   ],
 };
-export function weeklyRoutine(s: GameState) {
-  if (s.office.id !== 'mayor' || roll(s.rng, 'routine') > 0.4) return;
+/** In a quiet stretch these come together, once a season. */
+export function weeklyRoutine(s: GameState) { if (s.office.id === 'mayor' && !isQuiet(s) && roll(s.rng, 'routine') <= 0.4) request(s); }
+export function seasonRoutine(s: GameState) { if (s.office.id === 'mayor') for (let i = 0; i < 3; i++) request(s); }
+function request(s: GameState) {
   if (Object.values(s.proposals).filter((p) => p.kind === 'routine' && p.status === 'pending').length >= 4) return;
   const category = pick(s.rng, 'routine', ['grants', 'studies', 'events'] as const), it = pick(s.rng, 'routine', ITEMS[category]);
   const amount = payCash(s, round(int(s.rng, 'routine', it.lo, it.hi), 100)), areaId = pick(s.rng, 'routine', s.areas).id, risk = int(s.rng, 'routine', 5, 45);

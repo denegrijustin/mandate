@@ -1,7 +1,7 @@
 {
  "schema": 1,
- "build": "0.5.0+601dea1a",
- "sourceRevision": "601dea1a2e8c6692c663fb34f7bb32de5759f57c",
+ "build": "0.7.0+69525fe0",
+ "sourceRevision": "69525fe052072e6680eb646927b4695cc7e5b7c2",
  "assets": [
   {
    "id": "portrait.00",

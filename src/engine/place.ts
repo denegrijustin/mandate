@@ -22,7 +22,7 @@ export interface Place {
 }
 const OFFICE_BUDGET = 940_000, CAP = 760_000, BASE_POP = 148_900;
 const ringsOf = (g: { type: string; coordinates: unknown }) => (g.type === 'Polygon' ? (g.coordinates as Ring[]) : (g.coordinates as Ring[][]).flat());
-const offices = (name: string, st: StateInfo): Record<OfficeId, string> => ({ resident: `${name} resident`, mayor: `Mayor of ${name}`, council: `${name} City Council, at large`, 'state-house': st.chamber ? `${st.name} ${st.chamber.replace(/^State /, 'State ')}` : 'State legislature' });
+const offices = (name: string, st: StateInfo): Record<OfficeId, string> => ({ resident: `${name} resident`, mayor: `Mayor of ${name}`, council: `${name} City Council, at large`, 'state-house': st.chamber ? `${st.name} ${st.chamber}` : 'State legislature', 'state-senate': `${st.name} Senate` });
 const dict = <T,>(o: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), o);
 
 const OLATHE_REGION = [

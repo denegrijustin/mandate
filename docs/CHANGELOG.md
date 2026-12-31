@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.7.0, state office and quieter years
+
+- Serve in the State House or the State Senate. The statehouse is a third map: every seat on the floor, colored by how each group leans on the bill you pick. Tap a group to listen, make your case or trade a vote
+- Each session you pick a committee, file up to two bills, change them to win votes, share the credit with the other party, and see them through your chamber, the other one and the governor. A two-thirds vote can override a veto
+- Vote on other people's bills. Groups remember. If you traded for votes, they ask for yours back, and breaking your word costs you with everyone
+- In spring, fight for one thing for home in the state budget
+- Real seat counts, terms and minimum ages for every state. Nebraska has one chamber, as in life. Washington, DC has none
+- **Skip levels.** Start a new career as mayor, in the State House or in the State Senate, in the race or already in office. In a career, file for any level whose race is open. The game says what a skip costs: fewer voters know you, rivals start stronger, and you miss that office's abilities
+- Your rival and the moments on the map now follow you to the statehouse
+- **Quiet years.** With no campaign, storm or session, small news waits for one review each season. Anything that needs an answer still stops the clock. Turn it off in Saves and settings
+- **The climb.** Your career page shows each step, how long you have played it and your minutes per game year. The clock stays on your device, stops when you look away and is never sent anywhere
+- Saves from earlier versions open as before. A sitting state representative gets a full statehouse the next day
+
 ## 0.6.1, real local news behind the offers
 
 - Company offers now start from real headlines about your town: a planned stadium, a data center, a big development, a landfill, a power line, a casino and more. Each offer links to its story

@@ -17,6 +17,7 @@ import { setAssist } from './assist.ts';
 import { assertPlayer } from './authority.ts';
 import { answerMoment, deal, giveOrder, recall } from './field.ts';
 import * as M from './metro.ts';
+import * as C from './capitol.ts';
 import { checkGoals, goalKind, swapGoal } from './goals.ts';
 import { usePower } from './powers.ts';
 import * as B from './backers.ts';
@@ -33,7 +34,7 @@ const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day ==
 
 function dispatch(s: GameState, c: Command, actor: Actor): string {
   assertPlayer(actor, 'This command');
-  if (s.retired && !['time.advance', 'interrupt.clear', 'briefing.read', 'alerts.set', 'night.advance', 'metro.survey'].includes(c.type)) throw new EngineError('unauthorized', 'You have retired. You can still watch the city.');
+  if (s.retired && !['time.advance', 'interrupt.clear', 'briefing.read', 'alerts.set', 'night.advance', 'metro.survey', 'pace.read'].includes(c.type)) throw new EngineError('unauthorized', 'You have retired. You can still watch the city.');
   switch (c.type) {
     case 'time.advance': {
       if (!Number.isInteger(c.days) || c.days < 1 || c.days > 366) throw new EngineError('invalid', 'Pick between 1 and 366 days.');
@@ -117,6 +118,17 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'race.debate': return debate(s, c.approach);
     case 'race.stance': return takeStance(s, c.theme, c.approach);
     case 'race.withdraw': withdraw(s); return 'You left the race.';
+    case 'pace.set': if (typeof c.quiet !== 'boolean') throw new EngineError('invalid', 'Turn this on or off.'); s.pace.quiet = c.quiet; return c.quiet ? 'In quiet stretches, small news now waits for one review each season.' : 'Every notice will reach you as it happens.';
+    case 'pace.read': s.pace.held = []; s.interrupts = s.interrupts.filter((i) => i.link !== 'review'); return '';
+    case 'capitol.committee': return C.chooseCommittee(s, c.id);
+    case 'capitol.file': return C.fileBill(s, c.theme, c.approach, c.extras);
+    case 'capitol.amend': return C.amend(s, c.billId, c.extras);
+    case 'capitol.share': return C.shareCredit(s, c.billId, c.blocId);
+    case 'capitol.meet': return C.meetBloc(s, c.blocId, c.billId, c.approach);
+    case 'capitol.push': return C.pushOn(s, c.billId, c.to);
+    case 'capitol.drop': return C.dropBill(s, c.billId);
+    case 'capitol.vote': return C.castVote(s, c.voteId, c.aye);
+    case 'capitol.ask': return C.askFor(s, c.ask, c.press);
     case 'night.advance': advanceNight(s, c.minutes); return '';
     case 'night.speech': return speak(s);
     case 'career.pursue': if (s.office.id !== 'resident') throw new EngineError('unauthorized', 'You already hold an office.'); if (c.pursuit !== null && !Object.hasOwn(PURSUITS, c.pursuit)) throw new EngineError('invalid', 'Pick one of the listed paths.'); s.pursuit = c.pursuit; s.careerLog.push({ day: s.day, text: c.pursuit ? PURSUITS[c.pursuit].name : 'Took time away' }); return c.pursuit ? `New chapter: ${PURSUITS[c.pursuit].name.toLowerCase()}.` : 'You are taking time away.';
