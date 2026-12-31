@@ -143,4 +143,4 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Speed, measured with the processor slowed four times
 
-Cold start 390 ms, advance one month 202 ms, open the map 357 ms, script memory 27 MB.
+Cold start 374 ms, advance one month 625 ms, open the map 587 ms, script memory 22 MB.
