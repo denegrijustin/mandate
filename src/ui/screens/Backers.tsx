@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { back, open, send, useGame } from '../../app/store.ts';
-import { BITES, coldReason, companies, company, crossCost, dealOf, dealRequest, dealsThisRace, fill, liveDeals, MAX_DEALS, openAmount, promiseText, tie, whyNow, wordOf } from '../../engine/backers.ts';
+import { BITES, coldReason, companies, company, crossCost, dealOf, dealRequest, dealsThisRace, fill, liveDeals, MAX_DEALS, newsFor, openAmount, promiseText, tie, tiesHere, whyNow, wordOf } from '../../engine/backers.ts';
 import { PLEDGE, WARNING } from '../../engine/content/backers.ts';
 import { fmtDate } from '../../engine/calendar.ts';
 import { money } from '../../engine/core.ts';
 import { racing } from '../../engine/field.ts';
 import { isOpen } from '../../engine/proposals.ts';
-import type { Deal, DealStyle, GameState } from '../../engine/types.ts';
+import type { Deal, DealStyle, GameState, LocalTie } from '../../engine/types.ts';
 import { Portrait } from '../../assets/registry.tsx';
 import { Btn, Choices, Facts, Go, Meter, Section, Sheet } from '../kit.tsx';
 
@@ -14,6 +14,8 @@ const mood = (n: number): [string, string] => (n <= -0.6 ? ['Enemy', 'bad'] : n 
 const state = (s: GameState, d: Deal): [string, string] => (d.status === 'kept' ? ['Kept', 'good'] : d.status === 'broken' ? ['Broken', 'bad'] : d.status === 'void' ? ['Closed', ''] : d.status === 'called' ? ['Due now', 'warn'] : [s.office.id === 'resident' ? 'If you win' : 'Not due yet', '']);
 const DealRow = ({ s, d }: { s: GameState; d: Deal }) => { const [t, c] = state(s, d); return <Go to={`deal:${d.id}`} title={company(s, d.backer).name} sub={`${money(d.amount)} to ${promiseText(s, d)}`} right={<span className={`tag ${c}`}>{t}</span>} />; };
 const Invented = () => <p className="soft small">Every company and person here is made up. In real life, trading an official act for campaign money is a crime.</p>;
+const day = (d: string) => new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const Story = ({ x }: { x: LocalTie }) => <li><a href={x.headline.url} target="_blank" rel="noopener noreferrer">{x.headline.title}</a><span className="soft small">{x.place}. {x.headline.site}, {day(x.headline.date)}</span></li>;
 const Head = ({ s, id }: { s: GameState; id: string }) => { const c = company(s, id), [m, k] = mood(tie(s, id)); return <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}><Portrait n={c.portrait} name={c.rep} big /><div className="grow"><p className="row-title">{c.rep}</p><p className="soft">{c.name}. {c.trade}, {c.from}.</p><p style={{ marginTop: '.3rem' }}><span className={`tag ${k}`}>{m}</span></p></div></div>; };
 
 /** On the Politics tab: offers to answer and promises still owed. */
@@ -27,6 +29,7 @@ export function BackersSheet() {
     <Section title={`Your word: ${wordOf(b.word).toLowerCase()}`}><Meter value={b.word / 100} label="How far companies trust you" /><p className="soft small" style={{ marginTop: '.4rem' }}>Keep promises and offers grow. Break them and offers shrink.{here ? ` You have made ${dealsThisRace(s)} of ${MAX_DEALS} promises you can make in this race.` : ''}</p></Section>
     {!!b.offers.length && <Section title="Offers"><ul className="rows">{b.offers.map((o) => <Go key={o.id} to={`offer:${o.id}`} title={`${company(s, o.backer).name}: ${money(o.amount)}`} sub={`They want you to ${promiseText(s, o)}`} right={<span className="tag warn">{Math.max(0, o.expires - s.day)} days</span>} />)}</ul></Section>}
     {!!liveDeals(s).length && <Section title="Promises you owe"><ul className="rows">{liveDeals(s).map((d) => <DealRow key={d.id} s={s} d={d} />)}</ul></Section>}
+    {!!tiesHere(s).length && <Section title="Real news behind the offers"><ul className="sources">{tiesHere(s).map((x) => <Story key={x.headline.url} x={x} />)}</ul><p className="soft small">These stories are real. The companies below are not, and have no part in them.</p></Section>}
     <Section title="Who is who"><ul className="rows">{list.map((c) => { const [m, k] = mood(tie(s, c.id)); return <Go key={c.id} to={`company:${c.id}`} left={<Portrait n={c.portrait} name={c.rep} />} title={c.name} sub={`${c.trade}, ${c.from}`} right={<span className={`tag ${k}`}>{m}</span>} />; })}</ul></Section>
     {!!past.length && <Section title="Settled"><ul className="rows">{past.map((d) => <DealRow key={d.id} s={s} d={d} />)}</ul></Section>}<Invented /></Sheet>;
 }
@@ -39,9 +42,9 @@ export function CompanySheet({ id }: { id: string }) {
 }
 export function OfferSheet({ id }: { id: string }) {
   const s = useGame(), o = s.backers.offers.find((x) => x.id === id), [style, setStyle] = useState<DealStyle>('quiet'); if (!o) return <Sheet title="Offer"><p>This offer is no longer on the table.</p></Sheet>;
-  const c = company(s, o.backer), p = PLEDGE[o.pledge]!, now = whyNow(s, o.pledge), full = dealsThisRace(s) >= MAX_DEALS, take = () => { if (send({ type: 'backer.accept', id, style })) back(); };
+  const c = company(s, o.backer), p = PLEDGE[o.pledge]!, now = whyNow(s, o.pledge), real = newsFor(s, o.pledge), full = dealsThisRace(s) >= MAX_DEALS, take = () => { if (send({ type: 'backer.accept', id, style })) back(); };
   return <Sheet title={`${c.name} has an offer`} foot={<Btn kind="primary" block disabled={full} onClick={take}>Promise it and take {money(style === 'open' ? openAmount(o.amount) : o.amount)}</Btn>}><Head s={s} id={o.backer} />
-    <p style={{ fontSize: '1.08rem' }}>“{fill(s, p.ask, o.areaId)}”</p><p>{c.history}{now ? ` ${now}` : ''}</p>
+    <p style={{ fontSize: '1.08rem' }}>“{fill(s, p.ask, o.areaId)}”</p><p>{c.history}{now ? ` ${now}` : ''}</p>{real && <Section title="In the real news"><ul className="sources"><Story x={real} /></ul><p className="soft small">{c.name} is made up and has no part in this story.</p></Section>}
     <Facts items={[['They would give', money(o.amount)], ['You would promise to', promiseText(s, o)], ['They collect', 'Some months after you take office'], ['Answer by', fmtDate(o.expires)]]} />
     <Choices legend="Who will know?" name="style" value={style} onChange={setStyle} options={[{ id: 'quiet', label: `Nobody. Take ${money(o.amount)}`, about: 'It can come out later, and then it hurts.' }, { id: 'open', label: `Everybody. Take ${money(openAmount(o.amount))}`, about: 'Some voters dislike it today. There is no secret to find, but turning on them later wins less applause.' }]} />
     <p className="note bad"><b>If you turn on them later:</b> {crossCost(s, { ...o, style } as unknown as Deal)}</p>{full && <p className="bad">You have made {MAX_DEALS} promises in this race. Nobody would believe another.</p>}
