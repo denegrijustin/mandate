@@ -12,6 +12,10 @@ import { badBook, chambers, crewsLeft, desk, passed, seatsIn, stateMoney, strike
 import { stateThemes } from '../../src/engine/capitol.ts';
 import { fieldAreas, statewide } from '../../src/engine/field.ts';
 import { readFileSync } from 'node:fs';
+import { favors, freeSites, worksIn, worksLeft, worksRun } from '../../src/engine/works.ts';
+import { STATE_WORK, STATE_WORKS } from '../../src/engine/content/works.ts';
+import { bookNet } from '../../src/engine/governor.ts';
+import { BLOC } from '../../src/engine/content/capitol.ts';
 import type { Command, GameState } from '../../src/engine/types.ts';
 
 const place = (state: string) => ({ id: `${state}/Testville`, name: 'Testville', state, county: 'Test', pop: 80_000, lon: -100, lat: 40, shape: [], near: ['Eastfield', 'Westfield'] });
@@ -77,4 +81,37 @@ describe('the governor’s office', () => {
 });
 describe('governor saves', () => {
   it('rejects a changed record', () => { const s = gov('tamper'), t = structuredClone(s); (t.gov as unknown as { posts: Record<string, unknown> }).posts = {}; expect(() => again(t)).toThrow(/file|save/i); const u = structuredClone(s); u.gov!.regions[0]!.id = 'rg-nowhere'; expect(() => again(u)).toThrow(); });
+});
+
+describe('state works', () => {
+  const at = (s: GameState, n = 0) => s.gov!.regions[n]!.id, build = (s: GameState, kind: string, areaId: string, slot = 0) => must(s, { type: 'gov.build', kind, areaId, slot }), home = (s: GameState) => s.gov!.regions.find((r) => { const one = structuredClone(s); one.gov!.works.built = [{ id: 'x', kind: 'fair', areaId: r.id, slot: 0, level: 1, started: 0, opens: 0, open: true, cost: 0, named: null }]; return favors(one, r.id); })!.id;
+  it('lists works that lawmakers can both like and dislike, with real pairs', () => {
+    const cares = new Set(Object.values(BLOC).flatMap((b) => b.cares)); for (const w of STATE_WORKS) { expect(STATE_WORK[w.pair], w.id).toBeTruthy(); expect(w.pair).not.toBe(w.id); for (const i of [...w.likes, ...w.minds]) expect(cares.has(i), `${w.id} ${i}`).toBe(true); }
+  });
+  it('spends the year’s money, opens on time, improves the region and takes a name', () => {
+    let s = gov('works-open'); const id = at(s), left = worksLeft(s), was = s.gov!.regions[0]!.parks, net = bookNet(s, s.gov!.levels, 0); s = build(s, 'statepark', id); expect(worksLeft(s)).toBeLessThan(left); const b = s.gov!.works.built[0]!; expect(b.open).toBe(false);
+    s = until(s, (x) => x.gov!.works.built[0]!.open, 260); expect(s.day).toBe(b.opens); expect(s.gov!.regions[0]!.parks).toBeGreaterThan(was + 5); expect(worksRun(s)).toBeGreaterThan(0); expect(bookNet(s, s.gov!.levels, 0)).not.toBe(net); expect(s.interrupts.some((i) => i.link === `state-work:${b.id}`)).toBe(true);
+    s = must(s, { type: 'gov.ribbon', id: b.id, name: 'local' }); expect(s.gov!.works.built[0]!.named).toMatch(/State Park$/); expect(s.interrupts.some((i) => i.link === `state-work:${b.id}`)).toBe(false); expect(refuse(s, { type: 'gov.ribbon', id: b.id, name: 'you' })).toMatch(/already/);
+    expect(again(s)).toEqual(s);
+  });
+  it('refuses what the money, the sites or the office do not allow', () => {
+    let s = gov('works-no'); const id = at(s); expect(refuse(s, { type: 'gov.build', kind: 'castle', areaId: id, slot: 0 })).toMatch(/list/); expect(refuse(s, { type: 'gov.build', kind: 'fair', areaId: s.areas[0]!.id, slot: 0 })).toMatch(/region/); expect(refuse(s, { type: 'gov.build', kind: 'fair', areaId: id, slot: 7 })).toMatch(/taken/);
+    s = build(s, 'statepark', id); expect(refuse(s, { type: 'gov.build', kind: 'statepark', areaId: id, slot: 1 })).toMatch(/already has/); s = build(s, 'troopers', id, 1); expect(freeSites(s.gov!, id)).toHaveLength(0); expect(refuse(s, { type: 'gov.build', kind: 'fair', areaId: id, slot: 0 })).toMatch(/taken/); expect(refuse(s, { type: 'gov.build', kind: 'hospital', areaId: at(s, 1), slot: 0 })).toMatch(/left to place/);
+    expect(refuse(createCareer({ ...SAMPLE, seed: 'works-mayor', start: 'office' }), { type: 'gov.build', kind: 'fair', areaId: id, slot: 0 })).toMatch(/governor/);
+  });
+  it('moves lawmakers both ways, and the state minds a governor who builds only at home', () => {
+    let s = gov('works-ties'); const ties = Object.fromEntries(s.gov!.blocs.map((b) => [b.id, b.tie])), h = home(s); s = build(s, 'statepark', h); expect(s.gov!.blocs.some((b) => b.tie > ties[b.id]!)).toBe(true); expect(s.gov!.blocs.some((b) => b.tie < ties[b.id]!)).toBe(true);
+    const other = s.gov!.regions.find((r) => r.id !== h)!; const before = other.approval.families; s = build(s, 'fair', h, 1); expect(s.gov!.regions.find((r) => r.id === other.id)!.approval.families).toBeLessThan(before);
+  });
+  it('lets regions ask, rewards the answer and remembers silence', () => {
+    let s = until(gov('works-ask'), (x) => !!x.gov!.works.ask, 90); const a = s.gov!.works.ask!, clout = s.powers.clout; s.gov!.works.left = 1e10; const yes = build(s, a.kind, a.areaId, freeSites(s.gov!, a.areaId)[0]!); expect(yes.gov!.works.ask).toBeNull(); expect(yes.powers.clout).toBe(Math.min(Math.max(10, clout), clout + 1)); expect(yes.interrupts.some((i) => i.link === 'state-works')).toBe(false);
+    const no = until(s, (x) => !x.gov!.works.ask, 210); expect(no.history.some((e) => /passed over/.test(e.title))).toBe(true);
+  });
+  it('adds money for clout once a year, and starts fresh in January', () => {
+    let s = gov('works-more'); s.powers.clout = 8; const left = worksLeft(s); s = must(s, { type: 'gov.more' }); expect(worksLeft(s)).toBeGreaterThan(left); expect(s.powers.clout).toBe(5); expect(refuse(s, { type: 'gov.more' })).toMatch(/already asked/); s = pass(s, 366); expect(s.gov!.works.extra).toBe(false);
+  });
+  it('rejects damaged works in a save', () => {
+    const s = build(gov('works-save'), 'fair', gov('works-save').gov!.regions[0]!.id); for (const f of [(x: GameState) => { x.gov!.works.built[0]!.kind = 'toString'; }, (x: GameState) => { x.gov!.works.built[0]!.slot = 5; }, (x: GameState) => { x.gov!.works.built.push({ ...x.gov!.works.built[0]! }); }, (x: GameState) => { x.gov!.works.ask = { areaId: 'nowhere', kind: 'fair', opened: 0, due: 0 }; }]) { const bad = structuredClone(s); f(bad); expect(() => again(bad)).toThrow(/damaged/); }
+  });
+  it('spreads works around the state when the aide’s advice is followed', () => { let s = gov('works-bot'); for (let i = 0; i < 100; i++) s = governorWeek(playDays(s, 7)); expect(s.gov!.regions.filter((r) => worksIn(s.gov!, r.id).length).length).toBeGreaterThan(3); });
 });

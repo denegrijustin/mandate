@@ -1,3 +1,6 @@
+import { answerScene, callCast } from './cast.ts';
+import { buildWork, moreWorks, nameWork } from './works.ts';
+import { addTo, answerAsk, askExtra, build as buildWorks, clear as clearWorks, nameIt, pledge as pledgeWorks, setOrder } from './town.ts';
 import type { Actor, Command, GameState, Result } from './types.ts';
 import { cash, payCash, placeOf } from './place.ts';
 import { EngineError } from './types.ts';
@@ -92,6 +95,16 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'field.recall': return recall(s, c.unitId);
     case 'field.deal': return deal(s);
     case 'moment.answer': return answerMoment(s, c.id, c.choice);
+    case 'cast.answer': return answerScene(s, c.id, c.choice);
+    case 'cast.call': return callCast(s, c.who);
+    case 'town.build': return buildWorks(s, c.kind, c.areaId, c.slot);
+    case 'town.add': return addTo(s, c.id);
+    case 'town.clear': return clearWorks(s, c.id);
+    case 'town.name': return nameIt(s, c.id, c.name);
+    case 'town.order': return setOrder(s, c.order, c.on);
+    case 'town.answer': return answerAsk(s, c.promise);
+    case 'town.pledge': return pledgeWorks(s, c.kind, c.areaId);
+    case 'town.extra': return askExtra(s);
     case 'goal.swap': return swapGoal(s, c.id);
     case 'power.use': return usePower(s, c.id, c.target);
 
@@ -141,6 +154,9 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'gov.crews': return G.sendCrews(s, c.areaId, c.crews);
     case 'gov.call': return G.disasterCall(s, c.call);
     case 'gov.rebuild': return G.rebuild(s, c.share);
+    case 'gov.build': return buildWork(s, c.kind, c.areaId, c.slot);
+    case 'gov.ribbon': return nameWork(s, c.id, c.name);
+    case 'gov.more': return moreWorks(s);
     case 'night.advance': advanceNight(s, c.minutes); return '';
     case 'night.speech': return speak(s);
     case 'career.pursue': if (s.office.id !== 'resident') throw new EngineError('unauthorized', 'You already hold an office.'); if (c.pursuit !== null && !Object.hasOwn(PURSUITS, c.pursuit)) throw new EngineError('invalid', 'Pick one of the listed paths.'); s.pursuit = c.pursuit; s.careerLog.push({ day: s.day, text: c.pursuit ? PURSUITS[c.pursuit].name : 'Took time away' }); return c.pursuit ? `New chapter: ${PURSUITS[c.pursuit].name.toLowerCase()}.` : 'You are taking time away.';

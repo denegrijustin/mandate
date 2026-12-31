@@ -6,7 +6,7 @@ import { clamp, int, normal, pick, roll } from './rng.ts';
 import { newId, round } from './core.ts';
 
 export function personName(s: GameState): string {
-  const used = new Set([...Object.values(s.people).map((p) => p.name), ...s.council.map((c) => c.name), s.mayorName, s.managerName, s.clerkName, s.player.name, ...s.metro.cities.map((c) => c.mayor), ...(s.race?.candidates.map((c) => c.name) ?? [])]);
+  const used = new Set([...Object.values(s.people).map((p) => p.name), ...s.council.map((c) => c.name), s.mayorName, s.managerName, s.clerkName, s.player.name, ...s.metro.cities.map((c) => c.mayor), ...(s.race?.candidates.map((c) => c.name) ?? []), ...(s.story ? Object.values(s.story.cast).map((c) => c.name) : [])]);
   const last = new Set([...used].map((n) => n.split(' ').at(-1)));
   for (let i = 0; i < 60; i++) { const n = `${pick(s.rng, 'names', FIRST)} ${pick(s.rng, 'names', LAST)}`; if (!used.has(n) && (i > 25 || !last.has(n.split(' ').at(-1)))) return n; }
   return `${pick(s.rng, 'names', FIRST)} ${pick(s.rng, 'names', LAST)}-${pick(s.rng, 'names', LAST)}`;

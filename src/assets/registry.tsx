@@ -39,9 +39,9 @@ const ICON: Record<string, ReactElement> = {
 export const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICON[id]}</svg>;
 const SKIN = ['#8d5a3b', '#e5b794', '#c98f68', '#5e3b28', '#f0cba8', '#a9714c'], HAIR = ['#20180f', '#6b4423', '#b9b2a7', '#8a2f1d', '#d3a95c', '#3d2b1f'], COAT = ['#26405f', '#5c2435', '#2e5245', '#4a4a55'];
 /** Placeholder portrait. It is drawn in code, so it adds no download. */
-export function Portrait({ n, name, big }: { n: number; name: string; big?: boolean }) {
+export function Portrait({ n, name, big, age = 0 }: { n: number; name: string; big?: boolean; /** Hair grays with the years. */ age?: number }) {
   const art = ASSETS.find((a) => a.id === `portrait.${String(n % PORTRAITS).padStart(2, '0')}`)?.src, cls = `portrait${big ? ' big' : ''}`; if (art) return <img className={cls} src={art} alt={`Portrait of ${name}`} />;
-  const skin = SKIN[n % 6], hair = HAIR[(n * 5 + 2) % 6], coat = COAT[n % 4], long = n % 3 === 1, bald = n % 6 === 5;
+  const skin = SKIN[n % 6], hair = age >= 64 ? '#d8d4cc' : age >= 54 ? '#8f8a82' : HAIR[(n * 5 + 2) % 6], coat = COAT[n % 4], long = n % 3 === 1, bald = n % 6 === 5;
   return <svg className={cls} viewBox="0 0 60 70" role="img" aria-label={`Placeholder portrait of ${name}`}><rect width="60" height="70" fill={n % 2 ? '#3a5270' : '#4d5b52'} />{long && <path d="M15 30q0-20 15-20t15 20v20H15z" fill={hair} />}<path d="M6 70q2-20 17-22h14q15 2 17 22z" fill={coat} /><path d="m24 47 6 10 6-10z" fill="#f4eedd" /><rect x="25" y="38" width="10" height="12" fill={skin} /><ellipse cx="30" cy="29" rx="11" ry="14" fill={skin} />{!bald && <path d={n % 4 < 2 ? 'M18 28q-1-16 12-16t12 16q-3-9-9-9-8 1-15 9z' : 'M18 27q0-15 12-15t12 15q-6-7-24 0z'} fill={hair} />}{n % 5 === 2 && <path d="M21 30h7v4h-7zM32 30h7v4h-7zM28 31h4" fill="none" stroke="#20180f" />}</svg>;
 }
 /** Where a career happens. */

@@ -1,3 +1,4 @@
+import { freeSites, workTip } from './works.ts';
 import type { Command, GameState, NewCareerOptions } from './bot-types.ts';
 import { placeOf } from './place.ts';
 import { run } from './engine.ts';
@@ -6,8 +7,9 @@ import { templateOf } from './events.ts';
 import { openings } from './campaign.ts';
 import { quote } from './projects.ts';
 import { canAct, chance, offerCap, openMeasures, stance } from './metro.ts';
-import type { Offer } from './types.ts';
-import { fieldAreas, ground, momentView, openMoment } from './field.ts';
+import type { Offer, OrderId } from './types.ts';
+import { freeSlots, tip, whyNotAdd } from './town.ts';
+import { fieldAreas, ground, momentView, openMoment, racing } from './field.ts';
 import { readyPowers, targets } from './powers.ts';
 import { bargain, bench, expected, inSession, live, needed, stateThemes, view, whyNotFile } from './capitol.ts';
 import { THEME } from './content/themes.ts';
@@ -76,6 +78,7 @@ export function capitolWeek(s: GameState): GameState {
 export function governorWeek(s: GameState): GameState {
   if (!canName(s) || !s.gov) return s; for (const k of POST_IDS) { const p = s.gov!.posts[k]; if (!p.holder && !p.named && p.slate.length) s = attempt(s, { type: 'gov.name', post: k, id: [...p.slate].sort((a, b) => b.skill - a.skill)[0]!.id }); }
   let g = desk(s); if (!g) return s;
+  for (let i = 0; i < 4; i++) { const x = workTip(s), rib = s.gov!.works.built.find((b) => b.open && !b.named); if (rib) s = attempt(s, { type: 'gov.ribbon', id: rib.id, name: 'local' }); else if (x?.kind && x.areaId) s = attempt(s, { type: 'gov.build', kind: x.kind, areaId: x.areaId, slot: freeSites(s.gov!, x.areaId)[0]! }); else break; }
   if (g.book?.stage === 'draft') for (const levels of [{ schools: 1, health: 0, roads: 0, safety: 1 }, { schools: 0, health: 0, roads: 0, safety: 0 }]) if (s.gov!.book!.stage === 'draft' && !badBook(s, levels, 0)) s = attempt(s, { type: 'gov.budget', levels, tax: 0 });
   if (!whyNoPlan(s)) { const best = stateThemes.flatMap((t) => t.approaches.map((a) => ({ theme: t.id, approach: a.id, extras: [], moved: {}, toured: [] }))).filter((x) => planCost(s, x.theme, x.approach, []) <= g!.reserve && !g!.laws.some((l) => l.theme === x.theme)).map((x) => ({ x, n: chambers(g!).reduce((n, c) => n + countVotes(s, askPlan(x), c) / majorityOf(g!, c), 0) })).sort((a, b) => b.n - a.n)[0]; if (best) s = attempt(s, { type: 'gov.plan', theme: best.x.theme, approach: best.x.approach, extras: [] }); }
   for (const x of s.gov!.desk.filter((b) => !b.result)) { const a = THEME[x.theme]!.approaches.find((z) => z.id === x.approach)!, like = Object.values(a.likes).reduce((n, z) => n + z, 0); s = attempt(s, { type: 'gov.bill', billId: x.id, call: x.owed || like > 0 || overrideLikely(s, x) ? 'sign' : 'veto' }); }
@@ -84,6 +87,12 @@ export function governorWeek(s: GameState): GameState {
   g = s.gov!; if (g.plan?.stage === 'talks') { const p = g.plan, short = () => chambers(g!).some((c) => countVotes(s, askPlan(s.gov!.plan!), c) < majorityOf(g!, c) * 1.06); if (short() && !p.extras.length) s = attempt(s, { type: 'gov.amend', extras: ['phase', 'cap'] }); if (short() && s.player.energy > 45) { const r = g.regions.find((x) => !p.toured.includes(x.id)); if (r) s = attempt(s, { type: 'gov.tour', areaId: r.id }); } const near = [...g.blocs].sort((a, b) => Math.abs(feel(s, a, askPlan(p)).yes) / a.seats - Math.abs(feel(s, b, askPlan(p)).yes) / b.seats); for (const b of near) if (s.player.attention > 1 && short()) s = attempt(s, { type: 'gov.meet', blocId: b.id, on: 'plan', approach: 'persuade' }); }
   if (g.book?.stage === 'sent') for (const b of [...g.blocs].sort((x, y) => y.seats - x.seats)) if (s.player.attention > 1 && chambers(g).some((c) => countVotes(s, askBook(s.gov!.book!), c) < majorityOf(g!, c) * 1.05)) s = attempt(s, { type: 'gov.meet', blocId: b.id, on: 'budget', approach: 'persuade' });
   for (const b of [...g.blocs].sort((x, y) => x.tie * x.seats - y.tie * y.seats).slice(0, 2)) if (s.player.attention > 3) s = attempt(s, { type: 'gov.meet', blocId: b.id, on: null, approach: 'listen' }); return s;
+}
+/** Builds, signs and answers the way someone following the aide's advice would. */
+export function townWeek(s: GameState): GameState {
+  for (let i = 0; i < 6; i++) { const t = s.town, x = tip(s); if (!t) return s; if (t.ask && t.ask.want !== 'build' && !t.ask.promised) { const n = s; s = attempt(s, { type: 'town.order', order: t.ask.ref as OrderId, on: t.ask.want === 'sign' }); if (s === n) s = attempt(s, { type: 'town.answer', promise: false }); continue; }
+    const rib = t.built.find((b) => b.open && !b.named); if (rib) { s = attempt(s, { type: 'town.name', id: rib.id, name: 'local' }); continue; } if (!x?.kind || !x.areaId) break; const was = s; s = racing(s) && s.office.id === 'resident' ? attempt(s, { type: 'town.pledge', kind: x.kind, areaId: x.areaId }) : attempt(s, { type: 'town.build', kind: x.kind, areaId: x.areaId, slot: freeSlots(s, x.areaId)[0] ?? 0 }); if (s === was) break; }
+  const big = s.town?.built.find((b) => !whyNotAdd(s, b)); return big && s.town!.built.length > 12 ? attempt(s, { type: 'town.add', id: big.id }) : s;
 }
 export function dealWeek(s: GameState, how: 'keep' | 'cross'): GameState {
   for (const o of s.backers.offers) s = attempt(s, { type: 'backer.accept', id: o.id, style: 'quiet' });
@@ -101,7 +110,7 @@ export function playDays(s: GameState, days: number, opt: NewCareerOptions = {})
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
       if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
-      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals);
+      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);

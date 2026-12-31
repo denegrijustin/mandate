@@ -211,7 +211,10 @@ export interface Governorship {
   regions: AreaState[]; /** False until sworn in and after you leave. The record stays. */ seated: boolean; /** Terms in a row, and in all. */ row: number; terms: number; left: Day | null; blocs: StateBloc[]; majority: { house: 'Democratic' | 'Republican' | null; senate: 'Democratic' | 'Republican' };
   posts: Record<PostId, Post>; marks: Record<ServiceId, number>; ready: number; reserve: Money; levels: Record<ServiceId, number>; tax: number; book: StateBook | null; plan: StatePlan | null; plans: number; desk: DeskBill[]; nextBill: Day; opens: Day; closes: Day;
   disaster: Disaster | null; past: { kind: string; day: Day; note: string }[]; laws: { theme: string; approach: string; day: Day; mine: boolean }[]; /** Voters have chosen new lawmakers, who arrive when the session opens. */ fresh: boolean; vetoes: number; log: Pulse[];
+  /** State buildings, two sites a region. Each year has its own money to place. */ works: { built: Building[]; year: number; left: Money; extra: boolean; ask: StateAsk | null; nextAsk: Day };
 }
+/** A region that wants something built. */
+export interface StateAsk { areaId: string; kind: string; opened: Day; due: Day }
 export type DealStyle = 'quiet' | 'open';
 /** Campaign money from a local company, in return for a promise. */
 export interface BackerOffer { id: string; backer: string; pledge: string; areaId: string | null; amount: Money; opened: Day; expires: Day; pushed: boolean }
@@ -220,9 +223,29 @@ export interface Deal { id: string; backer: string; pledge: string; areaId: stri
 export interface Fallout { id: string; deal: string; kind: 'found' | 'story' | 'proof' | 'rival' | 'leak' | 'jobs' | 'council' | 'ads'; day: Day }
 /** `word` is how far companies trust your promises, 0 to 100. */
 export interface Backers { word: number; ties: Record<string, number>; offers: BackerOffer[]; deals: Deal[]; fallout: Fallout[]; nextOffer: Day }
+/** The people who stay with you for a whole career. `bond` runs from -1 to 1. */
+export type CastRole = 'aide' | 'rival' | 'reporter';
+export interface CastMember { role: CastRole; name: string; portrait: number; /** Age on the first day. */ age: number; bond: number; job: string; /** 'gone' has left public life for good. */ place: 'near' | 'away' | 'gone'; since: Day; /** Who held the part before. */ before?: string }
+/** What you did on the night before the race. */
+export interface OpeningPick { podium: 'memo' | 'trap' | 'people'; hall: 'purse' | 'neighbors' | 'deal'; quote: 'fight' | 'serve' | 'dare' }
+export interface CastMemory { id: string; day: Day; who: CastRole; key: string; text: string; tone: 'good' | 'bad' | 'plain' }
+export interface CastScene { id: string; template: string; opened: Day; expires: Day; status: 'open' | 'done' | 'lapsed'; choice: string | null; result: string }
+export interface CastLine { id: string; day: Day; who: CastRole; text: string }
+/** `facts` lists every scene seen and choice made. `mark` and `counted` say how much of the record they have already reacted to. */
+export interface Story { cast: Record<CastRole, CastMember>; opening: OpeningPick | null; /** The part of town whose community center you stood up for. */ center?: string; facts: string[]; memories: CastMemory[]; scenes: CastScene[]; lines: CastLine[]; next: Day; mark: number; counted: number; calls: Partial<Record<CastRole, Day>> }
 export type ChallengeKind = 'primary' | 'hundred';
 export type TwistId = 'broke' | 'tough' | 'late' | 'tired' | 'cold' | 'doubt' | 'storm' | 'rival';
 export interface Challenge { date: string; kind: ChallengeKind; twist: TwistId; end: Day; result: { score: number; parts: { label: string; points: number; of: number }[] } | null }
+
+export type FactionId = 'main' | 'trades' | 'porch' | 'greens' | 'wallet' | 'heritage';
+export type OrderId = 'trucks' | 'freebus' | 'permits' | 'quiet' | 'nights' | 'trees' | 'pause' | 'patrol' | 'books' | 'local' | 'match' | 'charter';
+export type NameChoice = 'you' | 'local' | 'sponsor';
+/** One thing you put up in town. `opens` is the day it is finished, or the day its current addition is. */
+export interface Building { id: string; kind: string; areaId: string; slot: number; level: number; started: Day; opens: Day; open: boolean; cost: Money; /** What it is called, once you choose. */ named: string | null }
+/** Something a group wants from you. An answered one waits until it is done or the day passes. */
+export interface Ask { id: string; who: FactionId; want: 'build' | 'sign' | 'stop'; ref: string; areaId: string | null; opened: Day; due: Day; promised: boolean }
+export interface TownPledge { building: string; areaId: string; made: Day; /** Set on the day you take office. */ due: Day | null }
+export interface Town { built: Building[]; orders: { id: OrderId; since: Day }[]; mood: Record<FactionId, number>; ask: Ask | null; nextAsk: Day; pledges: TownPledge[]; /** Money the council lets you place without a vote, renewed each January and with each new office. */ fund: { key: string; left: Money; extra: boolean }; kept: number; broken: number }
 
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
@@ -238,6 +261,8 @@ export interface GameState {
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
   careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
   /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; /** The state, from the first day you run for governor. */ gov: Governorship | null; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
+  /** Missing in daily challenges, and in careers begun before 0.9.0 until their next day. */ story?: Story;
+  /** What you built and signed in town. Missing in daily challenges, and in careers begun before 0.10.0 until their next day. */ town?: Town;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -285,7 +310,17 @@ export type Command =
   | { type: 'metro.survey'; towns: MetroTown[]; lines: string[] }
   | { type: 'metro.send'; unitId: string; cityId: string; task: TripTask }
   | { type: 'metro.bid'; prizeId: string; offer: Offer }
-  | { type: 'metro.pass'; prizeId: string }
+  | { type: 'cast.answer'; id: string; choice: string }
+  | { type: 'cast.call'; who: CastRole }
+  | { type: 'town.build'; kind: string; areaId: string; slot: number }
+  | { type: 'town.add'; id: string }
+  | { type: 'town.clear'; id: string }
+  | { type: 'town.name'; id: string; name: NameChoice }
+  | { type: 'town.order'; order: OrderId; on: boolean }
+  | { type: 'town.answer'; promise: boolean }
+  | { type: 'town.pledge'; kind: string; areaId: string }
+  | { type: 'town.extra' }
+  | { type: 'goal.pass'; prizeId: string }
   | { type: 'metro.table'; measure: MeasureId }
   | { type: 'metro.lobby'; cityId: string; approach: 'persuade' | 'trade' }
   | { type: 'metro.vote'; aye: boolean }
@@ -321,6 +356,10 @@ export type Command =
   | { type: 'gov.crews'; areaId: string; crews: number }
   | { type: 'gov.call'; call: DisasterCall }
   | { type: 'gov.rebuild'; share: number }
+  | { type: 'gov.build'; kind: string; areaId: string; slot: number }
+  | { type: 'gov.ribbon'; id: string; name: NameChoice }
+  | { type: 'gov.more' }
+  | { type: 'metro.pass'; prizeId: string }
   | { type: 'night.advance'; minutes: number }
   | { type: 'night.speech' }
   | { type: 'career.pursue'; pursuit: PursuitId | null }

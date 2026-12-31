@@ -14,6 +14,7 @@ import { approachOf, settleStance } from './agenda.ts';
 import { areaApproval, overallApproval } from './opinion.ts';
 import { freshRegions, homeRegion, stateMap } from './statemap.ts';
 import { push } from './field.ts';
+import { dailyWorks, leaveWorks, newWorks, worksRun } from './works.ts';
 
 /** The governor's office. You name a cabinet, write the state budget, sign or veto bills, push one big plan a year and lead
  *  the state through disasters. Lawmakers vote in the same groups as at the statehouse, so old friends and grudges come along.
@@ -41,7 +42,7 @@ export function openState(s: GameState): Governorship {
   const regions = structuredClone(freshRegions(p.state)), home = regions.find((r) => r.id === homeRegion(p.state, p.county))!, town = s.areas.reduce((n, a) => n + a.pop, 0), known = s.office.id !== 'resident' || s.powers.held.length > 0;
   if (known) for (const k of Object.keys(home.approval) as CohortId[]) { const v = s.areas.reduce((n, a) => n + a.approval[k] * a.pop, 0) / town, state = s.powers.held.some((x) => x.startsWith('state')); home.approval[k] = clamp(v * (0.35 + 0.65 * Math.min(1, (town / home.pop) * 3)), -1, 1); for (const r of regions) if (r !== home) r.approval[k] = clamp(v * (state ? 0.6 : 0.3), -1, 1); }
   const mark = () => Math.round(clamp(normal(s.rng, ST, 50, 5), 36, 64)), d = session(parts(s.day).y + 1);
-  s.gov = { regions, seated: false, row: 0, terms: 0, left: null, blocs: [], majority: { house: null, senate: 'Republican' }, posts: Object.fromEntries(POST_IDS.map((k): [PostId, Post] => [k, { holder: null, slate: [], named: null }])) as Record<PostId, Post>, marks: { schools: mark(), health: mark(), roads: mark(), safety: mark() }, ready: mark() - 6, reserve: 0, levels: zero(), tax: 0, book: null, plan: null, plans: 0, desk: [], nextBill: 0, ...d, disaster: null, past: [], laws: [], fresh: false, vetoes: 0, log: [] };
+  s.gov = { regions, seated: false, row: 0, terms: 0, left: null, blocs: [], majority: { house: null, senate: 'Republican' }, posts: Object.fromEntries(POST_IDS.map((k): [PostId, Post] => [k, { holder: null, slate: [], named: null }])) as Record<PostId, Post>, marks: { schools: mark(), health: mark(), roads: mark(), safety: mark() }, ready: mark() - 6, reserve: 0, levels: zero(), tax: 0, book: null, plan: null, plans: 0, desk: [], nextBill: 0, ...d, disaster: null, past: [], laws: [], fresh: false, vetoes: 0, log: [], works: newWorks(s.day) };
   s.gov.reserve = bucks(stateMoney(s) * 0.07); return s.gov;
 }
 function seatAll(s: GameState, was: Bloc[]): Pick<Governorship, 'blocs' | 'majority'> {
@@ -57,7 +58,7 @@ export const chamberName = (s: GameState, c: 'house' | 'senate') => (c === 'hous
 const draft = (g: Governorship, y: number): StateBook => ({ year: y, levels: { ...g.levels }, tax: g.tax, stage: 'draft', day: toDay(y, 4, 29), moved: {}, met: {}, tally: null, note: '' });
 /** The first day, and the first day of every later term in a row. */
 export function takeGov(s: GameState, again: boolean) {
-  const g = openState(s), y = parts(s.day).y; g.terms++; g.row = again ? g.row + 1 : 1; g.left = null;
+  const g = openState(s), y = parts(s.day).y; g.terms++; if (!again) g.works.nextAsk = s.day + 80; g.row = again ? g.row + 1 : 1; g.left = null;
   if (!again) {
     const was = s.capitol?.blocs.map((b) => ({ ...b, tie: clamp(b.tie * 0.9, -1, 1), owed: false })) ?? g.blocs; Object.assign(g, seatAll(s, was), session(y), { seated: true, levels: zero(), tax: 0, plan: null, plans: 0, desk: [], book: null, disaster: null }); g.nextBill = g.opens + 24; if (s.day >= g.opens) g.book = draft(g, y);
     for (const k of POST_IDS) { if (!g.posts[k].slate.length) g.posts[k].slate = slate(s, k); if (g.posts[k].named) g.posts[k].named!.day = s.day + 14; } if (s.capitol) Object.assign(s.capitol.governor, { name: s.player.name, portrait: s.player.portrait, party: side(s), position: { ...s.player.position } });
@@ -65,12 +66,12 @@ export function takeGov(s: GameState, again: boolean) {
   post(s, 'office', 420_000, 'Governor’s office budget');
 }
 export function leaveGov(s: GameState) {
-  const g = s.gov; if (!g?.seated) return; g.seated = false; g.left = s.day;
+  const g = s.gov; if (!g?.seated) return; g.seated = false; g.left = s.day; leaveWorks(g);
   // Your own town judges you by how the state did, a little more warmly than the rest.
   const home = g.regions.find((r) => r.id === homeRegion(placeOf(s).state, placeOf(s).county)); if (home) for (const a of s.areas) for (const k of Object.keys(a.approval) as CohortId[]) a.approval[k] = clamp(home.approval[k] * 0.9 + 0.03, -1, 1); if (g.plan?.stage === 'talks') Object.assign(g.plan, { stage: 'dead', note: 'You left before the vote.' }); if (g.book && ['draft', 'sent'].includes(g.book.stage)) g.book = null; g.desk = g.desk.filter((b) => b.result); if (g.disaster) { g.past.unshift({ kind: g.disaster.kind, day: g.disaster.day, note: 'You left before the work was done.' }); g.disaster = null; }
   for (const k of POST_IDS) g.posts[k] = { holder: null, slate: [], named: null }; for (const b of g.blocs) b.owed = false; const left = s.finance.balances.office; if (left) post(s, 'office', -left, 'Returned at end of term');
   if (s.capitol) { const e = s.elections.filter((x) => x.office === 'governor' && x.kind === 'general').at(-1), won = e?.totals[0]; const lost = !!won && won.id !== 'player' && e!.day > s.day - 120, party = lost ? other(side(s)) : roll(s.rng, ST) < clamp(0.5 + (stateMap(placeOf(s).state)?.lean ?? 0), 0.1, 0.9) ? 'Democratic' : 'Republican', d = party === 'Democratic' ? 1 : -1; Object.assign(s.capitol.governor, { name: lost ? won!.name : personName(s), portrait: int(s.rng, ST, 0, 11), party, position: { tax: clamp(normal(s.rng, ST, d * 0.35, 0.15), -1, 1), growth: clamp(normal(s.rng, ST, 0.2, 0.2), -1, 1) }, tie: partyOf(s) === party ? 0.1 : -0.1 }); }
-  s.interrupts = s.interrupts.filter((i) => !/^(gov|post|desk|plan|state-book|disaster)/.test(i.link ?? ''));
+  s.interrupts = s.interrupts.filter((i) => !/^(gov|post|desk|plan|state-book|state-work|disaster)/.test(i.link ?? ''));
 }
 /** Why the law keeps you from running again, or null. */
 export function govLimited(s: GameState): boolean {
@@ -173,7 +174,7 @@ function votePlan(s: GameState) {
 
 // ---- The state budget
 /** What a budget adds to savings in a year, or takes out. */
-export function bookNet(s: GameState, levels: Record<ServiceId, number>, tax: number): Money { return bucks((stateMoney(s) / 100) * (0.35 + (s.economy.growth - 0.021) * 45 + ((postSkill(s, 'money') - 50) / 100) * 1.1 + tax * TAX_STEP - SERVICE_IDS.reduce((n, k) => n + levels[k] * SERVICES[k].step, 0))); }
+export function bookNet(s: GameState, levels: Record<ServiceId, number>, tax: number): Money { return bucks((stateMoney(s) / 100) * (0.35 + (s.economy.growth - 0.021) * 45 + ((postSkill(s, 'money') - 50) / 100) * 1.1 + tax * TAX_STEP - SERVICE_IDS.reduce((n, k) => n + levels[k] * SERVICES[k].step, 0)) - worksRun(s)); }
 export function badBook(s: GameState, levels: unknown, tax: unknown): string | null {
   const l = levels as Record<ServiceId, number> | null, ok = (x: unknown) => Number.isInteger(x) && (x as number) >= -2 && (x as number) <= 2; if (typeof l !== 'object' || !l || !ok(tax) || SERVICE_IDS.some((k) => !ok(l[k]))) return 'Set every part of the budget.'; return s.gov!.reserve + bookNet(s, l, tax as number) < 0 ? 'This spends more than the state has. The law says the budget must balance.' : null;
 }
@@ -271,7 +272,7 @@ function monthly(s: GameState) {
 }
 /** Runs once a day. */
 export function dailyGov(s: GameState) {
-  const g = s.gov; if (!g || !g.seated) return; const { y, m, d } = parts(s.day); if (g.fresh && s.day >= g.opens) { Object.assign(g, seatAll(s, g.blocs), { fresh: false }); note(g, s, 'plain', 'Newly elected lawmakers take their seats'); }
+  dailyWorks(s); const g = s.gov; if (!g || !g.seated) return; const { y, m, d } = parts(s.day); if (g.fresh && s.day >= g.opens) { Object.assign(g, seatAll(s, g.blocs), { fresh: false }); note(g, s, 'plain', 'Newly elected lawmakers take their seats'); }
   for (const k of POST_IDS) if (g.posts[k].named && s.day >= g.posts[k].named!.day) hearing(s, k);
   if (s.day === g.opens || (!g.book && s.day > g.opens && s.day < toDay(y, 2, 15))) { g.book = draft(g, y); if (s.day - s.office.since > 5) interrupt(s, 'result', 'The session opens', 'Send lawmakers a budget by February 15, and pick one big plan for the year.', 'state-book'); }
   if (g.book?.stage === 'draft' && s.day >= toDay(g.book.year, 2, 15)) { const keep = badBook(s, g.levels, g.tax) ? theirBook(g) : { levels: g.levels, tax: g.tax }; Object.assign(g.book, { levels: { ...keep.levels }, tax: keep.tax, stage: 'sent' }); interrupt(s, 'notice', 'Your staff sent last year’s budget again', `You ran out of time. You can still change it until ${fmtDate(g.book.day)}.`, 'state-book'); }
