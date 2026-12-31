@@ -14,6 +14,8 @@ import { POST_IDS } from './content/governor.ts';
 import { askPlan, canName, chamberName, chambers, countVotes, crewsLeft, desk, majorityOf, whyNoPlan } from './governor.ts';
 import { billAsk, fedAskText, fedTip, FILE_BY as US_FILE_BY, inWashington, usDesk, usExpected, usNeeded, whyNoBill, whyNoFed, whyNoHold } from './congress.ts';
 import { parts, toDay } from './calendar.ts';
+import { adLimit, callBlock, canSpeak, debateNow, floorCount } from './run.ts';
+import { BALLOT_BY, conventionDay, countDay } from './content/run.ts';
 import { areaName } from './place.ts';
 import { bargain, bench, expected, FILE_BY, inSession, needed, whyNotFile } from './capitol.ts';
 
@@ -25,6 +27,16 @@ export function today(s: GameState): TodayItem[] {
   const out: TodayItem[] = [], add = (x: Partial<TodayItem> & Pick<TodayItem, 'id' | 'title' | 'why' | 'link' | 'score'>) => out.push({ due: null, auto: null, ...x });
   const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
   if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
+  const q = s.run, pres = r?.office === 'president' && !!q;
+  if (pres) {
+    if (!s.assist.debates && debateNow(s)?.rounds.length) add({ id: 'run-debate', title: 'Walk on stage for the debate', why: 'Three rounds, live. Your podium will be empty tomorrow.', link: 'run-debate', due: s.day + 1, score: 250 });
+    if (canSpeak(s)) add({ id: 'run-speech', title: 'Give your convention speech', why: 'For many voters this is the first real look at you.', link: 'run-speech', due: conventionDay(q.year) + 3, score: 235 });
+    if (q.stage === 'mate' && !q.mate) add({ id: 'run-mate', title: 'Choose a running mate', why: 'Wait too long and your staff picks the safe one.', link: 'run-mate', due: conventionDay(q.year), score: 95 });
+    if (q.groups.length && s.player.attention > 0) { const c = floorCount(s); if (c.mine < c.needed * 1.05) add({ id: 'run-floor', title: q.stage === 'house' ? 'Find votes in the House' : 'Find votes for the convention', why: `About ${c.mine} of the ${c.needed} you need.`, link: 'run-floor', due: q.stage === 'house' ? countDay(q.year) : conventionDay(q.year), score: 120 }); }
+    if (live && s.player.attention > 0) for (const g of q.gone) if (!g.backs && !callBlock(s, g.id)) { const c = r!.candidates.find((x) => x.id === g.id); if (c) add({ id: `call-${g.id}`, title: `Call ${c.name}`, why: 'They left the race, and their voters are looking for someone.', link: 'race', due: r!.phase === 'primary' ? g.day + 14 : null, score: 68 }); }
+    if (live && q.ballots && !s.assist.ads && s.day <= BALLOT_BY(q.year)) { const n = Object.values(q.ballots).filter((x) => x >= 1).length; if (n < 51) add({ id: 'run-sign', title: 'Get on more ballots', why: `You are on ${n} of 51.`, link: 'race', due: BALLOT_BY(q.year), score: 70 }); }
+    if (live && !s.assist.ads && !q.weekly && s.finance.balances.campaign > adLimit(s) / 4) add({ id: 'run-ads', title: 'Put your money to work', why: 'No ads are running, and rivals are on every screen.', link: 'race', score: 56 });
+  }
   const m = openMoment(s); if (m) add({ id: m.id, title: momentView(s, m).title, why: 'It will not wait. Answer on the map.', link: 'map', due: m.expires, score: 240 });
   const sc = openScene(s); if (sc) { const v = sceneView(s, sc); add({ id: sc.id, title: v.title, why: `${v.person.name} is waiting for an answer.`, link: `scene:${sc.id}`, due: sc.expires, score: 160 }); }
   for (const o of s.backers.offers) add({ id: o.id, title: `Answer ${company(s, o.backer).name}`, why: `${money(o.amount)} for a promise to ${promiseText(s, o)}.`, link: `offer:${o.id}`, due: o.expires, score: 54 + Math.max(0, 20 - (o.expires - s.day)) });
@@ -63,7 +75,7 @@ export function today(s: GameState): TodayItem[] {
     for (const b of u.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && usExpected(s, billAsk(b)) < usNeeded(u) * 1.04) add({ id: b.id, title: `Find votes: ${subject(b.theme)}`, why: `You count about ${Math.round(usExpected(s, billAsk(b)))} of the ${usNeeded(u)} you need.`, link: `us-bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
     if (a && !whyNoFed(s, a.kind, a.areaId)) add({ id: 'us-ask', title: `The ${areaName(s, a.areaId)} region is asking`, why: fedAskText(s, a), link: 'us-works', due: a.due, score: 50 }); else if (t) add({ id: 'us-works', title: t.kind ? 'Start a project at home' : 'Finish a project at home', why: t.text, link: t.link ?? 'us-works', score: 46 });
   }
-  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
+  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${pres ? 'state' : g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.
   const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [
@@ -72,7 +84,7 @@ export function today(s: GameState): TodayItem[] {
   for (const [id, list, title] of groups) if (list.length > 1) { for (const p of list) grouped.add(p.id); const days = list.map((p) => autoDay(s, p)); add({ id, title: title(list.length), why: id === 'hires' ? 'Those jobs stay empty until you approve someone.' : 'Requests lapse if nobody answers.', link: 'batch', due: Math.min(...list.map((p) => p.due ?? Infinity)), auto: days.every((d) => d !== null) ? Math.max(...(days as number[])) : null, score: Math.max(...list.map((p) => urgency(s, p))) + (id === 'hires' ? 12 : 0) }); }
   for (const p of open) if (!grouped.has(p.id)) { const auto = autoDay(s, p), stuck = coveredBy(s, p) && p.kind !== 'decision' ? problem(s, p) : null; add({ id: p.id, title: p.title, why: stuck ? `The game could not settle this for you. ${stuck}` : p.oneTime ? `${money(p.oneTime)}. ${p.ifNothing}` : p.ifNothing, link: `proposal:${p.id}`, due: p.due, auto: stuck ? null : auto, score: urgency(s, p) + (p.kind === 'decision' ? 20 : 0) - (auto && !stuck ? 30 : 0) }); }
   if (s.office.id === 'mayor' && !s.assist.council) for (const p of Object.values(s.proposals)) if (p.status === 'external' && p.external && !p.external.vote && s.player.attention > 0 && count(s, p) < 4) add({ id: `vote-${p.id}`, title: `Find votes: ${p.title}`, why: `About ${count(s, p)} of the 4 votes you need. Meet with members before the vote.`, link: `proposal:${p.id}`, due: p.external.day, score: 60 + Math.max(0, 20 - (p.external.day - s.day)) });
-  if (live && !s.assist.week && !r.plan.length) add({ id: 'week', title: 'Plan your campaign week', why: 'Nothing is scheduled, so rivals gain ground.', link: 'race', score: 90 });
+  if (live && !pres && !s.assist.week && !r.plan.length) add({ id: 'week', title: 'Plan your campaign week', why: 'Nothing is scheduled, so rivals gain ground.', link: 'race', score: 90 });
   if (live && inPlay(s, r.office).length && !inPlay(s, r.office).some((x) => s.stances[x.theme])) add({ id: 'stance', title: 'Say where you stand', why: 'Voters are asking and you have not taken a position.', link: 'issues', score: 45 });
   if (s.office.id === 'resident' && !s.elected && !s.pursuit && (!r || r.candidates[0]!.eliminated)) add({ id: 'career', title: 'Choose your next step', why: 'You are out of office with no plans yet.', link: 'career', score: 40 });
   return out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));

@@ -1,6 +1,6 @@
 # MANDATE
 
-A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city, metro, state office, governor and Congress. It opens on the night that made you run, and three people who were there stay with you for the whole career. Start at city hall, or skip straight to the statehouse, the governor’s office or Congress. Run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again. In the State House or Senate, write bills, count votes and trade for them. As governor, name a cabinet, write the budget, veto bills and lead the state through disasters. In Congress, bring projects home, question witnesses, hold out on close votes and carry bills with your name on them.
+A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city, metro, state office, governor, Congress and the run for president. It opens on the night that made you run, and three people who were there stay with you for the whole career. Start at city hall, or skip straight to the statehouse, the governor’s office, Congress or a run for president. Run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again. In the State House or Senate, write bills, count votes and trade for them. As governor, name a cabinet, write the budget, veto bills and lead the state through disasters. In Congress, bring projects home, question witnesses, hold out on close votes and carry bills with your name on them. Then run for president: primaries, debates, a running mate and 538 electoral votes. The presidential term itself is not built yet.
 
 Each day also brings a short challenge that starts the same for everyone.
 
@@ -23,7 +23,7 @@ npm start        # builds, then serves http://localhost:4173
 | `npm run test:e2e` | Plays the built game in Chromium (needs Playwright) |
 | `npm run simulate -- 12 4` | Runs 4 careers of 12 years with no screen |
 | `npm run validate:data` | Checks maps, roles, events, sources and demonstration saves |
-| `npm run demo-saves` | Rebuilds the three demonstration saves |
+| `npm run demo-saves` | Rebuilds the demonstration saves |
 | `npm run handoff` | Builds `releases/MANDATE_VISUAL_HANDOFF.zip` |
 | `npm run release` | Builds the playable and source archives |
 

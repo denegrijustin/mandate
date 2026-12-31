@@ -6,7 +6,7 @@ export const isState = (office: string): office is 'state-house' | 'state-senate
 /** Offices in Washington. */
 export const isCongress = (office: string): office is 'us-house' | 'us-senate' => office === 'us-house' || office === 'us-senate';
 /** Offices voters see as a party fight, with parties on the ballot. */
-export const isHigh = (office: string) => isState(office) || office === 'governor' || isCongress(office);
+export const isHigh = (office: string) => isState(office) || office === 'governor' || isCongress(office) || office === 'president';
 export const toDay = (y: number, m: number, d: number): Day => Math.round(Date.UTC(y, m - 1, d) / 86400000);
 export function parts(day: Day) {
   const t = new Date(day * 86400000);
@@ -30,7 +30,7 @@ export function filingDay(y: number): Day { let d = toDay(y, 6, 1); while ([0, 6
 /** Second Monday in January. */
 export const termStart = (y: number) => nth(y, 1, 1, 2);
 /** The day a term begins. Congress starts on January 3. */
-export const startDay = (office: string, y: number) => (isCongress(office) ? toDay(y, 1, 3) : termStart(y));
+export const startDay = (office: string, y: number) => (isCongress(office) ? toDay(y, 1, 3) : office === 'president' ? toDay(y, 1, 20) : termStart(y));
 /** Regular council meetings: first and third Tuesday. The charter requires two a month; the weekdays are provisional. */
 export function isCouncilDay(day: Day) { const p = parts(day); return p.dow === 2 && (p.d <= 7 || (p.d >= 15 && p.d <= 21)); }
 export function nextCouncilDay(after: Day, minGap = 1): Day { let d = after + minGap; while (!isCouncilDay(d)) d++; return d; }

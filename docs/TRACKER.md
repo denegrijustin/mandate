@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.12.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, 9, the opening night and the cast, 10, the town you build, and 11, Congress.
+Version 0.13.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, 9, the opening night and the cast, 10, the town you build, 11, Congress, and 12, the run for president.
 
 ## Section 03 of the brief
 
@@ -203,3 +203,28 @@ Known gaps
 - Party leadership is a rank with more pull, not a job such as speaker with its own screen
 - Congress has no scene art of its own
 - How long a term takes a person, and whether it is fun, is unknown
+
+## Milestone 12, the run for president
+
+The last race on JD's ladder. It covers the campaign only. The term in office is next.
+
+| Item | State |
+|---|---|
+| Enter by climbing or by skipping, at the start or when the race opens | Works. Announce from January to mid November of the year before |
+| National map, teams, rivals, ground, moments | Works. 51 areas with real electoral votes and 2024 results |
+| Twelve primary nights, delegates, rivals leaving, endorsements for a promised job | Works. One simplified calendar for both parties |
+| Offices, local leaders, targeted ads, donor dinners, weekly rhythm | Works |
+| Debates, running mate, background check, convention speech | Works |
+| Election night by state, 270 electoral votes | Works |
+| Contested convention and a House vote | Works |
+| Independents and signatures | Works |
+| Losing, leaving, running again | Works |
+| The term as president | Not built. A winner's career waits on the day of the oath |
+
+Known gaps
+
+- Promised jobs are remembered but have no effect until the term is built
+- No paid polls and no company money in this race
+- Maine and Nebraska do not split their votes
+- No scene art for the convention, the campaign plane or the House vote
+- How long the run takes a person, against the proposed 12 hours, and whether it is fun, is unknown

@@ -24,7 +24,7 @@ export interface Place {
 }
 const OFFICE_BUDGET = 940_000, CAP = 760_000, BASE_POP = 148_900;
 const ringsOf = (g: { type: string; coordinates: unknown }) => (g.type === 'Polygon' ? (g.coordinates as Ring[]) : (g.coordinates as Ring[][]).flat());
-const offices = (name: string, st: StateInfo): Record<OfficeId, string> => ({ resident: `${name} resident`, mayor: `Mayor of ${name}`, council: `${name} City Council, at large`, 'state-house': st.chamber ? `${st.name} ${st.chamber}` : 'State legislature', 'state-senate': `${st.name} Senate`, governor: `Governor of ${st.name}`, 'us-house': `U.S. House, ${st.name}`, 'us-senate': `U.S. Senate, ${st.name}` });
+const offices = (name: string, st: StateInfo): Record<OfficeId, string> => ({ resident: `${name} resident`, mayor: `Mayor of ${name}`, council: `${name} City Council, at large`, 'state-house': st.chamber ? `${st.name} ${st.chamber}` : 'State legislature', 'state-senate': `${st.name} Senate`, governor: `Governor of ${st.name}`, 'us-house': `U.S. House, ${st.name}`, 'us-senate': `U.S. Senate, ${st.name}`, president: 'President of the United States' });
 const dict = <T,>(o: Record<string, T>): Record<string, T> => Object.assign(Object.create(null), o);
 
 const OLATHE_REGION = [
@@ -110,13 +110,13 @@ export function placeFrom(q: PlaceSeed | null | undefined): Place {
   if (!p) { p = build(q); if (byHash.size > 12) byHash.clear(); byHash.set(h, p); } bySeed.set(q, p); return p;
 }
 export const placeOf = (s: Pick<GameState, 'place'>): Place => placeFrom(s.place);
-export const areaName = (s: Pick<GameState, 'place'>, id: string) => placeOf(s).names[id] ?? stateMap(placeOf(s).state)?.names[id] ?? id;
+export const areaName = (s: Pick<GameState, 'place'>, id: string) => (id.startsWith('us-') ? STATES[id.slice(3)]?.name : undefined) ?? placeOf(s).names[id] ?? stateMap(placeOf(s).state)?.names[id] ?? id;
 /** Public costs for a town this size. Olathe amounts come back unchanged. */
 export const cash = (s: Pick<GameState, 'place'>, n: number) => { const p = placeOf(s); return p.olathe ? n : tidy(n * p.civic); };
 type Spender = Pick<GameState, 'place'> & { race?: { office: OfficeId } | null };
 /** A race for governor costs as much as the state is big. City and district races cost what the town can bear. */
-export const campScale = (s: Spender) => (isCongress(s.race?.office ?? '') || s.race?.office === 'governor' ? (s.race!.office === 'us-house' ? 6 : s.race!.office === 'us-senate' ? 15 : 12) * (s.race!.office === 'us-house' ? 1 : clamp(Math.sqrt((stateMap(placeOf(s).state)?.pop ?? 3e6) / 2.97e6), 0.45, 3.5)) : placeOf(s).camp);
-export const campCash = (s: Spender, n: number) => (placeOf(s).olathe && s.race?.office !== 'governor' && !isCongress(s.race?.office ?? '') ? n : tidy(n * campScale(s)));
+export const campScale = (s: Spender) => (s.race?.office === 'president' ? 250 : isCongress(s.race?.office ?? '') || s.race?.office === 'governor' ? (s.race!.office === 'us-house' ? 6 : s.race!.office === 'us-senate' ? 15 : 12) * (s.race!.office === 'us-house' ? 1 : clamp(Math.sqrt((stateMap(placeOf(s).state)?.pop ?? 3e6) / 2.97e6), 0.45, 3.5)) : placeOf(s).camp);
+export const campCash = (s: Spender, n: number) => (placeOf(s).olathe && s.race?.office !== 'governor' && s.race?.office !== 'president' && !isCongress(s.race?.office ?? '') ? n : tidy(n * campScale(s)));
 export const payCash = (s: Pick<GameState, 'place'>, n: number) => { const p = placeOf(s); return p.olathe ? n : tidy(n * p.pay); };
 export const heads = (s: Pick<GameState, 'place'>, n: number) => { const p = placeOf(s); return p.olathe ? n : Math.sign(n) * nice(Math.abs(n) * p.count); };
 export const salaryStep = (s: Pick<GameState, 'place'>) => (placeOf(s).pay < 0.5 ? 100 : 500);

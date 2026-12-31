@@ -8,7 +8,7 @@ export type CohortId = 'families' | 'renters' | 'trades' | 'professionals' | 're
 export type IssueId = 'roads' | 'housing' | 'safety' | 'taxes' | 'growth' | 'parks' | 'storm' | 'transit';
 export type SkillId = 'charisma' | 'trust' | 'negotiation' | 'administration' | 'crisis' | 'economics' | 'speaking' | 'endurance';
 export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'communication' | 'experience' | 'crisis';
-export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house' | 'state-senate' | 'governor' | 'us-house' | 'us-senate';
+export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house' | 'state-senate' | 'governor' | 'us-house' | 'us-senate' | 'president';
 export type UsOffice = 'us-house' | 'us-senate';
 export type StateOffice = 'state-house' | 'state-senate';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
@@ -265,6 +265,23 @@ export interface Ask { id: string; who: FactionId; want: 'build' | 'sign' | 'sto
 export interface TownPledge { building: string; areaId: string; made: Day; /** Set on the day you take office. */ due: Day | null }
 export interface Town { built: Building[]; orders: { id: OrderId; since: Day }[]; mood: Record<FactionId, number>; ask: Ask | null; nextAsk: Day; pledges: TownPledge[]; /** Money the council lets you place without a vote, renewed each January and with each new office. */ fund: { key: string; left: Money; extra: boolean }; kept: number; broken: number }
 
+/** A state's result on a primary night. */
+export interface StateTally { shares: Record<string, number>; delegates: Record<string, number>; winner: string }
+export interface Contest { day: Day; name: string; states: Record<string, StateTally> }
+export interface RunMate { id: string; kind: string; name: string; portrait: number; state: string; /** Never shown. Only a check into their past hints at it. */ risk: number; checks: number; found: string | null }
+export interface RunDebate { day: Day; kind: 'primary' | 'general'; foe: string; rounds: { opening: string; way: string | null; hit: boolean | null }[]; done: boolean; note: string }
+/** People who decide when nobody has a majority: another candidate's delegates, or states in the House. */
+export interface RunGroup { id: string; name: string; leader: string; votes: number; tie: number; ask: string; met: number; promised: boolean }
+export type RunStage = 'early' | 'primaries' | 'mate' | 'floor' | 'general' | 'count' | 'house' | 'won' | 'lost';
+export interface Run {
+  year: number; party: Party; stage: RunStage; filed: Day; /** Other party's nominee, waiting for the fall. */ foe: Candidate | null; /** Your party's nominee after you lost or left. */ beat: Candidate | null; clinched: Day | null;
+  delegates: Record<string, number>; contests: Contest[]; momentum: Record<string, number>; /** Rivals who left, and whom they back. */ gone: { id: string; day: Day; backs: string | null; asked: Day }[];
+  offices: Record<string, number>; targets: string[]; weekly: Money; rhythm: string; leaders: Record<string, { by: string | null; work: number }>; /** Independents only: signatures gathered toward each state's ballot, 0 to 1. */ ballots: Record<string, number> | null;
+  mates: RunMate[]; mate: RunMate | null; speech: string | null; scandal: Day | null; debates: RunDebate[]; owed: { who: string; job: string; day: Day }[]; groups: RunGroup[]; dinners: number;
+  electors: Record<string, number> | null; winners: Record<string, string>; popular: Record<string, number>; winner: string | null; note: string; calls: Record<string, { to: string; at: number }>;
+}
+/** Presidents who won a race the player was in. They replace the invented ones from that term on. */
+export interface Chief { name: string; portrait: number; party: Party; position: Position; term: number; since: number }
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
   day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean; assist: Assist; funding: Funding;
@@ -278,7 +295,7 @@ export interface GameState {
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
   careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
-  /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; /** The state, from the first day you run for governor or Congress. */ gov: Governorship | null; /** From the first day you serve in Congress. */ congress: Congress | null; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
+  /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; /** The state, from the first day you run for governor or Congress. */ gov: Governorship | null; /** From the first day you serve in Congress. */ congress: Congress | null; /** Your latest race for president. */ run: Run | null; chiefs: Chief[]; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
   /** Missing in daily challenges, and in careers begun before 0.9.0 until their next day. */ story?: Story;
   /** What you built and signed in town. Missing in daily challenges, and in careers begun before 0.10.0 until their next day. */ town?: Town;
 }
@@ -346,6 +363,18 @@ export type Command =
   | { type: 'metro.stadium'; terms: StadiumTerms }
   | { type: 'metro.stadium-submit' }
   | { type: 'race.file'; office: OfficeId }
+  | { type: 'run.office'; areaId: string }
+  | { type: 'run.ads'; targets: string[]; weekly: Money }
+  | { type: 'run.rhythm'; id: string }
+  | { type: 'run.leader'; areaId: string }
+  | { type: 'run.dinner' }
+  | { type: 'run.sign'; areaId: string }
+  | { type: 'run.call'; id: string; job: string | null }
+  | { type: 'run.debate'; way: string }
+  | { type: 'run.check'; id: string }
+  | { type: 'run.mate'; id: string }
+  | { type: 'run.speech'; id: string }
+  | { type: 'run.group'; id: string; job: string | null }
   | { type: 'race.plan'; plan: CampaignAction[] }
   | { type: 'race.ads'; areaId: string | 'all'; weekly: Money }
   | { type: 'race.poll'; sample: number }

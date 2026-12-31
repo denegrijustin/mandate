@@ -1,5 +1,23 @@
 # Release notes
 
+## 0.13.0, the run for president
+
+- Run for president of the United States. Climb there through city hall, the statehouse, the governor's office and Congress, or skip straight to it. Every step you climbed makes you better known, and the game says what a skip costs. You must be 35
+- **The whole country is the map.** Fifty states and the District of Columbia, with real electoral votes and how each one voted in 2024. Your teams, your rivals and the moments that won't wait now fly from state to state
+- **Win the nomination.** Twelve primary nights from Iowa to June, four debates and up to four rivals. Early wins bring money and attention. Rivals drop out, and you can call and ask for their support, or promise a job for it
+- **Three rounds in every debate.** Watch what the other side is doing and pick the answer that fits
+- **Spend it where it counts.** Open offices, court local leaders, aim ads at up to eight states and choose how you spend your weeks
+- **Pick a running mate.** Look into their past first, or find out in October with everyone else
+- **The convention, then the fall.** One speech, three debates and a map where polls miss in the same direction
+- **Election night, state by state.** Polls close in the real order, states are called one at a time, and 270 wins
+- **When nobody has a majority,** bargain for delegates on the convention floor, or for states in the House of Representatives
+- Independents skip the primaries and gather signatures to get on every ballot
+- If you lose or leave, the race goes on without you, someone else becomes president, and you can run again in four years
+- Two new monthly goals, fourteen new moments and three new scenes for the people who follow you
+- Three weeks to election day to try under Load or import
+- **The term in office is the next release.** A career that wins stops on the day you are sworn in, and is kept for it
+- Saves from earlier versions open as before. New saves are version 12
+
 ## 0.12.0, Congress
 
 - Run for the U.S. House or the U.S. Senate in any of the 50 states. Climb there through city hall, the statehouse and the governor's office, or skip straight to it at the start of a career or when the race opens. The game says what the skip costs. You must be 25 for the House and 30 for the Senate, however you get there

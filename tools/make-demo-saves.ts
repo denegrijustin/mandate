@@ -7,6 +7,7 @@ import { inbox } from '../src/engine/briefing.ts';
 import { toFile } from '../src/engine/save.ts';
 import { fedTip, whyNoBill } from '../src/engine/congress.ts';
 import { fmtDate } from '../src/engine/calendar.ts';
+import { forecast } from '../src/engine/run.ts';
 import type { GameState } from '../src/engine/types.ts';
 
 /** The evening before a council vote on a downtown district. Meetings are still available, so the result can go either way. */
@@ -48,12 +49,22 @@ export function inCongress(seed = 'demo-congress'): GameState {
   for (let w = 0; w < 90 && !(w > 4 && ready()); w++) { s = congressWeek(s, false); for (let d = 0; d < 7 && !(w > 4 && ready()); d++) s = must(s, { type: 'time.advance', days: 1, untilInterrupt: false }); }
   for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
 }
+/** Three weeks before a presidential election that could go either way. */
+export function lastWeeks(seed = 'demo-president'): GameState {
+  for (let i = 0; i < 24; i++) {
+    let s = createCareer({ ...SAMPLE, seed: `${seed}-${i}`, start: 'campaign', office: 'president', party: 'Republican' });
+    while (s.run!.stage !== 'lost' && s.race!.general - s.day > 21) s = playDays(s, 1, { run: false, capitol: false }); if (s.run!.stage === 'lost') continue;
+    const f = forecast(s); if (Math.max(f.mine, f.theirs) >= 270 || f.mine < 170) continue;
+    for (const x of s.interrupts) s = must(s, { type: 'interrupt.clear', id: x.id }); return s;
+  } throw new Error('No close race for president turned up.');
+}
 export const DEMOS = [
   { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
   { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
   { id: 'metro', label: 'Demo: the stadium talks begin', make: () => inTheMetro() },
   { id: 'town', label: 'Demo: a town you built', make: () => builtTown() },
   { id: 'congress', label: 'Demo: a week in Congress', make: () => inCongress() },
+  { id: 'president', label: 'Demo: three weeks to election day', make: () => lastWeeks() },
 ];
 if (import.meta.main) {
   mkdirSync('static/demos', { recursive: true });

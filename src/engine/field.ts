@@ -15,6 +15,8 @@ import { areaApproval } from './opinion.ts';
 import { reach } from './campaign.ts';
 import { personName } from './people.ts';
 import { castFoe, heat, opposes } from './cast.ts';
+import { flight, freshNation, isUs } from './nation.ts';
+import { bestStates, fieldNames, inPrimary, voted, worth } from './run.ts';
 
 /** The live map. You, your volunteers and your staff are pieces that travel between neighborhoods. A rival works
  *  the same map, during a race and between elections. `ground` is who has the upper hand on the street in each
@@ -29,16 +31,19 @@ export const emptyField = (): Field => ({ ground: {}, tired: {}, units: [], riva
 export const racing = (s: GameState) => !!s.race && !s.race.candidates[0]!.eliminated && s.day < s.race.general;
 export const active = (s: GameState) => !s.retired && (racing(s) || s.office.id !== 'resident');
 /** Where orders can be given. A race for one district stays in that district until you hold another office. */
-export const fieldAreas = (s: GameState): string[] => (racing(s) && (s.office.id === 'resident' || s.race!.office === 'governor' || isCongress(s.race!.office)) ? s.race!.areaIds : turf(s).map((a) => a.id));
+export const fieldAreas = (s: GameState): string[] => (racing(s) && (s.office.id === 'resident' || s.race!.office === 'governor' || s.race!.office === 'president' || isCongress(s.race!.office)) ? s.race!.areaIds : turf(s).map((a) => a.id));
 /** True while the pieces stand on the map of the whole state. */
 export const statewide = (s: GameState) => !!fieldAreas(s)[0]?.startsWith('rg-');
-const board = (s: GameState) => (statewide(s) && s.gov ? s.gov.regions : s.areas);
+/** True while the pieces stand on the map of the country. */
+export const nationwide = (s: GameState) => isUs(fieldAreas(s)[0] ?? '');
+const mapOf = (id: string) => (id.startsWith('rg-') ? 'state' : isUs(id) ? 'us' : 'city'), mapNow = (s: GameState) => mapOf(fieldAreas(s)[0] ?? '');
+const board = (s: GameState) => (nationwide(s) ? freshNation() : statewide(s) && s.gov ? s.gov.regions : s.areas);
 export const ground = (s: GameState, id: string) => s.field.ground[id] ?? 0;
 export const groundOverall = (s: GameState) => { const l = board(s); return l.reduce((n, a) => n + ground(s, a.id) * a.pop, 0) / l.reduce((n, a) => n + a.pop, 0); };
 export const orderCost = (s: GameState, o: OrderType) => (ORDERS[o].cost ? (racing(s) ? campCash(s, ORDERS[o].cost) : payCash(s, ORDERS[o].cost)) : 0);
 /** One day to a nearby area, two across town. */
 export function travelDays(s: GameState, from: string, to: string): number {
-  if (from === to) return 0; if (from.startsWith('rg-') !== to.startsWith('rg-')) return 1; const list: { id: string; center: [number, number] }[] = from.startsWith('rg-') ? stateMap(placeOf(s).state)!.regions.map((r) => ({ id: r.id, center: r.at })) : placeOf(s).areas, k = from.startsWith('rg-') ? 1 : Math.cos((list[0]!.center[1] * Math.PI) / 180), d = (a: (typeof list)[number], b: (typeof list)[number]) => Math.hypot((a.center[0] - b.center[0]) * k, a.center[1] - b.center[1]);
+  if (from === to) return 0; if (mapOf(from) !== mapOf(to)) return 1; if (isUs(from)) return flight(from, to); const list: { id: string; center: [number, number] }[] = from.startsWith('rg-') ? stateMap(placeOf(s).state)!.regions.map((r) => ({ id: r.id, center: r.at })) : placeOf(s).areas, k = from.startsWith('rg-') ? 1 : Math.cos((list[0]!.center[1] * Math.PI) / 180), d = (a: (typeof list)[number], b: (typeof list)[number]) => Math.hypot((a.center[0] - b.center[0]) * k, a.center[1] - b.center[1]);
   const A = list.find((x) => x.id === from), B = list.find((x) => x.id === to); if (!A || !B) return 1; const far = Math.max(...list.flatMap((a) => list.map((b) => d(a, b)))); return d(A, B) > far * 0.55 ? 2 : 1;
 }
 export interface Foe { id: string; name: string; portrait: number; at: string; next: string | null; note: string }
@@ -67,11 +72,11 @@ export function syncField(s: GameState) {
   const f = s.field, places = fieldAreas(s);
   if (!active(s)) { f.units = []; for (const m of f.moments) if (m.status === 'open' || m.status === 'going') settle(s, m, 'lapsed', ''); return; }
   // Changing maps ends whatever was still open on the old one.
-  for (const m of f.moments) if ((m.status === 'open' || m.status === 'going') && m.areaId.startsWith('rg-') !== statewide(s)) settle(s, m, 'lapsed', '');
+  for (const m of f.moments) if ((m.status === 'open' || m.status === 'going') && mapOf(m.areaId) !== mapNow(s)) settle(s, m, 'lapsed', '');
   const race = racing(s), staff = race ? ['campaign-manager', 'field-director'] : ['chief-of-staff', 'communications'], want: Pick<Unit, 'id' | 'kind' | 'name'>[] = [{ id: 'you', kind: 'you', name: 'You' }, { id: 'crew-1', kind: 'crew', name: race ? 'Volunteers A' : 'Volunteers' }];
   if (race) want.push({ id: 'crew-2', kind: 'crew', name: 'Volunteers B' });
   if (staff.some((r) => s.seats[r]?.personId)) want.push({ id: 'aide', kind: 'aide', name: race ? 'Field staff' : 'Your aides' });
-  const big = [...places].sort((a, b) => area(s, b).pop - area(s, a).pop);
+  const top = race && s.race!.office === 'president' ? bestStates(s, 4) : [], big = top.length ? top : [...places].sort((a, b) => area(s, b).pop - area(s, a).pop);
   f.units = want.map((w, i) => { const old = f.units.find((u) => u.id === w.id), at = old && places.includes(old.at) ? old.at : big[i % big.length]!; return old ? { ...old, ...w, at, ...(old.to && !places.includes(old.to) ? { to: null, order: null, until: null, arrives: null } : {}) } : { ...w, at, to: null, left: null, arrives: null, order: null, until: null, mine: false }; });
   if (race) { const lead = s.race!.candidates.filter((c) => !c.isPlayer && !c.eliminated).sort((a, b) => b.valence - a.valence || (a.id < b.id ? -1 : 1))[0]; for (const c of s.race!.candidates) if (!c.isPlayer && !c.at) { c.at = pick(s.rng, 'field', s.race!.areaIds); c.next = pick(s.rng, 'field', s.race!.areaIds); } if (lead && (!isHigh(s.race!.office) || lead.name === f.rival?.name)) f.rival = shadow(f.rival, lead); }
   else if (s.story && opposes(s) && f.rival?.name !== s.story.cast.rival.name) f.rival = { id: 'rival', ...castFoe(s), at: big[1 % big.length]!, next: big[2 % big.length]!, note: 'Looking for an opening', truce: 0, asked: 0, courting: null, courtedOn: f.rival?.courtedOn ?? 0 };
@@ -87,7 +92,7 @@ export function rivalRuns(s: GameState, c: Candidate, areaIds: string[]) {
 
 export function giveOrder(s: GameState, unitId: string, areaId: string, order: OrderType, mine = true): string {
   const u = s.field.units.find((x) => x.id === unitId); if (!u) throw new EngineError('not-found', 'That team is not available right now.');
-  if (!Object.hasOwn(ORDERS, order)) throw new EngineError('invalid', 'Pick one of the listed orders.'); if (!fieldAreas(s).includes(areaId)) throw new EngineError('invalid', 'You cannot send a team there.');
+  if (!Object.hasOwn(ORDERS, order)) throw new EngineError('invalid', 'Pick one of the listed orders.'); if (!fieldAreas(s).includes(areaId)) throw new EngineError('invalid', 'You cannot send a team there.'); if (isUs(areaId) && inPrimary(s) && voted(s, areaId.slice(3))) throw new EngineError('unavailable', `${areaName(s, areaId)} has already voted. Come back in the fall.`);
   if (order === 'rally' && u.kind !== 'you') throw new EngineError('unauthorized', 'Only you can draw a crowd. Send yourself.');
   if (u.order === 'away') throw new EngineError('unavailable', u.kind === 'you' ? 'You are out of town. You can take orders when you get back.' : `${u.name} are out of town.`);
   if (u.order === 'answer') throw new EngineError('unavailable', 'You are already on your way to answer people. That comes first.');
@@ -116,7 +121,7 @@ function strength(s: GameState, u: Unit): number {
 function finish(s: GameState, u: Unit) {
   const id = u.at, o = u.order as OrderType, p = strength(s, u), fresh = 1 - 0.75 * (s.field.tired[id] ?? 0), me = racing(s) && s.race!.areaIds.includes(id) ? s.race!.candidates[0]! : null, office = s.office.id !== 'resident', where = areaName(s, id);
   if (o === 'canvass' || o === 'rally') {
-    const big = o === 'rally' ? 1.7 : 1; push(s, id, 0.07 * p * fresh * big); if (me) reach(me, id, 0.026 * p * fresh * big, 0.02 * p * fresh * big); if (office) shiftOpinion(s, id, 0.011 * p * fresh * big, statewide(s) ? 'Time spent around the state' : 'Time spent in neighborhoods');
+    const big = o === 'rally' ? 1.7 : 1; push(s, id, 0.07 * p * fresh * big); const wide = isUs(id) ? (u.kind === 'you' && s.run?.rhythm === 'road' ? 2.6 : 1.9) : 1; if (me) reach(me, id, 0.026 * p * fresh * big * wide, 0.02 * p * fresh * big * wide); if (o === 'canvass') fieldNames(s, id); if (office) shiftOpinion(s, id, 0.011 * p * fresh * big, statewide(s) ? 'Time spent around the state' : 'Time spent in neighborhoods');
     s.field.tired[id] = clamp((s.field.tired[id] ?? 0) + (o === 'rally' ? 0.4 : 0.22)); if (u.kind === 'you') learn(s, o === 'rally' ? 'speaking' : 'charisma', 0.3); pulse(s, id, 'good', o === 'rally' ? `Your ${me ? 'rally' : 'town hall'} drew a crowd in ${where}` : `${u.name} won ground in ${where}`);
   }
   if (o === 'scout') { s.field.scouted = s.day + 21; const f = foes(s); pulse(s, id, 'plain', f.length === 1 ? `${f[0]!.name} is heading for ${areaName(s, f[0]!.next ?? f[0]!.at)}` : 'You can see where your rivals are heading'); }
@@ -162,10 +167,10 @@ function openNew(s: GameState) {
   const f = s.field; if (f.moments.some((m) => m.status === 'open' || m.status === 'going')) return;
   const race = racing(s), storm = !race && s.office.id === 'mayor' ? s.storms.find((x) => x.stage === 'response') : undefined, gap = storm ? 2 : race ? 6 : 16, start = Math.max(f.lastMoment, race || s.office.id === 'resident' ? 0 : s.office.since);
   if (s.day - start < gap || (race && s.race!.general - s.day < 4)) return; if (roll(s.rng, 'moments') > (storm ? 0.5 : race ? 0.16 : 0.055)) return;
-  const kind = storm ? 'storm' : race ? (statewide(s) ? 'state-race' : 'race') : isCongress(s.office.id) ? 'us' : statewide(s) ? 'state' : 'office'; if ((kind === 'state' && desk(s)?.disaster) || (!race && !storm && (inSession(s) || (isQuiet(s) && roll(s.rng, 'moments') < 0.5)))) return;
+  const kind = storm ? 'storm' : race ? (nationwide(s) ? 'us-race' : statewide(s) ? 'state-race' : 'race') : isCongress(s.office.id) ? 'us' : statewide(s) ? 'state' : 'office'; if ((kind === 'state' && desk(s)?.disaster) || (!race && !storm && (inSession(s) || (isQuiet(s) && roll(s.rng, 'moments') < 0.5)))) return;
   const used = f.moments.map((m) => m.template), foe = [...foes(s)].sort((a, b) => (a.id < b.id ? -1 : 1)); if (!foe.length) return;
-  const list = MOMENTS.filter((t) => (t.when === kind || (t.when === 'metro' && kind === 'office' && s.office.id === 'mayor' && s.metro.cities.length > 0)) && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race' || kind === 'state-race')); if (!list.length) return;
-  const t: MomentTemplate = pick(s.rng, 'moments', list), rival = race ? s.field.rival?.name ?? foe[0]!.name : foe[0]!.name, places = storm ? storm.areas.map((a) => a.id) : race ? s.race!.areaIds : fieldAreas(s), areaId = pick(s.rng, 'moments', places.length ? places : fieldAreas(s));
+  const list = MOMENTS.filter((t) => (t.when === kind || (t.when === 'metro' && kind === 'office' && s.office.id === 'mayor' && s.metro.cities.length > 0)) && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race' || kind === 'state-race' || kind === 'us-race')); if (!list.length) return;
+  const t: MomentTemplate = pick(s.rng, 'moments', list), rival = race && !nationwide(s) ? s.field.rival?.name ?? foe[0]!.name : foe[0]!.name, places = storm ? storm.areas.map((a) => a.id) : race ? (nationwide(s) ? bestStates(s, 12) : s.race!.areaIds) : fieldAreas(s), areaId = pick(s.rng, 'moments', places.length ? places : fieldAreas(s));
   const m: Moment = { id: newId(s, 'moment'), template: t.id, areaId, ...(t.when === 'metro' ? { cityId: pick(s.rng, 'moments', s.metro.cities).id } : {}), rival: s.race?.candidates.some((c) => c.name === rival && !c.eliminated) || !race ? rival : foe[0]!.name, opened: s.day, expires: s.day + t.days, status: 'open', choice: null, result: '', auto: false };
   f.moments.unshift(m); f.moments.length = Math.min(f.moments.length, 16); f.lastMoment = s.day; interrupt(s, 'moment', fill(s, m, t.title), fill(s, m, t.text), `moment:${m.id}`);
 }
@@ -205,6 +210,6 @@ export const dealOdds = (s: GameState) => clamp(0.25 + skill(s, 'negotiation') *
 /** Moves idle teams for a player who asked for help. Never you, and never a team you sent yourself. */
 export function fieldHelp(s: GameState) {
   const free = s.field.units.filter((u) => u.kind !== 'you' && u.order !== 'away' && (!u.order || !u.mine)); const taken = new Set(s.field.units.filter((u) => u.order && u.mine).map((u) => u.to ?? u.at));
-  for (const u of free) { const best = fieldAreas(s).filter((id) => !taken.has(id)).sort((a, b) => need(s, b) - need(s, a))[0]; if (!best) continue; taken.add(best); if ((u.to ?? u.at) !== best || !u.order) giveOrder(s, u.id, best, u.kind === 'aide' && ground(s, best) < -0.25 ? 'hold' : 'canvass', false); }
+  for (const u of free) { const best = fieldAreas(s).filter((id) => !taken.has(id) && (!isUs(id) || worth(s, id) > 0)).sort((a, b) => need(s, b) - need(s, a))[0]; if (!best) continue; taken.add(best); if ((u.to ?? u.at) !== best || !u.order) giveOrder(s, u.id, best, u.kind === 'aide' && ground(s, best) < -0.25 ? 'hold' : 'canvass', false); }
 }
-const need = (s: GameState, id: string) => area(s, id).pop * (1.1 - ground(s, id)) * (1 - (s.field.tired[id] ?? 0) * 0.6);
+const need = (s: GameState, id: string) => (isUs(id) ? worth(s, id) : area(s, id).pop) * (1.1 - ground(s, id)) * (1 - (s.field.tired[id] ?? 0) * 0.6);

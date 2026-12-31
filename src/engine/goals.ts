@@ -38,21 +38,26 @@ const mine = (s: GameState) => rolesFor('mayor', false).filter((r) => r.appointe
 const seated = (s: GameState) => POST_IDS.filter((k) => s.gov?.posts[k].holder).length;
 const filled = (s: GameState) => mine(s).filter((r) => s.seats[r.id]?.personId).length;
 
+const floors = (s: GameState) => Object.values(s.run?.offices ?? {}).reduce((a, b) => a + b, 0), friends = (s: GameState) => Object.values(s.run?.leaders ?? {}).filter((l) => l.by === 'player').length;
 export const TEMPLATES: Template[] = [
   { id: 'gain', kinds: ALL, clout: 1, street: true, link: 'map',
     offer: (s, used) => { const list = fieldAreas(s).filter((id) => ground(s, id) < 0.5 && !used.includes(id)).sort((a, b) => weight(area(s, b), ground(s, b)) - weight(area(s, a), ground(s, a))).slice(0, 4); if (!list.length) return null; const ref = pick(s.rng, 'goals', list), start = ground(s, ref); return { ref, start, target: clamp(Math.round((start + 0.14) * 20) / 20, -0.7, 0.6) }; },
     now: (s, g) => (fieldAreas(s).includes(g.ref!) || s.areas.some((a) => a.id === g.ref) ? ground(s, g.ref!) : null), title: (s, g) => `Gain ground in ${areaName(s, g.ref!)}`, how: (_s, g) => `Send a team there and keep them at it. The goal is ${side(g.target)}.`, show: side },
   { id: 'lead', kinds: ALL, clout: 2, street: true, link: 'map',
     offer: (s) => { const n = held(s), all = fieldAreas(s).length; return n < all ? { start: n, target: Math.min(all, n + (all > 4 ? 2 : 1)) } : null; },
-    now: held, title: (_s, g) => `Lead the street in ${g.target} areas`, how: () => 'Spread your teams out. An area counts once it leans your way on the map.', show: count },
+    now: held, title: (s, g) => `Lead the street in ${g.target} ${s.race?.office === 'president' ? 'states' : 'areas'}`, how: () => 'Spread your teams out. A place counts once it leans your way on the map.', show: count },
   { id: 'scout', kinds: ['race', 'mayor', 'council', 'governor', ...US], clout: 1, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => (s.field.scouted >= s.goals.opened + 21 ? 1 : 0), title: () => 'Find out where rivals go next', how: () => 'Give a team the scouting order. It takes three days.', show: count },
   { id: 'money', kinds: ['race'], clout: 1, link: 'race',
-    offer: (s) => ({ start: 0, target: Math.max(500, Math.round(campCash(s, 9_000) / 500) * 500) }), now: (s) => entries(s, (_l, a, n) => a === 'campaign' && n > 0).sum, title: (_s, g) => `Raise ${money(g.target)}`, how: () => 'Put calls to donors in your week, or hire a fundraiser.', show: money },
+    offer: (s) => ({ start: 0, target: Math.max(500, Math.round(campCash(s, s.race?.office === 'president' ? 6_000 * (s.race.phase === 'general' ? 2.4 : 1) : 9_000) / 500) * 500) }), now: (s) => entries(s, (_l, a, n) => a === 'campaign' && n > 0).sum, title: (_s, g) => `Raise ${money(g.target)}`, how: (s) => (s.race?.office === 'president' ? 'Host a donor dinner, plan a week with donors, or hire a fundraiser.' : 'Put calls to donors in your week, or hire a fundraiser.'), show: money },
   { id: 'crew', kinds: ['race'], clout: 1, link: 'race',
-    offer: (s) => { const n = s.race!.candidates[0]!.volunteers; return { start: n, target: n + 6 }; }, now: (s) => s.race?.candidates[0]!.volunteers ?? null, title: (_s, g) => `Grow to ${g.target} volunteers`, how: () => 'Add volunteer recruiting to your week. More volunteers win ground faster.', show: count },
+    offer: (s) => { if (s.race!.office === 'president') return null; const n = s.race!.candidates[0]!.volunteers; return { start: n, target: n + 6 }; }, now: (s) => s.race?.candidates[0]!.volunteers ?? null, title: (_s, g) => `Grow to ${g.target} volunteers`, how: () => 'Add volunteer recruiting to your week. More volunteers win ground faster.', show: count },
   { id: 'backing', kinds: ['race'], clout: 2, link: 'race',
     offer: (s) => { const n = s.race!.candidates[0]!.endorsements.length; return s.race!.orgs.some((o) => !o.choice && o.decides < s.goals.until - 1) ? { start: n, target: n + 1 } : null; }, now: (s) => s.race?.candidates[0]!.endorsements.length ?? null, title: () => 'Win an endorsement', how: () => 'Meet with a group before it decides. Groups back candidates who share their top issue.', show: count },
+  { id: 'us-office', kinds: ['race'], clout: 1, link: 'race',
+    offer: (s) => { if (s.race!.office !== 'president') return null; const n = floors(s); return { start: n, target: n + 2 }; }, now: (s) => (s.run ? floors(s) : null), title: () => 'Open or enlarge two campaign offices', how: () => 'Pick a state on the map. An office works every week, long after you leave.', show: count },
+  { id: 'us-leader', kinds: ['race'], clout: 2, link: 'map',
+    offer: (s) => { if (s.race!.office !== 'president') return null; const n = friends(s); return { start: n, target: n + 1 }; }, now: (s) => (s.run ? friends(s) : null), title: () => 'Win over a state leader', how: () => 'Pick a state and ask for a meeting. Two or three usually do it, unless a rival gets there first.', show: count },
   { id: 'moment', kinds: ['race'], clout: 2, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => s.field.moments.filter((m) => m.status === 'won' && since(s, m.id)).length, title: () => 'Turn a sudden moment your way', how: () => 'When something breaks on the map, answer it and have it go well. A team nearby helps your odds.', show: count },
   { id: 'crowds', kinds: ['race', 'mayor', 'governor', ...US], clout: 1, link: 'map',

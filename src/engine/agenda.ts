@@ -67,7 +67,7 @@ export function salience(s: GameState): Record<IssueId, number> | null {
   const mean = Object.values(w).reduce((a, b) => a + b, 0) / 8; for (const i of Object.keys(w) as IssueId[]) w[i] /= mean; loud.set(s.agenda, w); return w;
 }
 /** Subjects voters judge in a race. Statehouse voters also weigh state subjects. */
-export const inPlay = (s: GameState, office: OfficeId): AgendaItem[] => (s.agenda?.items ?? []).filter((x) => (isCongress(office) ? x.level === 'federal' : isHigh(office) ? x.level === 'state' : x.level === 'local'));
+export const inPlay = (s: GameState, office: OfficeId): AgendaItem[] => (s.agenda?.items ?? []).filter((x) => (isCongress(office) || office === 'president' ? x.level === 'federal' : isHigh(office) ? x.level === 'state' : x.level === 'local'));
 const apart = (p: Position, q: Position) => Math.hypot(p.tax - q.tax, p.growth - q.growth);
 /** A stance that clashes with someone's overall views is only half believed. */
 export const believed = (p: Position, a: Approach) => (apart(p, a.position) > 0.95 ? 0.5 : 1);
@@ -99,6 +99,7 @@ export function partyPull(s: GameState, office: OfficeId, party: Party, areaId: 
   if (office === 'governor') return both === 0 ? -0.2 : both * (now * 0.8 + (tax + 0.14) * 0.35);
   // Races for Congress follow the national parties more closely, and the national mood.
   if (isCongress(office)) return both === 0 ? -0.26 : both * (now * 1.05 + (tax + 0.14) * 0.35 + mood(s, s.race ? s.race.year : parts(s.day).y + (parts(s.day).y % 2)));
+  if (office === 'president') return 0;
   if (isHigh(office)) return both === 0 ? -0.5 : both * (now * 0.8 + tax * 0.35);
   return both * (now * 0.8 + tax * 0.35) * (placeOf(s).olathe && !s.agenda ? 0 : 0.5);
 }
@@ -106,7 +107,7 @@ export function partyPull(s: GameState, office: OfficeId, party: Party, areaId: 
  *  national ones after a year or once you serve in the statehouse. */
 export function surface(s: GameState) {
   const g = s.agenda; if (!g) return; const held = s.careerLog.some((c) => c.text.startsWith('Sworn in') || c.text.startsWith('Began ')), time = s.office.id === 'resident' ? 0 : s.day - s.office.since, first = s.history.find((h) => h.kind === 'career')?.day ?? s.day, years = held ? s.day - first : 0;
-  const open = (level: Level) => (level === 'state' ? time >= 120 || isHigh(s.race?.office ?? '') || isHigh(s.office.id) : level === 'federal' ? isCongress(s.race?.office ?? '') || isCongress(s.office.id) || (years >= 400 && s.office.id !== 'resident') || (isHigh(s.office.id) && time >= 90) : true);
+  const open = (level: Level) => (level === 'state' ? time >= 120 || isHigh(s.race?.office ?? '') || isHigh(s.office.id) : level === 'federal' ? s.race?.office === 'president' || isCongress(s.race?.office ?? '') || isCongress(s.office.id) || (years >= 400 && s.office.id !== 'resident') || (isHigh(s.office.id) && time >= 90) : true);
   for (const level of ['state', 'federal'] as const) {
     const fresh = g.items.filter((x) => x.level === level && !g.surfaced.includes(x.theme)); if (!fresh.length || !open(level)) continue;
     g.surfaced.push(...fresh.map((x) => x.theme)); const names = fresh.slice(0, 3).map((x) => THEME[x.theme]!.name), title = level === 'state' ? `${placeOf(s).stateName} issues reach your desk` : 'National issues reach your town';

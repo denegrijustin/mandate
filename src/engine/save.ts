@@ -26,6 +26,9 @@ import { FED_WORK, HOUSE_SEATS, NATIONAL, PANELS, RANKS, RHYTHMS, TELLS, TOPICS,
 import { FED_SITES } from './congress.ts';
 import { isCongress } from './calendar.ts';
 import { wide } from './governor.ts';
+import { NATION_IDS } from './nation.ts';
+import { MAX_OFFICE } from './run.ts';
+import { CODES, DEBATE_WAYS, JOBS, MATES, OPENINGS, RHYTHM, SPEECHES } from './content/run.ts';
 import { SLOTS, TOP_LEVEL } from './town.ts';
 import { BUILDING, FACTION_IDS, ORDER } from './content/town.ts';
 import { ROLES } from './cast.ts';
@@ -60,6 +63,8 @@ export const MIGRATIONS: Record<number, (s: Json) => Json> = {
   9: (s) => ({ ...s, schema: 10, gov: null }),
   // Version 10 had no Congress.
   10: (s) => ({ ...s, schema: 11, congress: null }),
+  // Version 11 had no race for president.
+  11: (s) => ({ ...s, schema: 12, run: null, chiefs: [] }),
 };
 function heldBefore(s: Json): string[] {
   const won = (s.elections as Json[]).filter((e) => e.kind === 'general' && (e.winnerIds as string[])[0] === 'player' && (s.day as number) > (e.day as number) + 75).map((e) => String(e.office)), now = String((s.office as Json).id), started = (s.careerLog as Json[])[0]?.text === 'Began as mayor' ? ['mayor'] : [];
@@ -124,18 +129,18 @@ function checkMetro(g: GameState) {
 }
 /** Goals name places and people, and clout buys real effects, so both are held to their limits. */
 function checkGoals(g: GameState) {
-  const day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n, kinds = ['race', 'mayor', 'council', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate'];
+  const day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown) => typeof x === 'number' && Number.isFinite(x), list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n, kinds = ['race', 'mayor', 'council', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate', 'president'];
   const q = g.goals as unknown as Json, p = g.powers as unknown as Json, c = g.challenge as unknown;
   const ok = (q.kind === null || kinds.includes(q.kind as string)) && [q.opened, q.until, q.mark, q.met, q.sweeps].every(day) && typeof q.swapped === 'boolean' && list(q.last, 3) && q.last.every((x) => str(x, 20))
     && list(q.items, 3) && q.items.every((x) => obj(x) && str(x.id, 200) && typeof x.template === 'string' && !!GOAL[x.template] && num(x.start) && num(x.target) && ['open', 'met'].includes(x.status as string) && (x.ref === null || str(x.ref, 160)) && (x.template !== 'gain' || spots(g).has(String(x.ref))))
-    && day(p.clout) && (p.clout as number) >= 0 && (p.clout as number) <= CLOUT_CAP && list(p.held, 8) && p.held.every((x) => ['council', 'mayor', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate', 'chair'].includes(x as unknown as string)) && obj(p.used) && Object.entries(p.used).every(([k, v]) => Object.hasOwn(POWER, k) && day(v))
+    && day(p.clout) && (p.clout as number) >= 0 && (p.clout as number) <= CLOUT_CAP && list(p.held, 9) && p.held.every((x) => ['council', 'mayor', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate', 'president', 'chair'].includes(x as unknown as string)) && obj(p.used) && Object.entries(p.used).every(([k, v]) => Object.hasOwn(POWER, k) && day(v))
     && (c === null || (obj(c) && goodDate(c.date) && Object.hasOwn(KINDS, String(c.kind)) && Object.hasOwn(TWISTS, String(c.twist)) && day(c.end) && (c.result === null || (obj(c.result) && num(c.result.score) && list(c.result.parts, 6) && c.result.parts.every((x) => obj(x) && str(x.label, 60) && num(x.points) && num(x.of))))));
   if (!ok) throw new SaveError('This save has damaged goals or abilities.');
 }
 /** Bills, groups and votes all point at the game's own lists, so each name must exist. */
 function checkCapitol(g: GameState) {
   const int = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), fail = () => { throw new SaveError('This save has a damaged statehouse.'); };
-  const o = g.origin as unknown as Json, p = g.pace as unknown as Json, c = g.capitol as unknown; if (!['mayor', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate'].includes(o.office as string) || !['campaign', 'office'].includes(o.start as string) || typeof p.quiet !== 'boolean' || !list(p.held, 60) || !p.held.every((i) => str(i.id, 40) && int(i.day) && str(i.level, 20) && str(i.title, 400) && str(i.detail, 2000) && (i.link === null || str(i.link, 200)))) return fail();
+  const o = g.origin as unknown as Json, p = g.pace as unknown as Json, c = g.capitol as unknown; if (!['mayor', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate', 'president'].includes(o.office as string) || !['campaign', 'office'].includes(o.start as string) || typeof p.quiet !== 'boolean' || !list(p.held, 60) || !p.held.every((i) => str(i.id, 40) && int(i.day) && str(i.level, 20) && str(i.title, 400) && str(i.detail, 2000) && (i.link === null || str(i.link, 200)))) return fail();
   if (c === null) return; if (!obj(c) || !(c.chamber === 'state-house' || c.chamber === 'state-senate') || !chamberOf(placeOf(g).state, c.chamber, placeOf(g).id) || !list(c.blocs, 14)) return fail();
   const party = (x: unknown) => x === 'Democratic' || x === 'Republican', group = (x: unknown) => typeof x === 'string' && Object.hasOwn(BLOC, x) && !NATIONAL.includes(x), idea = (x: Json) => Object.hasOwn(THEME, String(x.theme)) && THEME[String(x.theme)]!.level === 'state' && THEME[String(x.theme)]!.approaches.some((a) => a.id === x.approach), extras = (x: unknown) => Array.isArray(x) && x.length <= 2 && x.every((e) => typeof e === 'string' && Object.hasOwn(EXTRAS, e)), nums = (x: unknown) => obj(x) && Object.entries(x).every(([k, v]) => group(k) && num(v, -3, 20));
   const tally = (t: unknown) => t === null || (obj(t) && int(t.yes) && int(t.no) && int(t.needed) && typeof t.passed === 'boolean' && list(t.rows, 14) && t.rows.every((r) => group(r.id) && int(r.yes) && int(r.no))), gov = c.governor, b = c.budget, served = c.served;
@@ -148,7 +153,7 @@ function checkCapitol(g: GameState) {
   if (!ok) fail();
 }
 /** Every place a save may name: this town's areas and, once you have run statewide, the regions of the state. */
-const spots = (g: GameState) => new Set([...g.areas, ...(g.gov?.regions ?? [])].map((a) => a.id));
+const spots = (g: GameState) => new Set([...[...g.areas, ...(g.gov?.regions ?? [])].map((a) => a.id), ...(g.run ? NATION_IDS : [])]);
 /** The governor's office holds money, votes and named places, so each part is checked against the game's own lists. */
 function checkGov(g: GameState) {
   const v = g.gov as unknown, fail = () => { throw new SaveError('This save has a damaged governor’s office.'); }, map = stateMap(placeOf(g).state); if (v === null) { if (wide(g.office.id) || (g.race && wide(g.race.office)) || g.congress) fail(); return; } if (!obj(v) || !map) return fail();
@@ -167,6 +172,22 @@ function checkGov(g: GameState) {
     && (d === null || (obj(d) && str(d.id, 40) && str(d.kind, 80) && int(d.day) && int(d.ends) && num(d.severity, 0, 1) && list(d.hits, 3) && d.hits.length > 0 && d.hits.every((h) => here(h.id) && num(h.need, 0, 200) && int(h.crews) && num(h.crews, 0, 12) && int(h.homes)) && int(d.crews) && Array.isArray(d.calls) && d.calls.every((c) => typeof c === 'string' && Object.hasOwn(CALLS, c)) && (d.aid === null || (obj(d.aid) && int(d.aid.day) && (d.aid.won === null || yes(d.aid.won)))) && int(d.cost) && (d.cost as number) >= 0 && (d.share === null || num(d.share, 0, 1)) && ['response', 'rebuild', 'closed'].includes(d.stage as string) && str(d.note, 300)))
     && list(v.past, 12) && v.past.every((x) => str(x.kind, 80) && int(x.day) && str(x.note, 400)) && list(v.laws, 120) && v.laws.every((x) => idea(x) && int(x.day) && yes(x.mine)) && list(v.log, 14) && v.log.every((x) => str(x.id, 40) && str(x.text, 400) && int(x.day) && (x.areaId === '' || here(x.areaId))) && works(v.works);
   if (!ok) fail();
+}
+/** The race for president names states, people and votes on every line, so each is checked against the game's own lists. */
+function checkRun(g: GameState) {
+  const q = g.run as unknown, fail = () => { throw new SaveError('This save has a damaged race for president.'); }, int = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, yes = (x: unknown) => typeof x === 'boolean', list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), party = (x: unknown) => ['Democratic', 'Republican', 'Independent'].includes(x as string), day = (x: unknown) => x === null || int(x), state = (x: unknown) => CODES.includes(x as string), text = (x: unknown, n: number) => x === null || str(x, n);
+  const place = (x: unknown) => obj(x) && num(x.tax, -1, 1) && num(x.growth, -1, 1); if (!list(g.chiefs, 60) || !(g.chiefs as unknown as Json[]).every((c) => str(c.name, 80) && int(c.portrait) && party(c.party) && place(c.position) && int(c.term) && int(c.since))) fail();
+  if (q === null) { if (g.race?.office === 'president' || g.office.id === 'president' || g.elected?.office === 'president') fail(); return; } if (!obj(q)) return fail();
+  const whole = (x: unknown, hi: number) => obj(x) && Object.entries(x).every(([k, v]) => str(k, 40) && int(v) && num(v, 0, hi)), by = (x: unknown, f: (v: unknown) => boolean) => obj(x) && Object.entries(x).every(([k, v]) => state(k) && f(v)), levels = (x: unknown, lo: number) => obj(x) && NATION_IDS.every((k) => num(x[k], lo, 1));
+  const person = (c: unknown) => c === null || (obj(c) && str(c.id, 40) && str(c.name, 80) && int(c.portrait) && str(c.bio, 200) && party(c.party) && place(c.position) && num(c.valence, -2, 2) && levels(c.known, 0) && levels(c.persuasion, -1)), mate = (m: unknown) => obj(m) && str(m.id, 40) && typeof m.kind === 'string' && Object.hasOwn(MATES, m.kind) && str(m.name, 80) && int(m.portrait) && state(m.state) && num(m.risk, 0, 1) && int(m.checks) && text(m.found, 200);
+  const ok = int(q.year) && (q.year as number) % 4 === 0 && party(q.party) && ['early', 'primaries', 'mate', 'floor', 'general', 'count', 'house', 'won', 'lost'].includes(q.stage as string) && int(q.filed) && person(q.foe) && person(q.beat) && day(q.clinched) && whole(q.delegates, 3000) && obj(q.momentum) && Object.values(q.momentum).every((v) => num(v, -2, 2))
+    && list(q.contests, 12) && q.contests.every((c) => int(c.day) && str(c.name, 60) && by(c.states, (t) => obj(t) && whole(t.delegates, 300) && obj(t.shares) && Object.values(t.shares).every((v) => num(v, 0, 1)) && str(t.winner, 40)))
+    && list(q.gone, 8) && q.gone.every((x) => str(x.id, 40) && int(x.day) && text(x.backs, 40) && int(x.asked)) && by(q.offices, (v) => int(v) && num(v, 0, MAX_OFFICE)) && Array.isArray(q.targets) && q.targets.length <= 8 && q.targets.every(state) && int(q.weekly) && num(q.weekly, 0, 1e9) && typeof q.rhythm === 'string' && Object.hasOwn(RHYTHM, q.rhythm)
+    && by(q.leaders, (v) => obj(v) && text(v.by, 40) && num(v.work, 0, 10)) && (q.ballots === null || by(q.ballots, (v) => num(v, 0, 1))) && list(q.mates, 6) && q.mates.every(mate) && (q.mate === null || mate(q.mate)) && (q.speech === null || (typeof q.speech === 'string' && Object.hasOwn(SPEECHES, q.speech))) && day(q.scandal)
+    && list(q.debates, 8) && q.debates.every((d) => int(d.day) && ['primary', 'general'].includes(d.kind as string) && str(d.foe, 80) && yes(d.done) && str(d.note, 200) && list(d.rounds, 3) && d.rounds.every((x) => typeof x.opening === 'string' && Object.hasOwn(OPENINGS, x.opening) && (x.way === null || (typeof x.way === 'string' && Object.hasOwn(DEBATE_WAYS, x.way))) && (x.hit === null || yes(x.hit))))
+    && list(q.owed, 5) && q.owed.every((x) => str(x.who, 80) && JOBS.includes(x.job as string) && int(x.day)) && list(q.groups, 8) && q.groups.every((x) => str(x.id, 40) && str(x.name, 120) && str(x.leader, 80) && int(x.votes) && num(x.votes, 0, 3000) && num(x.tie, 0, 1) && str(x.ask, 100) && int(x.met) && yes(x.promised)) && int(q.dinners)
+    && (q.electors === null || whole(q.electors, 538)) && by(q.winners, (v) => str(v, 40)) && whole(q.popular, 1e9) && text(q.winner, 80) && str(q.note, 300) && by(q.calls, (v) => obj(v) && str(v.to, 40) && int(v.at));
+  if (!ok || (g.race?.office === 'president' && (g.race.areaIds.length !== 51 || !g.race.candidates.every((c) => person(c))))) fail();
 }
 /** Congress holds votes, promises and project money, so every group, bill and project must be one the game knows. */
 function checkCongress(g: GameState) {
@@ -215,7 +236,7 @@ export function validate(s: Json) {
   for (const [k, t] of Object.entries(SHAPE)) { const v = s[k], ok = t === 'array' ? Array.isArray(v) : t === 'object' ? obj(v) : typeof v === t; if (!ok || (t === 'number' && !Number.isFinite(v))) throw new SaveError(`This save is missing or has a bad value for “${k}”.`); }
   if (ASSIST_IDS.some((k) => typeof (s.assist as Json)[k] !== 'boolean') || !Object.hasOwn(FUNDING, s.funding as string)) throw new SaveError('This save has damaged help settings.');
   const g = s as unknown as GameState; checkPlace(s.place); checkAgenda(s.agenda, s.stances); const at = placeOf(g); if (g.areas.length !== at.areas.length || g.areas.some((a, i) => a?.id !== at.areas[i]!.id)) throw new SaveError('This save has the wrong number of areas.');
-  checkGov(g); checkCongress(g); checkField(s.field as Json, spots(g)); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g); checkStory(g); checkTown(g);
+  checkGov(g); checkCongress(g); checkRun(g); checkField(s.field as Json, spots(g)); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g); checkStory(g); checkTown(g);
   if (Object.values(g.finance.balances).some((b) => !Number.isSafeInteger(b))) throw new SaveError('This save has an invalid balance.');
   if (Object.values(reconcile(g)).some((d) => d !== 0)) throw new SaveError('The money in this save does not add up.');
   for (const [id, p] of Object.entries(g.proposals)) if (!obj(p) || p.id !== id || !obj(p.payload)) throw new SaveError('This save has a damaged request.');

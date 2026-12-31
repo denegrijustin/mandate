@@ -120,7 +120,7 @@ export function declineOffer(s: GameState, id: string, loud: boolean): string {
 }
 /** A coffee with someone who has money. Warms them up, and may bring an offer. */
 export function courtBacker(s: GameState, id: string): string {
-  if (s.challenge) throw new EngineError('unavailable', 'Companies stay out of daily challenges.'); if (!kindsHere(s).includes(id)) throw new EngineError('not-found', 'That company does not work here.'); const c = company(s, id); if (tie(s, id) <= BURNED) throw new EngineError('unavailable', `${c.rep} does not take your calls.`); if (s.player.attention < 1) throw new EngineError('limit', 'You have no meetings left this week. They reset on Monday.');
+  if (s.challenge) throw new EngineError('unavailable', 'Companies stay out of daily challenges.'); if (s.race?.office === 'president') throw new EngineError('unavailable', 'A local company is no help in a race for president. Try a donor dinner.'); if (!kindsHere(s).includes(id)) throw new EngineError('not-found', 'That company does not work here.'); const c = company(s, id); if (tie(s, id) <= BURNED) throw new EngineError('unavailable', `${c.rep} does not take your calls.`); if (s.player.attention < 1) throw new EngineError('limit', 'You have no meetings left this week. They reset on Monday.');
   s.player.attention--; bond(s, id, 0.05 + skill(s, 'negotiation') * 0.08); learn(s, 'negotiation', 0.4);
   if (racing(s) && !coldReason(s, c) && s.backers.offers.length < 2 && dealsThisRace(s) < MAX_DEALS && nextVote(s) - s.day >= 5 && roll(s.rng, ST) < 0.3 + fame(s) * 0.4 + tie(s, id) * 0.4) { const o = bring(s, c); return `${c.rep} names a number: ${money(o.amount)}. Read the offer before you answer.`; }
   return racing(s) ? `A pleasant hour with ${c.rep}. No offer yet, but they are warmer to you.` : `A pleasant hour with ${c.rep}. They are warmer to you.`;
@@ -157,7 +157,8 @@ function collect(s: GameState, d: Deal) {
   const t = dealTemplate(s, `deal:${d.id}`)!; raise(s, t, d.areaId, null); delete s.cooldowns[`event/${t.id}`];
 }
 export function dailyBackers(s: GameState) {
-  if (s.retired || s.challenge) return; dailyOffers(s);
+  // Local companies do not bankroll a race for president, but old promises still come due.
+  if (s.retired || s.challenge) return; if (s.race?.office !== 'president') dailyOffers(s);
   for (const d of liveDeals(s)) follow(s, d);
   for (const f of [...s.backers.fallout]) if (s.day >= f.day) land(s, f);
   if (s.backers.deals.length > 60) s.backers.deals.splice(0, s.backers.deals.length - 60);
