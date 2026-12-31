@@ -54,11 +54,12 @@ export const seatsIn = (g: Governorship, c: 'house' | 'senate') => g.blocs.reduc
 export const chambers = (g: Governorship): ('house' | 'senate')[] => (g.majority.house ? ['house', 'senate'] : ['senate']);
 export const chamberName = (s: GameState, c: 'house' | 'senate') => (c === 'house' || !s.gov!.majority.house ? chamber(s, 'state-house')!.short : 'Senate');
 
+const draft = (g: Governorship, y: number): StateBook => ({ year: y, levels: { ...g.levels }, tax: g.tax, stage: 'draft', day: toDay(y, 4, 29), moved: {}, met: {}, tally: null, note: '' });
 /** The first day, and the first day of every later term in a row. */
 export function takeGov(s: GameState, again: boolean) {
   const g = openState(s), y = parts(s.day).y; g.terms++; g.row = again ? g.row + 1 : 1; g.left = null;
   if (!again) {
-    const was = s.capitol?.blocs.map((b) => ({ ...b, tie: clamp(b.tie * 0.9, -1, 1), owed: false })) ?? g.blocs; Object.assign(g, seatAll(s, was), session(y), { seated: true, levels: zero(), tax: 0, plan: null, plans: 0, desk: [], book: null, disaster: null }); g.nextBill = g.opens + 24;
+    const was = s.capitol?.blocs.map((b) => ({ ...b, tie: clamp(b.tie * 0.9, -1, 1), owed: false })) ?? g.blocs; Object.assign(g, seatAll(s, was), session(y), { seated: true, levels: zero(), tax: 0, plan: null, plans: 0, desk: [], book: null, disaster: null }); g.nextBill = g.opens + 24; if (s.day >= g.opens) g.book = draft(g, y);
     for (const k of POST_IDS) { if (!g.posts[k].slate.length) g.posts[k].slate = slate(s, k); if (g.posts[k].named) g.posts[k].named!.day = s.day + 14; } if (s.capitol) Object.assign(s.capitol.governor, { name: s.player.name, portrait: s.player.portrait, party: side(s), position: { ...s.player.position } });
   }
   post(s, 'office', 420_000, 'Governor’s office budget');
@@ -192,8 +193,8 @@ function voteBudget(s: GameState) {
 
 // ---- Bills on your desk
 export const overrideNeed = (s: GameState, c: 'house' | 'senate') => { const n = seatsIn(s.gov!, c), o = govInfo(placeOf(s).state)!.override; return o === 0.5 ? Math.floor(n / 2) + 1 : Math.ceil(n * o); };
-/** How each group would vote if you sent the bill back. Friends think twice before overriding you. */
-const after = (s: GameState, x: DeskBill, b: StateBloc, c: 'house' | 'senate') => { const r = x.tally[c]?.rows.find((z) => z.id === b.id), n = r ? r.yes + r.no : 0; if (!n) return 0; const p = clamp(r!.yes / n, 0.02, 0.98); return share(Math.log(p / (1 - p)) / 11 - 0.03 - (def(b).party === partyOf(s) ? 0.13 : 0) - b.tie * 0.3); };
+/** How each group would vote if you sent the bill back. Friends think twice before overriding you, and the other party closes ranks around its own bills. */
+const after = (s: GameState, x: DeskBill, b: StateBloc, c: 'house' | 'senate') => { const r = x.tally[c]?.rows.find((z) => z.id === b.id), n = r ? r.yes + r.no : 0; if (!n) return 0; const p = clamp(r!.yes / n, 0.02, 0.98); return share(Math.log(p / (1 - p)) / 11 - 0.02 - (def(b).party === partyOf(s) ? 0.08 : def(b).party === BLOC[x.sponsor]!.party ? -0.08 : 0) - b.tie * 0.3); };
 export const overrideCount = (s: GameState, x: DeskBill, c: 'house' | 'senate') => s.gov!.blocs.reduce((n, b) => n + b[c] * after(s, x, b, c), 0);
 export const overrideLikely = (s: GameState, x: DeskBill) => chambers(s.gov!).every((c) => overrideCount(s, x, c) >= overrideNeed(s, c));
 function sendBill(s: GameState) {
@@ -272,7 +273,7 @@ function monthly(s: GameState) {
 export function dailyGov(s: GameState) {
   const g = s.gov; if (!g || !g.seated) return; const { y, m, d } = parts(s.day); if (g.fresh && s.day >= g.opens) { Object.assign(g, seatAll(s, g.blocs), { fresh: false }); note(g, s, 'plain', 'Newly elected lawmakers take their seats'); }
   for (const k of POST_IDS) if (g.posts[k].named && s.day >= g.posts[k].named!.day) hearing(s, k);
-  if (s.day === g.opens || (!g.book && s.day > g.opens && s.day < toDay(y, 2, 15))) { g.book = { year: y, levels: { ...g.levels }, tax: g.tax, stage: 'draft', day: toDay(y, 4, 29), moved: {}, met: {}, tally: null, note: '' }; if (s.day - s.office.since > 5) interrupt(s, 'result', 'The session opens', 'Send lawmakers a budget by February 15, and pick one big plan for the year.', 'state-book'); }
+  if (s.day === g.opens || (!g.book && s.day > g.opens && s.day < toDay(y, 2, 15))) { g.book = draft(g, y); if (s.day - s.office.since > 5) interrupt(s, 'result', 'The session opens', 'Send lawmakers a budget by February 15, and pick one big plan for the year.', 'state-book'); }
   if (g.book?.stage === 'draft' && s.day >= toDay(g.book.year, 2, 15)) { const keep = badBook(s, g.levels, g.tax) ? theirBook(g) : { levels: g.levels, tax: g.tax }; Object.assign(g.book, { levels: { ...keep.levels }, tax: keep.tax, stage: 'sent' }); interrupt(s, 'notice', 'Your staff sent last year’s budget again', `You ran out of time. You can still change it until ${fmtDate(g.book.day)}.`, 'state-book'); }
   if (g.book?.stage === 'sent' && s.day >= g.book.day) voteBudget(s); if (g.plan?.stage === 'talks' && s.day >= g.plan.day) votePlan(s);
   for (const b of g.desk) if (!b.result && s.day >= b.day) settleBill(s, b); if (s.day >= g.nextBill && s.day >= g.opens && s.day <= g.closes + 8) sendBill(s);

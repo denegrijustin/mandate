@@ -34,6 +34,10 @@ The live GDELT search API was tried first and dropped: it answers slowly, limits
 
 **State office** (`capitol.ts`, `content/capitol.ts`, `ui/screens/Capitol.tsx`). `state.capitol` holds the seat, groups, bills, floor votes and the budget request. `view()` is the only source of how a group leans, and returns the reasons the screens show, so the count a player sees is the count the vote uses, plus a little chance. Everything moves in `dailyCapitol()`. Chamber facts live in `content/capitol.ts` by state.
 
+**Governor** (`governor.ts`, `statemap.ts`, `content/governor.ts`, `ui/StateMap.tsx`, `ui/screens/Governor.tsx`). `state.gov` holds the state: its regions, the cabinet, budget, plan, bills, disaster and lawmakers. It is null until you first run for governor, and stays as a record after you leave, with `seated` false. A region is an ordinary `AreaState` whose id starts with `rg-`, so orders, opinion, moments and races work on it unchanged. `turf(s)` in `core.ts` says which areas you answer to, and `statewide(s)` in `field.ts` says which map your teams are on. `feel()` is the only source of how a group leans, as `view()` is for the statehouse. Everything moves in `dailyGov()`.
+
+**State maps.** `tools/geo/build_state_maps.mjs` groups counties into regions and writes `counties.json` for the engine and one outline file per state for the screen. Regions and counties sit in the same order in both, and a test checks it.
+
 **Quiet years** (`pace.ts`). `interrupt()` asks `canWait()` before it stops the clock. Held items sit in `state.pace.held` until the season review. Links that need an answer are never held. **Play clock** (`app/clock.ts`) is outside the save and the engine, so it cannot change a career.
 
 **Real stories behind offers** (`content/stories.ts`). `bigStory` reads a headline and names the kind of project, or nothing. `findTies` keeps up to four, closest place first, and they are saved in `state.agenda.ties`. That field is optional, so the save version did not change. The news job uses the same function, so it keeps these headlines too.

@@ -95,7 +95,7 @@ export function takeStance(s: GameState, theme: string, approach: string | null)
 export function partyPull(s: GameState, office: OfficeId, party: Party, areaId: string, tax: number): number {
   const both = party === 'Democratic' ? 1 : party === 'Republican' ? -1 : 0, lean = placeOf(s).seeds[areaId]?.lean.tax ?? 0, now = areaId.startsWith('rg-') ? area(s, areaId).lean.tax : s.areas.find((a) => a.id === areaId)?.lean.tax ?? lean;
   // People who vote lean low-tax on average, so a statewide race measures views from the middle of the electorate.
-  if (office === 'governor') return both === 0 ? -0.28 : both * (now * 0.8 + (tax + 0.14) * 0.35);
+  if (office === 'governor') return both === 0 ? -0.2 : both * (now * 0.8 + (tax + 0.14) * 0.35);
   if (isHigh(office)) return both === 0 ? -0.5 : both * (now * 0.8 + tax * 0.35);
   return both * (now * 0.8 + tax * 0.35) * (placeOf(s).olathe && !s.agenda ? 0 : 0.5);
 }

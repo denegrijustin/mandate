@@ -2,6 +2,7 @@ import type { GameState } from './types.ts';
 import { FACTS } from './content/scenario.ts';
 import { placeOf } from './place.ts';
 import { chamberOf } from './content/capitol.ts';
+import { govInfo } from './content/governor.ts';
 type Fact = (typeof FACTS)[number];
 const SHARED = ['term-start', 'finance-rules', 'recount', 'people'];
 /** What is real in this career. Olathe's checked facts are never claimed for another town. */
@@ -12,7 +13,13 @@ export function factsFor(s: GameState): Fact[] {
     { id: 'chambers', claim: `The ${k.name} has ${k.seats} seats${up ? ` and the Senate has ${up.seats}` : '. The state has no second chamber'}. Term lengths and minimum ages follow public listings.`, status: 'verified', source: 'National Conference of State Legislatures, Ballotpedia and Wikipedia, read in December 2026' },
     { id: 'session', claim: 'Every state uses the same short session, committees, filing rules and veto rule. Term limits are simplified, and which years a district votes in may differ.', status: 'provisional', source: 'Game design' },
     { id: 'groups', claim: 'The groups of lawmakers, their leaders, the governor and the size of each party are invented.', status: 'fictional', source: 'Game model' },
-  ] : [];
+  ] : [], i = govInfo(p.state);
+  if (i) state.push(
+    { id: 'governor', claim: `${p.stateName} elects its governor every ${i.every} years, with a minimum age of ${i.age} and ${i.limit ? `a limit of ${i.limit.terms} ${i.limit.terms === 1 ? 'term' : 'terms'}${i.limit.life ? ' in a lifetime' : ' in a row'}` : 'no term limit'}.`, status: 'verified', source: 'Ballotpedia, read in December 2026. Some limits are simplified, and so are a few override rules' },
+    { id: 'counties', claim: `County names, lines, populations and 2024 votes for president on the state map are real.${p.state === 'AK' ? ' Alaska counts votes by other areas, so every borough shows the statewide result.' : p.state === 'CT' ? ' Connecticut now reports by planning region, so county votes are matched to the closest ones.' : ''}`, status: 'verified', source: 'US Census Bureau 2024 estimates and county lines; county returns compiled by Tony McGovern (MIT license)' },
+    { id: 'regions', claim: 'The regions group neighboring counties for play. They are not official districts.', status: 'provisional', source: 'Game design' },
+    { id: 'state-money', claim: 'The size of the state budget, its savings, the service scores and disaster costs are estimates from population.', status: 'estimate', source: 'Game model' },
+    { id: 'cabinet', claim: 'Every state uses the same six cabinet jobs, one yearly budget and one big plan. Real states differ, and voters elect some of those officials.', status: 'provisional', source: 'Game design' });
   if (p.olathe) return [...FACTS, ...state, ...issues];
   return [
     { id: 'place', claim: `${p.name} is a real place in ${p.stateName} with about ${Math.round(p.popStart).toLocaleString('en-US')} people.`, status: 'verified', source: 'GeoNames and Overture Maps population figures, which may lag the latest census' },
