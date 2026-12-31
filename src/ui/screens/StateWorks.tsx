@@ -20,7 +20,7 @@ import { WorksIcon } from '../TownView.tsx';
 export interface StateSpot { areaId: string; slot: number | null }
 const WORDS: Record<StateMark, string> = { roads: 'Roads', parks: 'Public places', safety: 'Safety', stormwater: 'Storm readiness', affordability: 'Homes', congestion: 'Traffic', jobs: 'Jobs' };
 const act = (c: Command) => { const ok = send(c); play(ok ? 'good' : 'bad'); return ok; };
-const does = (s: GameState, w: StateWork, areaId: string) => [...(Object.entries(w.does) as [StateMark, number][]).map(([k, n]) => (k === 'jobs' ? `+${Math.round((n * s.gov!.regions.find((r) => r.id === areaId)!.pop) / 100_000).toLocaleString('en-US')} jobs` : `${WORDS[k]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`)), ...(w.mark ? [`${w.mark[0] === 'ready' ? 'Readiness' : SERVICES[w.mark[0]].name} across the state +${w.mark[1]}`] : [])].join(', ');
+const does = (s: GameState, w: StateWork, areaId: string) => [...(Object.entries(w.does) as [StateMark, number][]).map(([k, n]) => (k === 'jobs' ? `+${Math.round((n * s.gov!.regions.find((r) => r.id === areaId)!.pop) / 100_000).toLocaleString('en-US')} jobs` : `${WORDS[k]} ${n > 0 ? '+' : '−'}${Math.abs(n)}`)), ...(w.mark ? [`${w.mark[0] === 'ready' ? 'Disaster readiness' : SERVICES[w.mark[0]].name} across the state +${w.mark[1]}`] : [])].join(', ');
 const Likes = ({ s, w }: { s: GameState; w: StateWork }) => { const { up, down } = cheers(s.gov!, w), say = (l: typeof up) => l.map((b) => BLOC[b.id]!.name).join(', '); return <p className="likes">{!!up.length && <span className="up">▲ {say(up)}</span>}{!!down.length && <span className="down">▼ {say(down)}</span>}</p>; };
 
 /** Finished works, sites with crews, and empty sites in the region you picked. */
