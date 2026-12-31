@@ -32,6 +32,10 @@ The live GDELT search API was tried first and dropped: it answers slowly, limits
 
 **Company money** (`backers.ts`, `content/backers.ts`). `kindsHere` picks the industries for a town from region boxes and a pair for each state. `company` builds the same local names every time from the town's id, so saves hold only ids. A deal is an entry in `state.backers.deals`. When it falls due it becomes an ordinary decision with the template `deal:<id>`, so it goes through the same approval rules, and `personal()` in `authority.ts` keeps helpers away from it. `settleDecision` runs after every decision and budget, which is how other choices keep or break a promise. What follows a broken promise waits in `state.backers.fallout`.
 
+**State office** (`capitol.ts`, `content/capitol.ts`, `ui/screens/Capitol.tsx`). `state.capitol` holds the seat, groups, bills, floor votes and the budget request. `view()` is the only source of how a group leans, and returns the reasons the screens show, so the count a player sees is the count the vote uses, plus a little chance. Everything moves in `dailyCapitol()`. Chamber facts live in `content/capitol.ts` by state.
+
+**Quiet years** (`pace.ts`). `interrupt()` asks `canWait()` before it stops the clock. Held items sit in `state.pace.held` until the season review. Links that need an answer are never held. **Play clock** (`app/clock.ts`) is outside the save and the engine, so it cannot change a career.
+
 ## Layout
 
 | Path | Holds |

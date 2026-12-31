@@ -1,4 +1,4 @@
-# Test report, 0.6.0
+# Test report, 0.7.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -15,7 +15,8 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Live map | 47 of 47: travel and work, blocking, scouting, rivals between elections, truces, every moment and every answer, old and damaged saves, towns from Marfa to New York |
 | Places, issues, search and standing help | 51 of 51: every 40th town built, six towns from Marfa to New York played 14 months from both starts, headline sorting, positions, old saves, damaged saves, reading and choosing headlines, a readable packed list for every state |
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
-| Browser flows | 27 of 27, including a company money run, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
+| State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
+| Browser flows | 29 of 29, including two statehouse runs from a skipped start to a floor vote and a budget request, a company money run, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -32,6 +33,25 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Browser | Chromium 159.0.8154.112 only |
 | iPhone and iPad | Emulated screen size and touch in Chromium. Not a simulator, not a device |
 | Real hardware | None |
+
+## Balance of state office and quiet years
+
+From scripted players only. In four states and both parties, one who bargains turned 77% of bills into law, one who only files 2%.
+
+A scripted campaigner who works steadily, 12 races each. Doing nothing never won.
+
+| Race | Democrat | Republican | Independent |
+|---|---|---|---|
+| Kansas House | 12 | 5 | 0 |
+| California House | 12 | 3 | 1 |
+| North Carolina House | 10 | 8 | 2 |
+| Kansas Senate | 1 | 8 | 0 |
+| California Senate | 12 | 3 | 1 |
+| North Carolina Senate | 3 | 8 | 2 |
+
+These races start with a skip to state office. In Olathe the House district is the older north side and leans Democratic, while the Senate seat covers the whole city and leans Republican. Independents rarely win, and that may need tuning.
+
+Quiet years cut a mayor's alerts between elections from 27.1 to 22.9 a game year and requests from 24.7 to 20.6, about a sixth each, over four careers of eight years. A state representative met 15.5 alerts a game year in quiet times. **No person has been timed**, so whether a level fits its target hours is unknown.
 
 ## Balance of company money
 
@@ -51,6 +71,8 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Not verified
 
+- How long a year at the statehouse takes a person, and whether it is fun
+- Some state facts, listed in `DATA_SOURCES.md`
 - Whether goals and the daily challenge are fun, and whether 100 days fits in one sitting
 - **How the sounds sound.** They are made in code and nobody has listened to them yet
 - Whether the metro is fun, or its contests come at the right pace

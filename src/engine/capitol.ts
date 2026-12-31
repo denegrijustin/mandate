@@ -113,13 +113,16 @@ export function shareCredit(s: GameState, id: string, blocId: string): string {
 }
 export const bargain = (b: Bill) => ({ theme: b.theme, approach: b.approach, extras: b.extras, partner: b.partner, moved: b.moved });
 function spend(s: GameState, n: number) { if (s.player.attention < n) throw new EngineError('limit', 'You have no meetings left this week. They reset on Monday.'); s.player.attention -= n; }
+/** How many of a group's votes a bill has now, and would have after a trade. */
+export const votesFrom = (s: GameState, g: Bloc, b: Bill, traded = false): number => Math.round(g.seats * share(view(s, g, bargain(traded ? { ...b, moved: { ...b.moved, [g.id]: (b.moved[g.id] ?? 0) + TRADE } } : b)).yes));
+const TRADE = 0.26;
 export function meetBloc(s: GameState, blocId: string, billId: string | null, how: 'listen' | 'persuade' | 'trade'): string {
   const c = seated(s), g = c.blocs.find((x) => x.id === blocId); if (!g) throw new EngineError('not-found', 'That group is not in this chamber.'); if (!['listen', 'persuade', 'trade'].includes(how)) throw new EngineError('invalid', 'Pick an approach.');
   if (how === 'listen') { spend(s, 1); const n = 0.05 + skill(s, 'negotiation') * 0.05; g.tie = clamp(g.tie + n * (1 - Math.max(0, g.tie)), -1, 1); learn(s, 'negotiation', 0.4); return `${g.leader} told you what matters: ${def(g).wants.replace(/^./, (x) => x.toLowerCase())}. They trust you a little more.`; }
   const b = billOf(s, billId ?? ''); if (!['committee', 'floor'].includes(b.stage)) throw new EngineError('stale', 'This chamber is done with that bill.');
   const n = b.met[g.id] ?? 0;
   if (how === 'persuade') { if (n >= 2) throw new EngineError('limit', `${g.leader} has heard your case twice. Trade or change the bill.`); spend(s, 1); const by = clamp((0.035 + skill(s, 'negotiation') * 0.075 + g.tie * 0.05) * (0.7 + roll(s.rng, 'capitol') * 0.6) * (n ? 0.6 : 1), 0.02, 0.16); b.moved[g.id] = (b.moved[g.id] ?? 0) + by; b.met[g.id] = n + 1; learn(s, 'negotiation', 0.6); return by > 0.07 ? `${g.leader} came a long way toward you.` : `${g.leader} moved a little.`; }
-  if (g.owed) throw new EngineError('limit', `You already owe the ${def(g).name.toLowerCase()} a vote.`); spend(s, 1); g.owed = true; b.moved[g.id] = (b.moved[g.id] ?? 0) + 0.26; note(s, 'plain', `You promised the ${def(g).name.toLowerCase()} a vote`); return `Deal. ${g.leader} is with you on this. You owe them your vote on the next bill they bring.`;
+  if (g.owed) throw new EngineError('limit', `You already owe the ${def(g).name.toLowerCase()} a vote.`); spend(s, 1); g.owed = true; b.moved[g.id] = (b.moved[g.id] ?? 0) + TRADE; note(s, 'plain', `You promised the ${def(g).name.toLowerCase()} a vote`); return `Deal. ${g.leader} brings about ${votesFrom(s, g, b)} of ${g.seats} ${g.seats === 1 ? 'vote' : 'votes'}. You owe them yours on the next bill they bring.`;
 }
 export function pushOn(s: GameState, id: string, to: 'other' | 'governor'): string {
   seated(s); const b = billOf(s, id), max = to === 'other' ? 3 : 2; if (!['other', 'governor'].includes(to)) throw new EngineError('invalid', 'Pick who to talk to.'); if (!live(b) || (to === 'other' && (b.stage === 'governor' || !twoHouses(s)))) throw new EngineError('stale', 'That step has passed.');

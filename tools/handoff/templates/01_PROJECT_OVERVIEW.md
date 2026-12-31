@@ -4,7 +4,7 @@ MANDATE is a single-player political career game. Build {{BUILD}}, dated {{DATE}
 
 **Implemented:** candidate creation, a mayoral campaign with a primary and general election, election night by precinct, winning and losing, a mayor's team with approvals, an inbox, a council that votes, projects on a map, budgets, storms, public opinion, news with causes, saves, export and offline play.
 
-**Not implemented:** county, state, national and world play, stadiums, diplomacy, legislation beyond the city council, relationship maps, animated scenes and sound. Label any concept for these as a future screen.
+**Not implemented:** county government, governor, Congress, national and world play, diplomacy, relationship maps and animated scenes. Label any concept for these as a future screen.
 
 **How it is built:** TypeScript and React. A rules engine owns all changes. Screens read state and send commands. A screen cannot approve, spend or hire by itself, and visual work must keep it that way.
 

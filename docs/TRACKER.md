@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.6.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, and 6, company money.
+Version 0.7.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, and 7, state office and quieter years.
 
 ## Section 03 of the brief
 
@@ -14,7 +14,7 @@ Version 0.6.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the liv
 | 6 | Chief of staff briefing with an acting officer | Works |
 | 7 | Project terms, council vote, building, debt, results | Works. Three project types with three sites each |
 | 8 | Storm, readiness, response, emergency money | Works |
-| 9 | Budgets, re-election, higher office, export | Works. Council and state house are light: votes and reputation, no staff |
+| 9 | Budgets, re-election, higher office, export | Works. Council is light: votes and reputation, no staff. State office is milestone 7 |
 | 10 | Package and visual handoff | Works |
 
 ## Known gaps in this milestone
@@ -55,13 +55,13 @@ JD's direction, December 30, 2026: make the game more dynamic and fun while it s
 | Item | State |
 |---|---|
 | Orders on the map with travel time | Works. Four orders, up to four pieces |
-| A rival between elections | Works for a mayor. A council member meets one too. None in the statehouse |
+| A rival between elections | Works for a mayor. A council member and a state lawmaker meet one too |
 | Moments that will not wait | Works. 18, of which two are for storms |
 | Color, movement and sound | Works. Sound was not checked by ear |
 
 Known gaps
 
-- State representatives have pieces but no rival and no moments of their own outside a race
+- Closed in milestone 7: state lawmakers now have a rival and moments
 
 ## Milestone 4, metro government
 
@@ -87,7 +87,7 @@ Known gaps
 | Item | State |
 |---|---|
 | Three goals a month, clout, one trade | Works in a race and in every office |
-| Ten abilities taught by offices | Works. Council and statehouse have two and one, because those jobs are still light |
+| Ten abilities taught by offices | Works. Council has two, because that job is still light |
 | Daily challenge, two kinds, eight twists | Works offline. Scores and streaks stay on the device |
 
 Known gaps
@@ -111,6 +111,27 @@ Known gaps
 - A stadium promise needs a metro of about 900,000 people or more
 - Contribution limits are not modeled
 
+## Milestone 7, state office and quieter years
+
+JD's direction, December 30, 2026: go local, state office, governor, US representative or senator, then president, with the option to skip any level. Aim for 24 hours of play for a 30-year local career and 80 hours through a full term as president. The hours for each level are Claude's proposal.
+
+| Item | State |
+|---|---|
+| State House and Senate in 50 states, with real seats, terms and ages | Works. Session dates, committees and districts are simplified |
+| Bills, bargaining, trades, floor votes, veto and override | Works |
+| State budget request | Works |
+| Start at any built level, or skip one when its race opens | Works. Levels that are not built are shown as such and cannot be picked |
+| Quiet years and a season review | Works |
+| Play clock on the device, by level | Works |
+
+Known gaps
+
+- Statewide posts such as attorney general wait for the governor release, which brings a statewide map
+- Lawmakers have no staff of their own to hire. An aide and volunteers work the map
+- The statehouse has no scene art of its own outside Montana. Other states borrow a campaign office picture
+- Redistricting, special sessions and party leadership races are not modeled
+- Minutes per game year are estimates until people play. The play clock now measures them
+
 ## Next
 
-The route from mayor to Congress and the presidency, planned in its own thread. State government comes first in the order of section 21.
+Governor: a statewide map, a cabinet, the state budget from the other side of the desk and statewide disasters.
