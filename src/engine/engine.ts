@@ -1,3 +1,4 @@
+import { answerScene, callCast } from './cast.ts';
 import type { Actor, Command, GameState, Result } from './types.ts';
 import { cash, payCash, placeOf } from './place.ts';
 import { EngineError } from './types.ts';
@@ -91,6 +92,8 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'field.recall': return recall(s, c.unitId);
     case 'field.deal': return deal(s);
     case 'moment.answer': return answerMoment(s, c.id, c.choice);
+    case 'cast.answer': return answerScene(s, c.id, c.choice);
+    case 'cast.call': return callCast(s, c.who);
     case 'goal.swap': return swapGoal(s, c.id);
     case 'power.use': return usePower(s, c.id, c.target);
 

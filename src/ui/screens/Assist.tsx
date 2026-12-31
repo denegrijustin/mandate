@@ -4,9 +4,9 @@ import { money } from '../../engine/core.ts';
 import type { Assist, AssistId } from '../../engine/types.ts';
 import { Choices, Section, Sheet } from '../kit.tsx';
 
-type Preset = 'all' | 'campaign' | 'none';
-const make = (p: Preset): Assist => ({ ...assistAll(p === 'all'), ...(p === 'campaign' ? { week: true, ads: true, debates: true, field: true } : {}) });
-const presetOf = (v: Assist | undefined): Preset | null => (v ? (['all', 'campaign', 'none'] as const).find((p) => ASSIST_IDS.every((k) => ASSISTS[k].group === 'big' || make(p)[k] === v[k])) ?? null : null);
+export type Preset = 'all' | 'campaign' | 'none';
+export const make = (p: Preset): Assist => ({ ...assistAll(p === 'all'), ...(p === 'campaign' ? { week: true, ads: true, debates: true, field: true } : {}) });
+export const presetOf = (v: Assist | undefined): Preset | null => (v ? (['all', 'campaign', 'none'] as const).find((p) => ASSIST_IDS.every((k) => ASSISTS[k].group === 'big' || make(p)[k] === v[k])) ?? null : null);
 export const ALWAYS = 'Hiring, city decisions, budgets and repair money wait for you unless you switch them on yourself. Starting a project is always up to you.';
 /** Three starting points, then a switch for each task. Nothing is switched on until the player picks. */
 export function AssistPicker({ value, onChange }: { value: Assist | undefined; onChange: (v: Assist) => void }) {

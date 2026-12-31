@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import './story.css';
 import { runClock } from './app/clock.ts';
 import { App } from './App.tsx';
 import { closeAll, getApp, open, saveNow, set } from './app/store.ts';

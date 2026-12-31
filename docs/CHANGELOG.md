@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.9.0, the opening night and people who remember
+
+- **A new opening.** A career for mayor now begins the night before, in a council meeting that is about to sell a community center. You make three choices, win one small vote and meet your rival, all before any setup. It takes about five minutes, and the council members in it are the ones you will work with
+- **One form in place of six steps.** Name, age, party, occupation, three promises, how much the game handles, campaign money and difficulty. The promises start with what people in your town are asking for. "Set every other detail" and "Choose every detail yourself" still lead to every setting, and "Skip the story" goes straight to the form
+- **Three people who stay.** An aide, a rival and a reporter follow you for the whole career. They age, change jobs, leave and come back. They remember what you did, with the date, and bring it up years later
+- **48 scenes over 30 years**, each with a choice. Which ones you see, and what people say in them, depends on what you did before
+- **It matters.** A rival you have wronged works the map harder. One who respects you stops running against you and may even endorse you. A loyal aide steadies your energy and stress
+- Call any of them once a month from the "People who matter" page
+- The daily challenge is unchanged and has no cast. Careers from earlier versions meet their cast the next day, and keep the rival they already have
+
 ## 0.7.0, state office and quieter years
 
 - Serve in the State House or the State Senate. The statehouse is a third map: every seat on the floor, colored by how each group leans on the bill you pick. Tap a group to listen, make your case or trade a vote

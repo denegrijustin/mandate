@@ -199,6 +199,16 @@ export interface Deal { id: string; backer: string; pledge: string; areaId: stri
 export interface Fallout { id: string; deal: string; kind: 'found' | 'story' | 'proof' | 'rival' | 'leak' | 'jobs' | 'council' | 'ads'; day: Day }
 /** `word` is how far companies trust your promises, 0 to 100. */
 export interface Backers { word: number; ties: Record<string, number>; offers: BackerOffer[]; deals: Deal[]; fallout: Fallout[]; nextOffer: Day }
+/** The people who stay with you for a whole career. `bond` runs from -1 to 1. */
+export type CastRole = 'aide' | 'rival' | 'reporter';
+export interface CastMember { role: CastRole; name: string; portrait: number; /** Age on the first day. */ age: number; bond: number; job: string; /** 'gone' has left public life for good. */ place: 'near' | 'away' | 'gone'; since: Day; /** Who held the part before. */ before?: string }
+/** What you did on the night before the race. */
+export interface OpeningPick { podium: 'memo' | 'trap' | 'people'; hall: 'purse' | 'neighbors' | 'deal'; quote: 'fight' | 'serve' | 'dare' }
+export interface CastMemory { id: string; day: Day; who: CastRole; key: string; text: string; tone: 'good' | 'bad' | 'plain' }
+export interface CastScene { id: string; template: string; opened: Day; expires: Day; status: 'open' | 'done' | 'lapsed'; choice: string | null; result: string }
+export interface CastLine { id: string; day: Day; who: CastRole; text: string }
+/** `facts` lists every scene seen and choice made. `mark` and `counted` say how much of the record they have already reacted to. */
+export interface Story { cast: Record<CastRole, CastMember>; opening: OpeningPick | null; /** The part of town whose community center you stood up for. */ center?: string; facts: string[]; memories: CastMemory[]; scenes: CastScene[]; lines: CastLine[]; next: Day; mark: number; counted: number; calls: Partial<Record<CastRole, Day>> }
 export type ChallengeKind = 'primary' | 'hundred';
 export type TwistId = 'broke' | 'tough' | 'late' | 'tired' | 'cold' | 'doubt' | 'storm' | 'rival';
 export interface Challenge { date: string; kind: ChallengeKind; twist: TwistId; end: Day; result: { score: number; parts: { label: string; points: number; of: number }[] } | null }
@@ -217,6 +227,7 @@ export interface GameState {
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
   careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
   /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
+  /** Missing in daily challenges, and in careers begun before 0.9.0 until their next day. */ story?: Story;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -254,6 +265,8 @@ export type Command =
   | { type: 'field.recall'; unitId: string }
   | { type: 'field.deal' }
   | { type: 'moment.answer'; id: string; choice: string }
+  | { type: 'cast.answer'; id: string; choice: string }
+  | { type: 'cast.call'; who: CastRole }
   | { type: 'goal.swap'; id: string }
   | { type: 'power.use'; id: PowerId; target: string | null }
   | { type: 'backer.accept'; id: string; style: DealStyle }

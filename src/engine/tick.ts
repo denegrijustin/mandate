@@ -23,6 +23,7 @@ import { dailyField, weeklyField } from './field.ts';
 import { dailyMetro, hasMetro, leaveMetro, monthlyMetro, weeklyMetro } from './metro.ts';
 
 import { dailyBackers } from './backers.ts';
+import { dailyCast } from './cast.ts';
 import { dailyGoals } from './goals.ts';
 import { noteOffice, teaches } from './powers.ts';
 import { dailyTwist, settleDaily } from './daily.ts';
@@ -50,7 +51,7 @@ export function tick(s: GameState) {
   }
   if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); monthlyMetro(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
   if (isSeason(m, d)) { if (isQuiet(s)) seasonRoutine(s); if (s.pace.held.length && s.office.id !== 'resident') s.interrupts.push({ id: `int-${s.nextId++}`, day: s.day, level: 'result', title: 'Season review', detail: `${s.pace.held.length} smaller ${s.pace.held.length === 1 ? 'thing' : 'things'} happened while you worked. None needed you right away.`, link: 'review' }); }
-  standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
+  dailyCast(s); standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
 }
 function openRace(s: GameState, y: number) {
   const r = s.race;
