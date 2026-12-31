@@ -6,6 +6,7 @@ import { batchable, problem } from './proposals.ts';
 import { money } from './core.ts';
 import { active, momentView, openMoment } from './field.ts';
 import { canAct } from './metro.ts';
+import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
@@ -17,6 +18,7 @@ export function today(s: GameState): TodayItem[] {
   const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
   if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
   const m = openMoment(s); if (m) add({ id: m.id, title: momentView(s, m).title, why: 'It will not wait. Answer on the map.', link: 'map', due: m.expires, score: 240 });
+  for (const o of s.backers.offers) add({ id: o.id, title: `Answer ${company(s, o.backer).name}`, why: `${money(o.amount)} for a promise to ${promiseText(s, o)}.`, link: `offer:${o.id}`, due: o.expires, score: 54 + Math.max(0, 20 - (o.expires - s.day)) });
   if (canAct(s)) {
     const g = s.metro, t = g.table, st = g.stadium;
     for (const p of g.prizes) if (p.status === 'open' && !p.passed && !p.offer && !p.proposalId) add({ id: p.id, title: `Make a pitch to ${p.name}`, why: `About ${p.jobs.toLocaleString('en-US')} jobs. Your neighbors are bidding.`, link: `prize:${p.id}`, due: p.closes, score: 52 + Math.max(0, 40 - (p.closes - s.day)) });

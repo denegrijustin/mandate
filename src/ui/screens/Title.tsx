@@ -4,6 +4,7 @@ import { getApp, say, start } from '../../app/store.ts';
 import { fromText } from '../../engine/save.ts';
 import { Btn } from '../kit.tsx';
 import { loadUs, US_H, US_W, type UsData } from '../../app/places.ts';
+import { DailyCard } from './Daily.tsx';
 import { Create } from './Create.tsx';
 import { Road } from '../../assets/registry.tsx';
 
@@ -32,7 +33,7 @@ export function Title() {
   if (view === 'load') return <main className="page"><h1>Saved careers</h1><SaveList /><div><h2>Try a situation</h2><Demos /></div><div className="actions"><Btn onClick={() => setView('home')}>Back</Btn><ImportButton /></div></main>;
   return <main className="title"><div className="title-map" aria-hidden="true">{us && <svg viewBox={`0 0 ${US_W} ${US_H}`} preserveAspectRatio="xMidYMid meet">{us.states.map((s) => <path key={s.id} d={s.d} fill="none" stroke="var(--paper-line)" strokeWidth="1.2" />)}</svg>}</div>
     <div><h1>Mandate</h1><p style={{ fontFamily: 'var(--serif)', fontSize: '1.3rem', marginTop: '.75rem' }}>Pick any town in the United States. Almost nobody there knows your name. The mayor’s seat is open.</p></div>
-    <Road />
+    <Road /><DailyCard us={us} />
     <div className="stack">{last && <Btn kind="gold" block onClick={() => latest().then((r) => { if (!r) { say('No readable save was found.', true); return; } start(r.state); if (r.skipped) say(`${r.skipped} damaged save${r.skipped > 1 ? 's were' : ' was'} skipped.`); }).catch((e: Error) => say(e.message, true))}>Continue: {last.name}, {last.date}</Btn>}
       <Btn kind={last ? '' : 'gold'} block onClick={() => setView('new')}>Start a new career</Btn><Btn block onClick={() => setView('guided')}>Start in Olathe, the most detailed city</Btn><Btn block onClick={() => setView('load')}>Load or import</Btn><p className="small" style={{ color: 'var(--ink-soft)' }}>Your careers stay on this device. The people and events are fictional. Issues can come from one news search.</p></div></main>;
 }

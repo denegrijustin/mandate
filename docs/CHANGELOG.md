@@ -1,5 +1,28 @@
 # Release notes
 
+## 0.6.0, company money
+
+- Local companies offer to pay for your campaign if you promise them something. Take the money in secret, take less of it in the open, ask for more, or say no quietly or in public
+- The companies fit the place. Oil in Midland, cars in Detroit, casinos in Las Vegas, wine country in Napa, freight and cattle in Olathe. Every state has its own. Each has a name, a contact, a home town and a history there
+- They ask for what the town is already arguing about: a football stadium when the lease runs out, a big development, a data campus, a truck route
+- Win, and they come to collect. Keep your word, ask for time once, or double-cross them. Some ordinary decisions and budgets also keep or break a promise, and the game warns you first
+- Turning on a company wins applause that day and you keep the money. Then they pay for your next opponent, and release a recording, move jobs away, turn council members or run ads. Other companies offer you less
+- A secret deal can come out even if you keep it. A reporter calls, and you choose what to say
+- Grudges and promises follow you to every later race and office
+- No helper ever takes company money or answers a company for you
+- All companies are made up. The game says plainly that this is a crime in real life
+- Saves from earlier versions open with no debts
+
+## 0.5.0, goals, abilities and the daily challenge
+
+- Three short goals each month, such as gaining ground in one area, winning a council vote or landing an employer. They sit on the Office and Map screens, never stop the clock and cost nothing if you miss them. Trade one a month for another
+- Goals earn clout. Clout pays for ten abilities, from a small-donor drive to calling in a favor before a vote. Each needs time before you can use it again
+- Each office teaches its own abilities, and you keep them. A mayor who came up through the council or the statehouse has tools that others lack. Leading the region teaches one too
+- No ability hires, signs or approves anything
+- A daily challenge on the title screen. The date picks the town, the candidate and a twist, so everyone gets the same start. Win a primary in nine weeks or make the most of 100 days as mayor, for a score out of 1,000. It works offline, and scores stay on your device. Copy your result to compare with someone
+- The challenge has its own save, so it never replaces a career
+- Saves from earlier versions open with goals ready and past offices remembered
+
 ## 0.4.0, metro government
 
 - The Map tab now has two views, City and Metro. The metro shows the real cities around you, with real outlines and state lines. Olathe has eleven neighbors on both sides of the Kansas and Missouri line, and every other town gets its own

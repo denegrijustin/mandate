@@ -7,6 +7,7 @@ import { overallApproval } from './opinion.ts';
 import { submit } from './proposals.ts';
 import { THEME } from './content/themes.ts';
 import { itemOf, settleStance } from './agenda.ts';
+import { dealTemplate, lapseDecision, settleDecision } from './backers.ts';
 type Decision = Extract<Payload, { kind: 'decision' }>;
 const byId = new Map(EVENTS.map((e) => [e.id, e])), local = new WeakMap<object, Map<string, EventTemplate>>();
 /** Fits a shared story to the town: its size, its neighbors and its weather. */
@@ -17,7 +18,7 @@ export function localize(s: GameState, t: EventTemplate, tag = ''): EventTemplat
   const out: EventTemplate = { ...t, title: tx(t.title), text: tx(t.text), ifNothing: tx(t.ifNothing), evidence: tx(t.evidence), dissent: tx(t.dissent), lapse: t.lapse.map(fx), options: t.options.map((o) => ({ ...o, label: tx(o.label), detail: tx(o.detail), upside: tx(o.upside), downside: tx(o.downside), ...(o.general ? { general: cash(s, o.general) } : {}), ...(o.office ? { office: payCash(s, o.office) } : {}), effects: o.effects.map(fx) })) };
   if (!tag) m.set(key, out); return out;
 }
-export const templateOf = (id: string, s: GameState): EventTemplate | undefined => { if (id.startsWith('issue:')) return themeTemplate(s, id.slice(6)); const t = byId.get(id); return t && localize(s, t); };
+export const templateOf = (id: string, s: GameState): EventTemplate | undefined => { if (id.startsWith('issue:')) return themeTemplate(s, id.slice(6)); if (/^(deal|story):/.test(id)) return dealTemplate(s, id); const t = byId.get(id); return t && localize(s, t); };
 const WORST: Partial<Record<IssueId, EventTemplate['areaBy']>> = { roads: { metric: 'roads', order: 'lowest' }, housing: { metric: 'affordability', order: 'lowest' }, safety: { metric: 'safety', order: 'lowest' }, parks: { metric: 'parks', order: 'lowest' }, storm: { metric: 'stormwater', order: 'lowest' }, transit: { metric: 'congestion', order: 'highest' }, growth: { metric: 'affordability', order: 'highest' }, taxes: { metric: 'parks', order: 'lowest' } };
 /** A decision built from what people are raising. The same three answers appear on the campaign trail and in office. */
 export function themeTemplate(s: GameState, id: string): EventTemplate | undefined {
@@ -88,6 +89,7 @@ export function executeDecision(s: GameState, p: Proposal, pay: Decision) {
   if (t.id.startsWith('issue:')) settleStance(s, t.id.slice(6), o.id, ev.id);
   if (t.id === 'siren') s.readiness = clamp(s.readiness + (o.id === 'network' ? 9 : 3), 0, 100);
   news(s, t.issue === 'growth' ? 'watch' : 'ledger', headline(s, plain(o.label), pay.areaId), `${o.detail} ${o.general ? `Cost: ${money(o.general)}. ` : ''}${o.downside}`, ev.id, p.areaIds);
+  settleDecision(s, t.id, o.id, ev.id);
 }
 const plain = (x: string) => x.replace(' (your position)', '');
 const headline = (s: GameState, label: string, areaId: string | null) => `${s.office.id === 'mayor' ? 'City' : s.player.name} chooses: ${label.toLowerCase()}${areaId ? ` in ${areaName(s, areaId)}` : ''}`;
@@ -95,7 +97,7 @@ const headline = (s: GameState, label: string, areaId: string | null) => `${s.of
 export function onDecisionLapse(s: GameState, p: Proposal, pay: Decision) {
   const t = templateOf(pay.templateId, s); if (!t) return;
   const ev = record(s, { kind: 'decision', title: `No action: ${p.title}`, detail: t.ifNothing, causes: [p.causeId], areaIds: p.areaIds });
-  for (const e of t.lapse) apply(s, e, pay.areaId, `No action on ${p.title.toLowerCase()}`, ev.id);
+  for (const e of t.lapse) apply(s, e, pay.areaId, `No action on ${p.title.toLowerCase()}`, ev.id); lapseDecision(s, t.id, ev.id);
 }
 export function dailyEffects(s: GameState) {
   const due = s.pendingEffects.filter((e) => e.day <= s.day); if (!due.length) return;

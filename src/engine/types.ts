@@ -165,6 +165,24 @@ export interface Stadium { team: string; home: string; cost: Money; leaseEnds: D
 export interface MetroNote { id: string; day: Day; cityId: string; tone: 'good' | 'bad' | 'plain'; text: string }
 export interface Metro { towns: MetroTown[]; lines: string[]; cities: MetroCity[]; trips: Trip[]; prizes: Prize[]; nextPrize: Day; table: Table | null; meets: Day; results: MetroResult[]; compacts: Compact[]; chair: string; running: boolean; stadium: Stadium | null; log: MetroNote[] }
 
+export type GoalKind = 'race' | Exclude<OfficeId, 'resident'>;
+export interface Goal { id: string; template: string; /** The area, person, city or employer it is about. */ ref: string | null; start: number; target: number; status: 'open' | 'met' }
+/** This month's goals. `mark` is the next ID when they were set, so anything numbered from there on is new. */
+export interface Goals { kind: GoalKind | null; opened: Day; until: Day; mark: number; items: Goal[]; swapped: boolean; last: string[]; met: number; sweeps: number }
+export type PowerId = 'push' | 'donors' | 'answer' | 'open-door' | 'colleague' | 'address' | 'fix-week' | 'favor' | 'convene' | 'grant';
+export interface Powers { clout: number; held: (Exclude<OfficeId, 'resident'> | 'chair')[]; used: Partial<Record<PowerId, Day>> }
+export type DealStyle = 'quiet' | 'open';
+/** Campaign money from a local company, in return for a promise. */
+export interface BackerOffer { id: string; backer: string; pledge: string; areaId: string | null; amount: Money; opened: Day; expires: Day; pushed: boolean }
+/** A promise made for money. `call` is the day they come to collect, once you hold office. */
+export interface Deal { id: string; backer: string; pledge: string; areaId: string | null; amount: Money; style: DealStyle; made: Day; raceId: string; call: Day | null; stalled: boolean; status: 'open' | 'called' | 'kept' | 'broken' | 'void'; ended: Day | null; /** Voters know about it. */ exposed: boolean; how: string }
+export interface Fallout { id: string; deal: string; kind: 'found' | 'story' | 'proof' | 'rival' | 'leak' | 'jobs' | 'council' | 'ads'; day: Day }
+/** `word` is how far companies trust your promises, 0 to 100. */
+export interface Backers { word: number; ties: Record<string, number>; offers: BackerOffer[]; deals: Deal[]; fallout: Fallout[]; nextOffer: Day }
+export type ChallengeKind = 'primary' | 'hundred';
+export type TwistId = 'broke' | 'tough' | 'late' | 'tired' | 'cold' | 'doubt' | 'storm' | 'rival';
+export interface Challenge { date: string; kind: ChallengeKind; twist: TwistId; end: Day; result: { score: number; parts: { label: string; points: number; of: number }[] } | null }
+
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
   day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean; assist: Assist; funding: Funding;
@@ -177,7 +195,7 @@ export interface GameState {
   race: Race | null; elected: { office: OfficeId; start: Day; areaIds: string[] } | null; incoming: { name: string; start: Day } | null; innerCircle: { personId: string; from: string }[]; night: ElectionNight | null; elections: ElectionRecord[];
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
-  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field; metro: Metro;
+  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -215,6 +233,13 @@ export type Command =
   | { type: 'field.recall'; unitId: string }
   | { type: 'field.deal' }
   | { type: 'moment.answer'; id: string; choice: string }
+  | { type: 'goal.swap'; id: string }
+  | { type: 'power.use'; id: PowerId; target: string | null }
+  | { type: 'backer.accept'; id: string; style: DealStyle }
+  | { type: 'backer.push'; id: string }
+  | { type: 'backer.decline'; id: string; loud: boolean }
+  | { type: 'backer.meet'; id: string }
+  | { type: 'deal.cross'; id: string }
   | { type: 'metro.survey'; towns: MetroTown[]; lines: string[] }
   | { type: 'metro.send'; unitId: string; cityId: string; task: TripTask }
   | { type: 'metro.bid'; prizeId: string; offer: Offer }

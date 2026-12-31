@@ -2,6 +2,8 @@
 
 A single-player political career simulation. Tap anywhere on a US map and begin as an unknown resident of that town, campaigning on the issues people there raise. Olathe, Kansas is the most detailed place. This release covers city and metro government: run for mayor, hire a team, sign or refuse what they bring you, negotiate projects, get through storms and budgets, and face voters again.
 
+Each day also brings a short challenge that starts the same for everyone.
+
 It runs in a browser, saves on your device, and needs no account, service or connection after the first load.
 
 ## Play

@@ -1,0 +1,7 @@
+/* Monthly goals, abilities and the daily challenge. */
+.goals, .powers { display: grid; gap: .5rem; } .goal { border-bottom: 1px solid var(--paper-line); padding: .35rem 0 .6rem; } .goal > button { display: block; width: 100%; min-height: var(--tap); padding: .2rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; } .goal small { display: block; margin-top: .3rem; color: var(--ink-soft); font-size: .88rem; } .goal .meter { margin-top: .4rem; }
+.goal-top { display: flex; gap: .6rem; align-items: baseline; } .goal-top .tag { flex: none; } .goal.met b { color: var(--green); }
+.powers > li { border: 1px solid var(--paper-line); border-radius: var(--radius); background: var(--field); padding: .7rem .8rem; } .powers > li.off { background: none; border-style: dashed; } .use { display: flex; gap: .6rem; align-items: end; margin-top: .6rem; } .use .field { min-width: 0; } .use select { width: 100%; }
+.clout { display: flex; gap: .8rem; align-items: center; } .clout b { font: 700 2.6rem/1 var(--label); color: var(--gold-deep); }
+.daily-card { border: 1.5px solid var(--gold); border-radius: var(--radius); padding: .9rem 1rem 1rem; display: grid; gap: .55rem; } .daily-card h2 { font-size: 1.4rem; }
+.daily-score { text-align: center; } .daily-score > p:first-child { font-size: 2.2rem; line-height: 1; color: var(--gold-deep); letter-spacing: .15em; } .daily-score small { font-size: .45em; font-weight: 600; }

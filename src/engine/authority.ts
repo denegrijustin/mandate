@@ -42,7 +42,9 @@ export function assertPlayer(actor: Actor, what: string) {
 export type Approver = Actor | 'standing';
 const STANDING: Partial<Record<Proposal['kind'], AssistId>> = { decision: 'answer', appointment: 'hire', budget: 'budget', emergency: 'repairs' };
 /** Whether the player switched on standing approval for this kind of request. Projects have none, and reserved items never qualify. */
-export const standing = (s: GameState, p: Proposal) => { const k = STANDING[p.kind]; return !!k && s.assist[k] && !p.tagged && !s.retired; };
+/** A promise made for money, or the story about one, is personal. The game never answers it for you. */
+export const personal = (p: Proposal) => p.payload.kind === 'decision' && /^(deal|story):/.test(p.payload.templateId);
+export const standing = (s: GameState, p: Proposal) => { const k = STANDING[p.kind]; return !!k && !personal(p) && s.assist[k] && !p.tagged && !s.retired; };
 /** True while the game may still settle it. Anything the player chose, changed or set aside stays with the player. */
 export const coveredBy = (s: GameState, p: Proposal) => standing(s, p) && p.status === 'pending' && p.rev === 1 && p.ownerId !== 'player';
 /** The player gets a few days to step in first, or one day for storm repairs. */
