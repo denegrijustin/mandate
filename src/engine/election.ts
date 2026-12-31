@@ -8,7 +8,8 @@ import { clamp, normal, peekNormal, roll } from './rng.ts';
 import { area, interrupt, learn, news, pct, post, record, shiftOpinion } from './core.ts';
 import { registered, shares, turnoutRate } from './campaign.ts';
 import { endCampaignStaff, rememberInnerCircle } from './staffing.ts';
-import { termStart } from './calendar.ts';
+import { isCongress, startDay } from './calendar.ts';
+import { slice } from './congress.ts';
 
 /** Splits a whole number by weights and keeps the exact total. */
 export function apportion(total: number, weights: number[]): number[] {
@@ -21,9 +22,9 @@ export function castVotes(s: GameState, r: Race): PrecinctResult[] {
   const live = r.candidates.filter((c) => !c.eliminated), st = 'votes', city = Object.fromEntries(live.map((c) => [c.id, normal(s.rng, st, 0, 0.1)]));
   const areaShock = Object.fromEntries(r.areaIds.map((a) => [a, Object.fromEntries(live.map((c) => [c.id, normal(s.rng, st, 0, 0.08)]))])), mood = clamp(normal(s.rng, st, 1, 0.07), 0.8, 1.25);
   // A statewide race is counted county by county. Each county keeps some of its real lean within its region.
-  const at = placeOf(s), big = wide(r.office), map = big ? stateMap(at.state)! : null, ballotScale = at.ballotScale, PRECINCTS: { id: string; area: string; popShare: number; tilt?: number }[] = map ? map.counties.map((c) => ({ id: c.id, area: c.region, popShare: c.pop, tilt: (c.lean - map.regions.find((x) => x.id === c.region)!.lean) * PULL * 0.8 })) : at.precincts;
+  const at = placeOf(s), big = wide(r.office), map = big ? stateMap(at.state)! : null, ballotScale = at.ballotScale, part = slice(s, r.office), PRECINCTS: { id: string; area: string; popShare: number; tilt?: number }[] = map ? map.counties.map((c) => ({ id: c.id, area: c.region, popShare: c.pop, tilt: (c.lean - map.regions.find((x) => x.id === c.region)!.lean) * PULL * (isCongress(r.office) ? 1.05 : 0.8) })) : at.precincts;
   return PRECINCTS.filter((p) => r.areaIds.includes(p.area)).map((p) => {
-    const a = area(s, p.area), share = p.popShare / PRECINCTS.filter((x) => x.area === p.area).reduce((n, x) => n + x.popShare, 0), reg = registered(a.pop * share);
+    const a = area(s, p.area), share = p.popShare / PRECINCTS.filter((x) => x.area === p.area).reduce((n, x) => n + x.popShare, 0), reg = registered(a.pop * share * part);
     const shock = Object.fromEntries(live.map((c) => [c.id, city[c.id]! + areaShock[p.area]![c.id]! + normal(s.rng, st, 0, 0.09) + (p.tilt ?? 0) * (c.party === 'Democratic' ? 1 : c.party === 'Republican' ? -1 : 0)])), w: Record<string, number> = Object.fromEntries(live.map((c) => [c.id, 0])); let ballots = 0;
     for (const k of Object.keys(a.cohorts) as CohortId[]) { const v = reg * a.cohorts[k] * turnoutRate(s, r, p.area, k) * mood, sh = shares(s, r, p.area, k, shock); ballots += v; for (const c of live) w[c.id]! += v * sh[c.id]!; }
     ballots = Math.min(reg, Math.round(ballots * clamp(normal(s.rng, st, 1, 0.05), 0.8, 1.2)));
@@ -35,7 +36,7 @@ export function castVotes(s: GameState, r: Race): PrecinctResult[] {
 }
 export function openNight(s: GameState, r: Race) {
   const precincts = castVotes(s, r), live = r.candidates.filter((c) => !c.eliminated);
-  s.night = { raceId: r.id, office: r.office, title: r.title, kind: r.phase, day: s.day, minute: 0, end: Math.max(...precincts.map((p) => p.reportAt)) + 6, registered: r.areaIds.reduce((n, a) => n + registered(area(s, a).pop), 0), precincts, candidateIds: live.map((c) => c.id), names: Object.fromEntries(live.map((c) => [c.id, c.name])), calledFor: null, calledAt: null, speech: 'none', finished: false };
+  s.night = { raceId: r.id, office: r.office, title: r.title, kind: r.phase, day: s.day, minute: 0, end: Math.max(...precincts.map((p) => p.reportAt)) + 6, registered: r.areaIds.reduce((n, a) => n + registered(area(s, a).pop * slice(s, r.office)), 0), precincts, candidateIds: live.map((c) => c.id), names: Object.fromEntries(live.map((c) => [c.id, c.name])), calledFor: null, calledAt: null, speech: 'none', finished: false };
   if (!live.some((c) => c.isPlayer)) { finishNight(s); return; }
   interrupt(s, 'election', r.phase === 'primary' ? 'Primary election night' : 'Election night', `Polls close at 7:00 PM. Results come in by ${wide(r.office) ? 'county' : 'precinct'}.`, 'night');
 }
@@ -95,10 +96,10 @@ export function certify(s: GameState) {
       const tie = e.totals[0]!.votes === e.totals[1]!.votes; if (!tie) e.totals.sort((a, b) => b.votes - a.votes); e.ballots = e.totals.reduce((n, t) => n + t.votes, 0); e.turnout = e.ballots / e.registered; e.winnerIds = [e.totals[0]!.id];
       e.recount = tie ? 'The recount ended in a tie, settled by lot (provisional rule).' : before === e.totals[0]!.id ? 'A recount confirmed the winner.' : 'A recount changed the winner.'; if (e.playerRan) interrupt(s, 'result', 'Recount finished', e.recount, 'result');
     }
-    if (e.kind !== 'general') continue; const year = new Date(e.day * 86400000).getUTCFullYear(), start = termStart(year + 1);
-    if (e.winnerIds[0] === 'player') { s.elected = { office: e.office, start, areaIds: Object.keys(e.byArea) }; interrupt(s, 'result', 'Your victory is official', e.office === 'mayor' ? 'You can start building your team now. Nobody starts until you take office.' : wide(e.office) && s.office.id !== 'governor' ? 'You can name your cabinet now. Lawmakers vote on each name after you take office.' : 'You take office in January.', e.office === 'mayor' ? 'team' : wide(e.office) && s.office.id !== 'governor' ? 'cabinet' : null); if (wide(e.office)) readySlates(s); }
+    if (e.kind !== 'general') continue; const year = new Date(e.day * 86400000).getUTCFullYear(), start = startDay(e.office, year + 1), gov = e.office === 'governor';
+    if (e.winnerIds[0] === 'player') { s.elected = { office: e.office, start, areaIds: Object.keys(e.byArea) }; interrupt(s, 'result', 'Your victory is official', e.office === 'mayor' ? 'You can start building your team now. Nobody starts until you take office.' : gov && s.office.id !== 'governor' ? 'You can name your cabinet now. Lawmakers vote on each name after you take office.' : isCongress(e.office) ? 'You are sworn in on January 3.' : 'You take office in January.', e.office === 'mayor' ? 'team' : gov && s.office.id !== 'governor' ? 'cabinet' : null); if (gov) readySlates(s); }
     // Someone else moves into the governor's office, and old statehouse colleagues will deal with them.
-    if (wide(e.office) && e.winnerIds[0] !== 'player' && s.capitol && s.office.id !== 'governor') { const w = s.race?.candidates.find((c) => c.id === e.winnerIds[0]); if (w && w.name !== s.capitol.governor.name) Object.assign(s.capitol.governor, { name: w.name, portrait: w.portrait, party: w.party === 'Democratic' ? 'Democratic' : 'Republican', position: { ...w.position }, tie: partyOf(s) === w.party ? 0 : -0.15 }); }
+    if (gov && e.winnerIds[0] !== 'player' && s.capitol && s.office.id !== 'governor') { const w = s.race?.candidates.find((c) => c.id === e.winnerIds[0]); if (w && w.name !== s.capitol.governor.name) Object.assign(s.capitol.governor, { name: w.name, portrait: w.portrait, party: w.party === 'Democratic' ? 'Democratic' : 'Republican', position: { ...w.position }, tie: partyOf(s) === w.party ? 0 : -0.15 }); }
     if (e.office === 'mayor' && e.winnerIds[0] !== 'player') s.incoming = { name: e.totals[0]!.name, start };
     if (s.race?.id === e.raceId) { leaveRaceStaff(s); const left = s.finance.balances.campaign; if (left > 0) post(s, 'campaign', -left, 'Leftover money given to local charities'); s.race = null; }
   }

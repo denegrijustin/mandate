@@ -42,6 +42,8 @@ The live GDELT search API was tried first and dropped: it answers slowly, limits
 
 **State works** (`works.ts`, `content/works.ts`, `ui/screens/StateWorks.tsx`). `state.gov.works` holds what the governor builds, two sites a region, with this year's money and one open request. It uses the same `Building` shape and the same drawings as the town. Upkeep comes out of `bookNet()`, so it shows up when you write a budget. While you are governor the six town groups move opinion only in your own town, and they stop sending requests.
 
+**Congress** (`congress.ts`, `content/congress.ts`, `ui/screens/Congress.tsx`). `state.congress` holds the seat, the district (a list of region ids), groups, bills, votes, the committee, the spending bill and federal projects. It reuses the regions in `state.gov`, which is why a run for Congress creates them. `wide(office)` means governor or Congress. `isHigh` also includes state legislators, so do not use it to pick a map. `feelUs()` is the only source of how a group leans. Everything moves in the daily step.
+
 **State maps.** `tools/geo/build_state_maps.mjs` groups counties into regions and writes `counties.json` for the engine and one outline file per state for the screen. Regions and counties sit in the same order in both, and a test checks it.
 
 **Quiet years** (`pace.ts`). `interrupt()` asks `canWait()` before it stops the clock. Held items sit in `state.pace.held` until the season review. Links that need an answer are never held. **Play clock** (`app/clock.ts`) is outside the save and the engine, so it cannot change a career.

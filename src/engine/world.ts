@@ -6,8 +6,10 @@ import { emptyPace } from './pace.ts';
 import { govInfo } from './content/governor.ts';
 import { takeGov } from './governor.ts';
 import { FILE_BY, takeSeat } from './capitol.ts';
+import { takeUs } from './congress.ts';
+import { usInfo } from './content/congress.ts';
 import { clamp, int, normal, pick } from './rng.ts';
-import { filingDay, fmtDate, isState, parts, termStart } from './calendar.ts';
+import { filingDay, fmtDate, isCongress, isState, parts, startDay, termStart } from './calendar.ts';
 import { interrupt, newId, news, record } from './core.ts';
 import { personName } from './people.ts';
 import { startRace } from './campaign.ts';
@@ -23,13 +25,14 @@ import { emptyBackers } from './backers.ts';
 import { newTown } from './town.ts';
 import { applyOpening, newStory } from './cast.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
-export const SCHEMA = 10, GAME_VERSION = '0.11.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 11, GAME_VERSION = '0.12.0', DATA_VERSION = 'us-2027.1';
 
 export type StartOffice = GameState['origin']['office'];
 /** When a career that begins with this office starts, and the election it follows or runs in. */
 export function firstDay(place: PlaceSeed | null | undefined, office: StartOffice, start: 'campaign' | 'office'): { day: number; year: number } {
-  const at = placeFrom(place), k = isState(office) ? chamberOf(at.state, office, at.id) : office === 'governor' ? govInfo(at.state) : { every: 4, rem: 3 }; if (!k) throw new EngineError('invalid', 'That office does not exist in this state.');
-  let y = start === 'campaign' || office === 'mayor' ? 2027 : 2026; while (y % k.every !== k.rem) y++; return { year: y, day: start === 'campaign' ? filingDay(y) : termStart(y + 1) };
+  const at = placeFrom(place), k = isState(office) ? chamberOf(at.state, office, at.id) : office === 'governor' ? govInfo(at.state) : { every: 4, rem: 3 }; if (!k && !isCongress(office)) throw new EngineError('invalid', 'That office does not exist in this state.');
+  if (isCongress(office)) { const u = usInfo(at.state, office); if (!u) throw new EngineError('invalid', 'That office does not exist here.'); let n = start === 'campaign' ? 2027 : 2026; while (!u.votes(n)) n++; return { year: n, day: start === 'campaign' ? filingDay(n) : startDay(office, n + 1) }; }
+  let y = start === 'campaign' || office === 'mayor' ? 2027 : 2026; while (y % k!.every !== k!.rem) y++; return { year: y, day: start === 'campaign' ? filingDay(y) : termStart(y + 1) };
 }
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; /** Leave out to begin at city hall. */ office?: StartOffice; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];
@@ -65,7 +68,7 @@ export function createCareer(o: NewCareer): GameState {
     office: { id: 'resident', since: day, until: null }, pursuit: null, place: o.place ? structuredClone(o.place) : null, agenda: o.agenda ? structuredClone(o.agenda) : null, stances: {}, areas, people: {}, seats: {}, council: [], mayorName: '', managerName: '', clerkName: '', proposals: {}, policies: [], audit: [],
     finance: { balances: { ...start }, opening: { ...start }, ledger: [], debts: [], budget: { fy: y.y, mill: MILL_2026, depts }, adopted: null, revenueBase: { ...at.revenue }, years: [], ytd: { revenue: 0, expense: 0, debtService: 0 } },
     economy: { growth: 0.021, inflation: 0.026, interest: 0.041, unemployment: 0.036, salesIndex: 1, valueIndex: 1, costIndex: 1, confidence: 55, history: [] },
-    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? `Filed to run: ${at.offices[office]}` : office === 'mayor' ? 'Began as mayor' : `Began in office: ${at.offices[office]}` }], origin: { office, start: o.start }, pace: emptyPace(), capitol: null, gov: null, retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), backers: emptyBackers(), challenge: null,
+    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? `Filed to run: ${at.offices[office]}` : office === 'mayor' ? 'Began as mayor' : `Began in office: ${at.offices[office]}` }], origin: { office, start: o.start }, pace: emptyPace(), capitol: null, gov: null, congress: null, retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), backers: emptyBackers(), challenge: null,
   };
   if (!o.solo) { s.story = newStory(o.seed, day); s.town = newTown(day); }
   s.managerName = personName(s); s.clerkName = personName(s); s.mayorName = personName(s);
@@ -77,6 +80,7 @@ export function createCareer(o: NewCareer): GameState {
   const top = office === 'governor' ? govInfo(at.state)! : null;
   if (top) { if (o.age < top.age) throw new EngineError('invalid', `You must be ${top.age} to serve as governor of ${at.stateName}.`); const past = pastOf(s, 'governor'); s.careerLog.unshift({ day, text: past }); record(s, { kind: 'career', title: 'Before this story began', detail: `${past}. The game filled this in.` }); }
   if (k) { if (o.age < k.age) throw new EngineError('invalid', `You must be ${k.age} to serve in the ${k.name}.`); const past = pastOf(s, office); s.careerLog.unshift({ day, text: past }); record(s, { kind: 'career', title: 'Before this story began', detail: `${past}. The game filled this in.` }); }
+  const us = isCongress(office) ? usInfo(at.state, office)! : null; if (us) { if (o.age < us.age) throw new EngineError('invalid', `You must be ${us.age} to serve in the ${at.offices[office].split(',')[0]}.`); const past = pastOf(s, office); s.careerLog.unshift({ day, text: past }); record(s, { kind: 'career', title: 'Before this story began', detail: `${past}. The game filled this in.` }); }
   if (campaign) { startRace(s, office, year); s.careerLog.at(-1)!.text = office === 'mayor' ? `Filed to run for mayor of ${at.name}` : `Filed to run: ${at.offices[office]}`; interrupt(s, 'notice', 'Welcome to the race', s.assist.week ? 'Your first week is planned. Press play to begin.' : 'Plan your first week, then press play.', 'race'); }
   else if (k && isState(office)) {
     s.office = { id: office, since: day, until: termStart(year + 1 + k.every) }; makePromises(s, s.player.priorities, s.office.until! - 30); takeSeat(s, office);
@@ -84,6 +88,9 @@ export function createCareer(o: NewCareer): GameState {
   } else if (top) {
     s.office = { id: 'governor', since: day, until: termStart(year + 1 + top.every) }; takeGov(s, false); makePromises(s, s.player.priorities, s.office.until! - 30);
     record(s, { kind: 'career', title: `You take office: ${at.offices.governor}`, importance: 3 }); news(s, 'prairie', `${s.player.name} sworn in as governor`, `The new governor leads a state of ${Math.round(s.gov!.regions.reduce((n, r) => n + r.pop, 0) / 1e5) / 10} million people.`); interrupt(s, 'result', `Welcome to ${at.info.capital}`, 'Name your cabinet, write a budget by February 15 and pick one big plan for the year.', 'government');
+  } else if (us && isCongress(office)) {
+    s.office = { id: office, since: day, until: startDay(office, year + 1 + us.every) }; takeUs(s, office); makePromises(s, s.player.priorities, s.office.until! - 30);
+    record(s, { kind: 'career', title: `You take office: ${at.offices[office]}`, importance: 3 }); news(s, 'prairie', `${s.player.name} sworn in to Congress`, `The new ${us.member} is one of ${us.seats} in the ${us.short}.`); interrupt(s, 'result', 'Welcome to Washington', 'Pick a committee, plan your weeks, and place your first projects at home.', 'congress');
   } else {
     s.office = { id: 'mayor', since: day, until: termStart(2032) }; s.mayorName = s.player.name; takeOffice(s); makePromises(s, s.player.priorities, s.office.until! - 30);
     record(s, { kind: 'career', title: `You take office: ${at.offices.mayor}`, importance: 3 }); news(s, 'ledger', `${s.player.name} sworn in as mayor`, 'The new mayor leads a seven-member council. The city manager runs daily operations.'); interrupt(s, 'result', 'Welcome to city hall', 'Your transition briefing is ready.', 'briefing');
@@ -94,7 +101,7 @@ export function createCareer(o: NewCareer): GameState {
 /** A short, believable past for someone who starts above city hall. */
 function pastOf(s: GameState, office: StartOffice): string {
   const job = BACKGROUNDS[s.player.profession].name.toLowerCase(), p = placeOf(s), years = clamp(Math.round((s.player.age - 22) / 3), 1, 12);
-  return `${years} ${years === 1 ? 'year' : 'years'} as ${/^[aeiou]/.test(job) ? 'an' : 'a'} ${job} in ${p.name}, then ${office === 'governor' ? 'years raising money for hospitals and other people’s campaigns, in every corner of the state' : office === 'state-senate' ? 'time on the library board and two seasons running other people’s campaigns' : 'volunteer work on a neighborhood board'}`;
+  return `${years} ${years === 1 ? 'year' : 'years'} as ${/^[aeiou]/.test(job) ? 'an' : 'a'} ${job} in ${p.name}, then ${isCongress(office) ? 'years as the person every campaign in the state called first' : office === 'governor' ? 'years raising money for hospitals and other people’s campaigns, in every corner of the state' : office === 'state-senate' ? 'time on the library board and two seasons running other people’s campaigns' : 'volunteer work on a neighborhood board'}`;
 }
 /** Everything needed to begin this career again: same person, town, issues and world seed, on day one. */
 export function restartOptions(s: GameState): NewCareer {

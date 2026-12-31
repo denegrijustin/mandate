@@ -1,5 +1,6 @@
-import { isHigh } from './calendar.ts';
+import { isCongress, isHigh } from './calendar.ts';
 import { stateMap } from './statemap.ts';
+import { usDesk } from './congress.ts';
 import { desk } from './governor.ts';
 import { inSession } from './capitol.ts';
 import { isQuiet } from './pace.ts';
@@ -28,7 +29,7 @@ export const emptyField = (): Field => ({ ground: {}, tired: {}, units: [], riva
 export const racing = (s: GameState) => !!s.race && !s.race.candidates[0]!.eliminated && s.day < s.race.general;
 export const active = (s: GameState) => !s.retired && (racing(s) || s.office.id !== 'resident');
 /** Where orders can be given. A race for one district stays in that district until you hold another office. */
-export const fieldAreas = (s: GameState): string[] => (racing(s) && (s.office.id === 'resident' || s.race!.office === 'governor') ? s.race!.areaIds : turf(s).map((a) => a.id));
+export const fieldAreas = (s: GameState): string[] => (racing(s) && (s.office.id === 'resident' || s.race!.office === 'governor' || isCongress(s.race!.office)) ? s.race!.areaIds : turf(s).map((a) => a.id));
 /** True while the pieces stand on the map of the whole state. */
 export const statewide = (s: GameState) => !!fieldAreas(s)[0]?.startsWith('rg-');
 const board = (s: GameState) => (statewide(s) && s.gov ? s.gov.regions : s.areas);
@@ -146,7 +147,7 @@ function apply(s: GameState, areaId: string, fx: Fx, why: string, cityId?: strin
   if (fx.ground) push(s, areaId, fx.ground);
   if (me && s.race!.areaIds.includes(areaId)) { if (fx.known) me.known[areaId] = clamp((me.known[areaId] ?? 0) + fx.known, 0, 0.97); if (fx.like) me.persuasion[areaId] = clamp((me.persuasion[areaId] ?? 0) + fx.like, -0.4, 0.75); }
   if (me) { if (fx.standing) me.valence = clamp(me.valence + fx.standing, -0.4, 0.5); if (fx.volunteers) me.volunteers += fx.volunteers; if (foe && fx.rival) foe.valence += fx.rival; }
-  if (s.office.id !== 'resident') { if (fx.here) shiftOpinion(s, areaId, fx.here, why); if (fx.city) shiftOpinion(s, null, fx.city, why); if (fx.council) { const g = desk(s); if (g) for (const b of g.blocs) b.tie = clamp(b.tie + fx.council, -1, 1); else for (const c of s.council) c.relationship = clamp(c.relationship + fx.council, -1, 1); } }
+  if (s.office.id !== 'resident') { if (fx.here) shiftOpinion(s, areaId, fx.here, why); if (fx.city) shiftOpinion(s, null, fx.city, why); if (fx.council) { const g = desk(s) ?? usDesk(s); if (g) for (const b of g.blocs) b.tie = clamp(b.tie + fx.council, -1, 1); else for (const c of s.council) c.relationship = clamp(c.relationship + fx.council, -1, 1); } }
   if (fx.energy) s.player.energy = clamp(s.player.energy + fx.energy, 0, 100);
 }
 function resolve(s: GameState, m: Moment, o: MomentOption): string {
@@ -161,7 +162,7 @@ function openNew(s: GameState) {
   const f = s.field; if (f.moments.some((m) => m.status === 'open' || m.status === 'going')) return;
   const race = racing(s), storm = !race && s.office.id === 'mayor' ? s.storms.find((x) => x.stage === 'response') : undefined, gap = storm ? 2 : race ? 6 : 16, start = Math.max(f.lastMoment, race || s.office.id === 'resident' ? 0 : s.office.since);
   if (s.day - start < gap || (race && s.race!.general - s.day < 4)) return; if (roll(s.rng, 'moments') > (storm ? 0.5 : race ? 0.16 : 0.055)) return;
-  const kind = storm ? 'storm' : race ? (statewide(s) ? 'state-race' : 'race') : statewide(s) ? 'state' : 'office'; if ((kind === 'state' && desk(s)?.disaster) || (!race && !storm && (inSession(s) || (isQuiet(s) && roll(s.rng, 'moments') < 0.5)))) return;
+  const kind = storm ? 'storm' : race ? (statewide(s) ? 'state-race' : 'race') : isCongress(s.office.id) ? 'us' : statewide(s) ? 'state' : 'office'; if ((kind === 'state' && desk(s)?.disaster) || (!race && !storm && (inSession(s) || (isQuiet(s) && roll(s.rng, 'moments') < 0.5)))) return;
   const used = f.moments.map((m) => m.template), foe = [...foes(s)].sort((a, b) => (a.id < b.id ? -1 : 1)); if (!foe.length) return;
   const list = MOMENTS.filter((t) => (t.when === kind || (t.when === 'metro' && kind === 'office' && s.office.id === 'mayor' && s.metro.cities.length > 0)) && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race' || kind === 'state-race')); if (!list.length) return;
   const t: MomentTemplate = pick(s.rng, 'moments', list), rival = race ? s.field.rival?.name ?? foe[0]!.name : foe[0]!.name, places = storm ? storm.areas.map((a) => a.id) : race ? s.race!.areaIds : fieldAreas(s), areaId = pick(s.rng, 'moments', places.length ? places : fieldAreas(s));
@@ -195,7 +196,7 @@ function rivalWeek(s: GameState) {
 export function metWith(s: GameState, memberId: string) { const r = s.field.rival; if (r?.courting === memberId) { r.courting = null; r.note = 'Lost a friend on the council'; } }
 export const DEAL = { days: 60, meetings: 2, wait: 120 };
 export function deal(s: GameState): string {
-  const r = s.field.rival; if (!r || racing(s) || !['mayor', 'governor'].includes(s.office.id)) throw new EngineError('unauthorized', 'You can only make a deal between elections, as mayor or governor.');
+  const r = s.field.rival; if (!r || racing(s) || !['mayor', 'governor', 'us-house', 'us-senate'].includes(s.office.id)) throw new EngineError('unauthorized', 'You can only make a deal between elections, as mayor, governor or a member of Congress.');
   if (s.day < r.truce) throw new EngineError('limit', 'You already have a truce.'); if (r.asked && s.day - r.asked < DEAL.wait) throw new EngineError('limit', `${r.name} will not talk again so soon.`); if (s.player.attention < DEAL.meetings) throw new EngineError('limit', 'This takes two meetings. They reset on Monday.');
   s.player.attention -= DEAL.meetings; r.asked = s.day; learn(s, 'negotiation', 1); if (roll(s.rng, 'field') > dealOdds(s)) { r.note = 'Turned down a truce'; return `${r.name} listened, smiled and said no.`; }
   r.truce = s.day + DEAL.days; r.courting = null; r.note = 'Keeping to your truce'; for (const id of fieldAreas(s)) push(s, id, -0.05); record(s, { kind: 'moment', title: `You and ${r.name} agree to a truce`, detail: 'You gave them credit for an idea of theirs. They will stand down for two months.', importance: 2 }); return `Done. ${r.name} stands down for two months, and you share some credit.`;

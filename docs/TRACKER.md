@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.11.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, and 9, the opening night and the cast.
+Version 0.12.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, 9, the opening night and the cast, 10, the town you build, and 11, Congress.
 
 ## Section 03 of the brief
 
@@ -158,7 +158,7 @@ Known gaps
 
 ## Next
 
-The opening and recurring characters, then Congress.
+The presidential run, then a full term as president.
 
 ## Milestone 9, the opening night and the cast
 
@@ -179,5 +179,27 @@ Not done: portraits are still code-drawn placeholders, no scene has its own pict
 Asked for by JD: as fun as possible, in the style of Tropico, still driven by the political career.
 
 - Done: town model, 15 buildings, 12 orders, 6 groups, requests, campaign promises, ribbon cuttings, residents, the aide's advice, a ready-made town
-- Not done: buildings and orders for Congress or the presidency, standing orders for a governor, a national model; music; finished art
+- Not done: orders for Congress, buildings and orders for the presidency, standing orders for a governor, a national model; music; finished art
 - Unknown: whether a person finds it fun, and how it feels on a real iPhone
+
+## Milestone 11, Congress
+
+The next step on JD's ladder. The target of about four game years and 10 hours is Claude's proposal.
+
+| Item | State |
+|---|---|
+| House and Senate races in 50 states, real seat counts, terms, Senate classes and minimum ages | Works. Districts are the game's own groups of regions |
+| Skip to Congress, at the start or when a race opens | Works |
+| Federal projects on the state map, requests, naming, enlarging | Works. Eight kinds, three sites a region |
+| Bills, group counts, trades, floor, other chamber, president | Works |
+| Votes on other members' bills, holding out, party line | Works |
+| Committees, hearings, seniority, chair | Works |
+| Yearly spending bill and shutdowns | Works |
+| Successor as governor asks for favors | Works |
+
+Known gaps
+
+- No primary for Congress, no special elections and no redistricting
+- Party leadership is a rank with more pull, not a job such as speaker with its own screen
+- Congress has no scene art of its own
+- How long a term takes a person, and whether it is fun, is unknown

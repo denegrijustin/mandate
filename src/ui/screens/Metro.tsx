@@ -5,6 +5,7 @@ import { money, pct } from '../../engine/core.ts';
 import { areaName, placeOf } from '../../engine/place.ts';
 import { openMoment, statewide } from '../../engine/field.ts';
 import { desk } from '../../engine/governor.ts';
+import { usDesk } from '../../engine/congress.ts';
 import { MEASURE, PRIZE, STYLES, WANTS } from '../../engine/content/metro.ts';
 import { bench } from '../../engine/capitol.ts';
 import { hasMetro, activeCompact, canAct, chairName, chairSupport, chance, city, cityName, courting, envoys, HOME, metroName, metroPop, myMarks, myShare, offerCap, openMeasures, partners, stance, standings, tally, TASKS, tieWord, totalWeight, tripDays, tripOf, weightOf } from '../../engine/metro.ts';
@@ -25,10 +26,10 @@ function sign(id: string | null | undefined): boolean { const p = id ? getApp().
 /** Which maps this career has: the town always, neighbors where they are known, the statehouse while you serve there. */
 export type MapKind = 'town' | 'state' | 'city' | 'metro' | 'capitol';
 /** The governor's maps are the state and the statehouse. A race for governor adds the state beside your current ones. */
-export const views = (s: GameState): MapKind[] => (desk(s) ? ['state', 'capitol', ...(s.town ? ['town' as const] : []), 'city'] : [...(s.town ? ['town' as const] : []), ...(statewide(s) ? ['state' as const] : []), 'city', ...(hasMetro(s) ? ['metro' as const] : []), ...(bench(s) ? ['capitol' as const] : [])]);
+export const views = (s: GameState): MapKind[] => (desk(s) || usDesk(s) ? ['state', 'capitol', ...(s.town ? ['town' as const] : []), 'city'] : [...(s.town ? ['town' as const] : []), ...(statewide(s) ? ['state' as const] : []), 'city', ...(hasMetro(s) ? ['metro' as const] : []), ...(bench(s) ? ['capitol' as const] : [])]);
 export function ViewSwitch({ view }: { view: MapKind }) {
   const s = useGame(), list = views(s); if (list.length < 2) return null;
-  return <div className="switch" role="group" aria-label="Which map">{list.map((k) => <button type="button" key={k} aria-pressed={view === k} onClick={() => set({ mapView: k })}>{k === 'town' ? 'Town' : k === 'state' ? 'State' : k === 'city' ? 'City' : k === 'metro' ? 'Metro' : 'Statehouse'}</button>)}</div>;
+  return <div className="switch" role="group" aria-label="Which map">{list.map((k) => <button type="button" key={k} aria-pressed={view === k} onClick={() => set({ mapView: k })}>{k === 'town' ? 'Town' : k === 'state' ? 'State' : k === 'city' ? 'City' : k === 'metro' ? 'Metro' : usDesk(s) ? 'Congress' : 'Statehouse'}</button>)}</div>;
 }
 type Layer = 'tie' | 'jobs' | 'pop' | WantId;
 const SIDE = ['var(--app-strongDis)', 'var(--app-weakDis)', 'var(--app-undecided)', 'var(--app-weakApp)', 'var(--app-strongApp)'], SEQ = [1, 2, 3, 4, 5].map((n) => `var(--seq-${n})`);

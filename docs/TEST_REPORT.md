@@ -1,4 +1,4 @@
-# Test report, 0.11.0
+# Test report, 0.12.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -7,7 +7,7 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Suite | Result |
 |---|---|
 | Type check | Clean |
-| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 4 demonstration saves |
+| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 5 demonstration saves |
 | Approvals, simulation, saves, regions and scenes | 74 of 74 |
 | Company money | 42 of 42: real stories sorted and saved, companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
 | Goals, abilities and daily challenge | 27 of 27: payouts, caps, trades, every ability, both kinds of challenge, every twist, old and damaged saves |
@@ -17,9 +17,10 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
 | State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
 | Governor | 21 of 21: maps for 50 states, the race, ages, county count, cabinet, budget, plan, vetoes, owed signatures, disasters, a term with one chamber and with two, leaving office, changed saves, state works from first crane to ribbon |
+| Congress | 24 of 24: skips and ages, districts, a race, bills, votes, holding out, hearings, spending and shutdowns, projects, leaving office, changed and older saves |
 | The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
 | The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
-| Browser flows | 40 of 40, including building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
+| Browser flows | 43 of 43, including a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -40,6 +41,20 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Browser | Chromium 159.0.8154.112 only |
 | iPhone and iPad | Emulated screen size and touch in Chromium. Not a simulator, not a device |
 | Real hardware | None |
+
+## Balance of Congress
+
+From scripted players only, at the Politician level, in Kansas.
+
+| Start | Republican | Democrat | Independent |
+|---|---|---|---|
+| Skipped straight to the House | 7 of 24 | 14 of 24 | 6 of 24 |
+| Skipped straight to the Senate | 5 of 24 | 2 of 24 | 1 of 24 |
+| House races after a term at the statehouse, first race and re-election together | 21 of 24 | 19 of 24 | 19 of 24 |
+| Already in the House | 7 of 12 | 8 of 12 | 7 of 12 |
+| Already in the Senate | 5 of 6 | 2 of 6 | not run |
+
+Sitting members can lose here, unlike sitting governors. Independents and the Senate skip were run before the last small changes to projects. The scripted player turned roughly a third to three quarters of filed bills into law. Doing nothing was not tried.
 
 ## Balance of governor
 
@@ -92,6 +107,7 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Not verified
 
+- How long a term in Congress takes a person, against the proposed 10 hours, and whether it is fun
 - How long a term as governor takes a person, against the proposed 10 hours, and whether it is fun
 - How long a year at the statehouse takes a person, and whether it is fun
 - Some state facts, listed in `DATA_SOURCES.md`

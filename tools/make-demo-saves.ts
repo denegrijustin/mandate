@@ -2,9 +2,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createCareer } from '../src/engine/world.ts';
 import { SAMPLE } from '../src/engine/sample.ts';
-import { attempt, must, playDays, pushProject } from '../src/engine/bot.ts';
+import { attempt, congressWeek, must, playDays, pushProject } from '../src/engine/bot.ts';
 import { inbox } from '../src/engine/briefing.ts';
 import { toFile } from '../src/engine/save.ts';
+import { fedTip, whyNoBill } from '../src/engine/congress.ts';
 import { fmtDate } from '../src/engine/calendar.ts';
 import type { GameState } from '../src/engine/types.ts';
 
@@ -41,11 +42,18 @@ export function builtTown(seed = 'demo-town'): GameState {
   let s = createCareer({ ...SAMPLE, seed, start: 'office' }); s = playDays(s, 365 * 5, { town: true, projects: false }); while (!(s.office.id === 'mayor' && s.town!.ask && !s.town!.ask.promised && s.town!.built.some((b) => !b.open)) && s.day - s.startDay < 365 * 7) s = playDays(s, 1, { projects: false });
   for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
 }
+/** Your first term in the House: a hearing, a vote you have not decided and project money to place. */
+export function inCongress(seed = 'demo-congress'): GameState {
+  let s = createCareer({ ...SAMPLE, seed, start: 'office', office: 'us-house', party: 'Republican' }); const ready = () => !!s.congress!.hearing && s.congress!.votes.some((v) => !v.tally && v.aye === null) && !!fedTip(s)?.kind && !whyNoBill(s);
+  for (let w = 0; w < 90 && !(w > 4 && ready()); w++) { s = congressWeek(s, false); for (let d = 0; d < 7 && !(w > 4 && ready()); d++) s = must(s, { type: 'time.advance', days: 1, untilInterrupt: false }); }
+  for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
+}
 export const DEMOS = [
   { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
   { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
   { id: 'metro', label: 'Demo: the stadium talks begin', make: () => inTheMetro() },
   { id: 'town', label: 'Demo: a town you built', make: () => builtTown() },
+  { id: 'congress', label: 'Demo: a week in Congress', make: () => inCongress() },
 ];
 if (import.meta.main) {
   mkdirSync('static/demos', { recursive: true });

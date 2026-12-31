@@ -2,6 +2,7 @@ import type { GameState } from './types.ts';
 import { FACTS } from './content/scenario.ts';
 import { placeOf } from './place.ts';
 import { chamberOf } from './content/capitol.ts';
+import { HOUSE_SEATS, usInfo } from './content/congress.ts';
 import { govInfo } from './content/governor.ts';
 type Fact = (typeof FACTS)[number];
 const SHARED = ['term-start', 'finance-rules', 'recount', 'people'];
@@ -20,6 +21,11 @@ export function factsFor(s: GameState): Fact[] {
     { id: 'regions', claim: 'The regions group neighboring counties for play. They are not official districts.', status: 'provisional', source: 'Game design' },
     { id: 'state-money', claim: 'The size of the state budget, its savings, the service scores and disaster costs are estimates from population.', status: 'estimate', source: 'Game model' },
     { id: 'cabinet', claim: 'Every state uses the same six cabinet jobs, one yearly budget and one big plan. Real states differ, and voters elect some of those officials.', status: 'provisional', source: 'Game design' });
+  const us = usInfo(p.state, 'us-house'); if (i && us) state.push(
+    { id: 'us-seats', claim: `${p.stateName} has ${HOUSE_SEATS[p.state]} of the 435 House seats, and its Senate seats come up in the years this game uses. A representative must be 25 and a senator 30. Most bills need 60 votes in the Senate.`, status: 'verified', source: 'US Census Bureau 2020 apportionment, the Constitution and Ballotpedia, read in December 2026' },
+    { id: 'us-district', claim: 'Your House district is the regions closest to your home town. It does not follow the real district lines.', status: 'provisional', source: 'Game design' },
+    { id: 'us-people', claim: 'Every president, group in Congress, leader and witness is invented, and so is the size of each party.', status: 'fictional', source: 'Game model' },
+    { id: 'us-rules', claim: 'The calendar of Congress, its committees, the spending bill and shutdowns are simplified. The projects and what they cost are invented.', status: 'provisional', source: 'Game design' });
   if (p.olathe) return [...FACTS, ...state, ...issues];
   return [
     { id: 'place', claim: `${p.name} is a real place in ${p.stateName} with about ${Math.round(p.popStart).toLocaleString('en-US')} people.`, status: 'verified', source: 'GeoNames and Overture Maps population figures, which may lag the latest census' },

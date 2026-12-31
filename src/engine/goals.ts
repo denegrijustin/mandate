@@ -10,6 +10,7 @@ import { BLOC } from './content/capitol.ts';
 import { whyNotFile } from './capitol.ts';
 import { POST_IDS } from './content/governor.ts';
 import { desk } from './governor.ts';
+import { fedTip, groupName, usDesk, whyNoBill } from './congress.ts';
 import { rolesFor } from './content/roles.ts';
 
 /** Three short goals for each month. Meeting one earns clout, which pays for the abilities in powers.ts.
@@ -25,7 +26,7 @@ interface Template {
   /** Where things stand. Null when the person or place is gone. */ now: (s: GameState, g: Goal) => number | null;
   title: (s: GameState, g: Goal) => string; how: (s: GameState, g: Goal) => string; show: (n: number, g: Goal) => string; link: string | ((g: Goal) => string);
 }
-const STATE: GoalKind[] = ['state-house', 'state-senate'], ALL: GoalKind[] = ['race', 'mayor', 'council', 'governor', ...STATE];
+const STATE: GoalKind[] = ['state-house', 'state-senate'], US: GoalKind[] = ['us-house', 'us-senate'], ALL: GoalKind[] = ['race', 'mayor', 'council', 'governor', ...STATE, ...US];
 const count = (n: number) => `${Math.round(n)}`;
 const side = (n: number) => { const v = Math.round(n * 100); return v > 5 ? `yours +${v}` : v < -5 ? `theirs +${-v}` : 'even'; };
 /** IDs rise by one, so anything numbered from `mark` on happened under the current goals. */
@@ -44,7 +45,7 @@ export const TEMPLATES: Template[] = [
   { id: 'lead', kinds: ALL, clout: 2, street: true, link: 'map',
     offer: (s) => { const n = held(s), all = fieldAreas(s).length; return n < all ? { start: n, target: Math.min(all, n + (all > 4 ? 2 : 1)) } : null; },
     now: held, title: (_s, g) => `Lead the street in ${g.target} areas`, how: () => 'Spread your teams out. An area counts once it leans your way on the map.', show: count },
-  { id: 'scout', kinds: ['race', 'mayor', 'council', 'governor'], clout: 1, link: 'map',
+  { id: 'scout', kinds: ['race', 'mayor', 'council', 'governor', ...US], clout: 1, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => (s.field.scouted >= s.goals.opened + 21 ? 1 : 0), title: () => 'Find out where rivals go next', how: () => 'Give a team the scouting order. It takes three days.', show: count },
   { id: 'money', kinds: ['race'], clout: 1, link: 'race',
     offer: (s) => ({ start: 0, target: Math.max(500, Math.round(campCash(s, 9_000) / 500) * 500) }), now: (s) => entries(s, (_l, a, n) => a === 'campaign' && n > 0).sum, title: (_s, g) => `Raise ${money(g.target)}`, how: () => 'Put calls to donors in your week, or hire a fundraiser.', show: money },
@@ -54,7 +55,7 @@ export const TEMPLATES: Template[] = [
     offer: (s) => { const n = s.race!.candidates[0]!.endorsements.length; return s.race!.orgs.some((o) => !o.choice && o.decides < s.goals.until - 1) ? { start: n, target: n + 1 } : null; }, now: (s) => s.race?.candidates[0]!.endorsements.length ?? null, title: () => 'Win an endorsement', how: () => 'Meet with a group before it decides. Groups back candidates who share their top issue.', show: count },
   { id: 'moment', kinds: ['race'], clout: 2, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => s.field.moments.filter((m) => m.status === 'won' && since(s, m.id)).length, title: () => 'Turn a sudden moment your way', how: () => 'When something breaks on the map, answer it and have it go well. A team nearby helps your odds.', show: count },
-  { id: 'crowds', kinds: ['race', 'mayor', 'governor'], clout: 1, link: 'map',
+  { id: 'crowds', kinds: ['race', 'mayor', 'governor', ...US], clout: 1, link: 'map',
     offer: () => ({ start: 0, target: 2 }), now: (s) => entries(s, (l) => l === 'Rally' || l === 'Town hall').n, title: (s) => (racing(s) ? 'Hold two rallies' : 'Hold two town halls'), how: () => 'Send yourself to an area on the map and draw a crowd.', show: count },
   { id: 'friend', kinds: ['mayor'], clout: 1, link: (g) => `member:${g.ref}`,
     offer: (s) => { const l = s.council.filter((m) => m.relationship < 0.4); if (!l.length) return null; const m = pick(s.rng, 'goals', l); return { ref: m.id, start: m.relationship, target: m.relationship + 0.15 }; },
@@ -87,6 +88,15 @@ export const TEMPLATES: Template[] = [
   { id: 'allies', kinds: ['governor'], clout: 1, link: (g) => `bloc:${g.ref}`,
     offer: (s) => { const l = [...(desk(s)?.blocs ?? [])].filter((b) => b.tie < 0.4).sort((a, b) => b.seats - a.seats).slice(0, 5); if (!l.length) return null; const b = pick(s.rng, 'goals', l); return { ref: b.id, start: b.tie, target: b.tie + 0.12 }; },
     now: (s, g) => s.gov?.blocs.find((b) => b.id === g.ref)?.tie ?? null, title: (_s, g) => `Build trust with the ${BLOC[g.ref!]?.name.replace(/^First/, 'first') ?? 'group'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
+  { id: 'us-close', kinds: US, clout: 1, link: 'congress',
+    offer: (s) => { const c = usDesk(s); return c && c.touch < 80 ? { start: c.touch, target: Math.min(85, Math.round(c.touch + 4)) } : null; }, now: (s) => s.congress?.touch ?? null, title: () => 'Get closer to home', how: () => 'Spend more weeks at home, cut ribbons, and answer the regions that ask for something.', show: count },
+  { id: 'us-place', kinds: US, clout: 2, link: 'us-works',
+    offer: (s) => { const c = usDesk(s), t = c && fedTip(s); return t?.kind ? { start: c!.works.built.length, target: c!.works.built.length + 1 } : null; }, now: (s) => s.congress?.works.built.length ?? null, title: () => 'Start a project at home', how: () => 'You have federal money to place. Pick a site on the state map.', show: count },
+  { id: 'us-carry', kinds: US, clout: 1, link: 'government',
+    offer: (s) => (whyNoBill(s) ? null : { start: s.congress!.filed, target: s.congress!.filed + 1 }), now: (s) => s.congress?.filed ?? null, title: () => 'File a bill in Congress', how: () => 'Pick a subject you want your name on and an answer enough groups can live with.', show: count },
+  { id: 'us-group', kinds: US, clout: 1, link: (g) => `us-bloc:${g.ref}`,
+    offer: (s) => { const l = [...(usDesk(s)?.blocs ?? [])].filter((b) => b.tie < 0.4).sort((a, b) => b.seats - a.seats).slice(0, 6); if (!l.length) return null; const b = pick(s.rng, 'goals', l); return { ref: b.id, start: b.tie, target: b.tie + 0.12 }; },
+    now: (s, g) => s.congress?.blocs.find((b) => b.id === g.ref)?.tie ?? null, title: (_s, g) => `Build trust with the ${BLOC[g.ref!] ? groupName({ id: g.ref! }) : 'group'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
 ];
 export const GOAL: Record<string, Template> = Object.assign(Object.create(null), Object.fromEntries(TEMPLATES.map((t) => [t.id, t])));
 /** Areas where many people live and a rival has the upper hand come first. */

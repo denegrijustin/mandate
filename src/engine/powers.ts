@@ -11,19 +11,22 @@ import { bench, billName } from './capitol.ts';
 import { isState } from './calendar.ts';
 import { SERVICES, SERVICE_IDS } from './content/governor.ts';
 import { desk } from './governor.ts';
+import { usDesk, up, yearMoney } from './congress.ts';
+import { approachOf } from './agenda.ts';
+import { subject } from './content/themes.ts';
 
 /** Abilities the player opens by holding office and pays for with clout. What an office teaches stays with you,
  *  so the road you take to a job changes how you play it. None of them approves, hires or signs anything. */
 export type Source = 'start' | Exclude<OfficeId, 'resident'> | 'chair';
-export const SOURCES: Record<Source, string> = { start: 'Every candidate', council: 'From the city council', mayor: 'From the mayor’s office', chair: 'From leading the region', 'state-house': 'From the state House', 'state-senate': 'From the state Senate', governor: 'From the governor’s office' };
+export const SOURCES: Record<Source, string> = { start: 'Every candidate', council: 'From the city council', mayor: 'From the mayor’s office', chair: 'From leading the region', 'state-house': 'From the state House', 'state-senate': 'From the state Senate', governor: 'From the governor’s office', 'us-house': 'From the U.S. House', 'us-senate': 'From the U.S. Senate' };
 interface Power { id: PowerId; name: string; about: string; from: Source; clout: number; wait: number; target: 'none' | 'area' | 'member' | 'vote' | 'bill' | 'service'; /** Why it cannot be used now, apart from clout and waiting. */ not: (s: GameState) => string | null; cost?: (s: GameState) => number }
-const inRace = (s: GameState) => (racing(s) ? null : 'Only during a campaign.'), asGov = (s: GameState) => (desk(s) ? null : 'Only while you are governor.'), asMayor = (s: GameState) => (s.office.id === 'mayor' ? null : 'Only while you are mayor.');
+const inRace = (s: GameState) => (racing(s) ? null : 'Only during a campaign.'), asGov = (s: GameState) => (desk(s) ? null : 'Only while you are governor.'), inUs = (s: GameState) => (usDesk(s) ? null : 'Only while you serve in Congress.'), asMayor = (s: GameState) => (s.office.id === 'mayor' ? null : 'Only while you are mayor.');
 export const openVotes = (s: GameState): Proposal[] => Object.values(s.proposals).filter((p) => p.status === 'external' && p.external && !p.external.vote);
 const openBills = (s: GameState) => (bench(s)?.bills ?? []).filter((b) => b.stage === 'committee' || b.stage === 'floor');
 export const POWERS: Power[] = [
   { id: 'push', name: 'All hands weekend', about: 'Every team that is not on the road wins ground where it stands, at once.', from: 'start', clout: 3, wait: 28, target: 'none', not: inRace },
   { id: 'donors', name: 'Small-donor drive', about: 'Raises campaign money in a day.', from: 'start', clout: 2, wait: 35, target: 'none', not: inRace },
-  { id: 'answer', name: 'Set the record straight', about: 'Wipes out what rivals have gained in one area.', from: 'start', clout: 2, wait: 21, target: 'area', not: (s) => (racing(s) || s.office.id === 'mayor' || s.office.id === 'council' || desk(s) ? null : 'Only when a rival is working against you.') },
+  { id: 'answer', name: 'Set the record straight', about: 'Wipes out what rivals have gained in one area.', from: 'start', clout: 2, wait: 21, target: 'area', not: (s) => (racing(s) || s.office.id === 'mayor' || s.office.id === 'council' || desk(s) || usDesk(s) ? null : 'Only when a rival is working against you.') },
   { id: 'open-door', name: 'Open-door day', about: 'A full day of residents’ questions in one area. They like you better for it.', from: 'council', clout: 2, wait: 45, target: 'area', not: (s) => (racing(s) || s.office.id !== 'resident' ? null : 'Only in office or during a campaign.') },
   { id: 'colleague', name: 'Speak as a colleague', about: 'One council member trusts you more. It helps with every later vote.', from: 'council', clout: 2, wait: 60, target: 'member', not: (s) => (s.office.id === 'mayor' || s.office.id === 'council' ? null : 'Only at city hall.') },
   { id: 'address', name: 'State of the city', about: 'A speech the whole city hears. Lifts approval and wins ground everywhere.', from: 'mayor', clout: 4, wait: 180, target: 'none', not: asMayor },
@@ -36,7 +39,12 @@ export const POWERS: Power[] = [
   { id: 'pulpit', name: 'Address the state', about: 'Every station carries it. Lifts approval and wins ground in every region.', from: 'governor', clout: 4, wait: 150, target: 'none', not: asGov },
   { id: 'mansion', name: 'Dinner at the mansion', about: 'Every group of lawmakers gets a seat at your table. All of them warm to you.', from: 'governor', clout: 3, wait: 90, target: 'none', not: asGov },
   { id: 'order', name: 'Executive order', about: 'Improves one state service at once, without a vote. Lawmakers dislike being skipped.', from: 'governor', clout: 5, wait: 180, target: 'service', not: asGov },
+  { id: 'casework', name: 'Casework week', about: 'Your whole office does nothing but fix people’s problems with the government. Home feels closer.', from: 'us-house', clout: 3, wait: 75, target: 'none', not: inUs },
+  { id: 'sunday', name: 'Sunday morning show', about: 'The whole country watches you over breakfast. Your national name grows.', from: 'us-house', clout: 3, wait: 60, target: 'none', not: inUs },
+  { id: 'hold', name: 'Talk all night', about: 'Stops the next bill on the calendar by standing up and not sitting down.', from: 'us-senate', clout: 4, wait: 120, target: 'none', not: (s) => (s.office.id !== 'us-senate' ? 'Only while you serve in the U.S. Senate.' : nextVote(s) ? null : 'Nothing is waiting for a vote.') },
+  { id: 'delegation', name: 'Gather the delegation', about: 'Everyone your state sends to Washington asks for the same thing. More project money for home.', from: 'us-senate', clout: 5, wait: 240, target: 'none', not: inUs },
 ];
+const nextVote = (s: GameState) => usDesk(s)?.votes.filter((v) => !v.tally && !v.owed).sort((a, b) => a.day - b.day)[0];
 export const POWER = Object.fromEntries(POWERS.map((p) => [p.id, p])) as Record<PowerId, Power>;
 export const emptyPowers = (): Powers => ({ clout: 2, held: [], used: {} });
 export const unlocked = (s: GameState, p: Power) => p.from === 'start' || s.powers.held.includes(p.from);
@@ -48,14 +56,14 @@ export function noteOffice(s: GameState) {
 export const teaches = (x: Source) => POWERS.filter((p) => p.from === x).map((p) => p.name);
 export const readyOn = (s: GameState, p: Power) => (s.powers.used[p.id] === undefined ? s.day : s.powers.used[p.id]! + p.wait);
 export function powerBlock(s: GameState, p: Power): string | null {
-  if (!unlocked(s, p)) return `Unlocks ${p.from === 'chair' ? 'when you chair the regional council' : `when you serve as ${p.from === 'mayor' ? 'mayor' : p.from === 'council' ? 'a council member' : p.from === 'governor' ? 'governor' : p.from === 'state-senate' ? 'a state senator' : 'a member of the state House'}`}.`;
+  if (!unlocked(s, p)) return `Unlocks ${p.from === 'chair' ? 'when you chair the regional council' : `when you serve as ${p.from === 'mayor' ? 'mayor' : p.from === 'council' ? 'a council member' : p.from === 'governor' ? 'governor' : p.from === 'us-house' ? 'a U.S. representative' : p.from === 'us-senate' ? 'a U.S. senator' : p.from === 'state-senate' ? 'a state senator' : 'a member of the state House'}`}.`;
   const no = p.not(s); if (no) return no; const d = readyOn(s, p) - s.day; if (d > 0) return `Ready in ${d} day${d === 1 ? '' : 's'}.`;
   if (s.powers.clout < p.clout) return `Needs ${p.clout} clout. You have ${s.powers.clout}.`; const c = p.cost?.(s) ?? 0; return c && s.finance.balances.office < c ? `Needs ${money(c)} in your office budget.` : null;
 }
 export const readyPowers = (s: GameState) => (s.retired ? [] : POWERS.filter((p) => !powerBlock(s, p)));
 /** The places, people or votes an ability can be aimed at. */
 export function targets(s: GameState, p: Power): { id: string; name: string }[] {
-  if (p.target === 'area') return (racing(s) || desk(s) ? fieldAreas(s) : s.areas.map((a) => a.id)).map((id) => ({ id, name: areaName(s, id) }));
+  if (p.target === 'area') return (racing(s) || desk(s) || usDesk(s) ? fieldAreas(s) : s.areas.map((a) => a.id)).map((id) => ({ id, name: areaName(s, id) }));
   if (p.target === 'service') return SERVICE_IDS.map((id) => ({ id, name: SERVICES[id].name }));
   if (p.target === 'member') return s.council.map((m) => ({ id: m.id, name: m.name })); if (p.target === 'bill') return openBills(s).map((b) => ({ id: b.id, name: billName(b) })); return p.target === 'vote' ? openVotes(s).map((v) => ({ id: v.id, name: v.title })) : [];
 }
@@ -81,6 +89,10 @@ function act(s: GameState, id: PowerId, at: string): string {
     case 'pulpit': shiftOpinion(s, null, 0.016 + skill(s, 'speaking') * 0.018, 'Your address to the state'); for (const id of fieldAreas(s)) push(s, id, 0.06); learn(s, 'speaking', 1.5); return 'The whole state was listening. You gained ground in every region.';
     case 'mansion': for (const b of s.gov!.blocs) b.tie = clamp(b.tie + 0.07, -1, 1); return 'Old enemies shared a table and nobody threw anything. Every group is a little warmer to you.';
     case 'order': { const k = at as 'schools', g = s.gov!; g.marks[k] = clamp(g.marks[k] + 5, 0, 100); for (const b of g.blocs) b.tie = clamp(b.tie - 0.03, -1, 1); shiftOpinion(s, null, 0.012, 'Your executive order'); return `${SERVICES[k].name} improved at once. Lawmakers grumble that you skipped them.`; }
+    case 'casework': { const c = s.congress!; up(c, 'touch', 10); shiftOpinion(s, null, 0.022, 'Casework week'); learn(s, 'administration', 1); return 'Two hundred checks, visas and pensions came loose in five days. People at home are telling each other.'; }
+    case 'sunday': { const c = s.congress!; up(c, 'name', 4 + skill(s, 'speaking') * 4); up(c, 'party', 1); learn(s, 'speaking', 1.2); return 'Nine minutes, one good line, and a mug you were not allowed to keep. The country knows you a little better.'; }
+    case 'hold': { const c = s.congress!, v = nextVote(s)!, g = c.blocs.find((b) => b.id === v.sponsor)!; c.votes = c.votes.filter((x) => x !== v); s.interrupts = s.interrupts.filter((i) => i.link !== `us-vote:${v.id}`); g.tie = clamp(g.tie - 0.15, -1, 1); up(c, 'name', 5); s.player.energy = clamp(s.player.energy - 20, 0, 100); shiftOpinion(s, null, -0.02, 'You talked all night', null, approachOf(v.theme, v.approach)!.likes); return `Fourteen hours, one recipe for chili, and the bill on ${subject(v.theme)} is gone from the calendar.`; }
+    case 'delegation': { const c = s.congress!, n = Math.round((yearMoney(s) * 0.4) / 1e5) * 1e5; c.works.left += n; return `Nobody agreed on anything else, but you have ${money(n)} more in projects to place at home.`; }
     case 'convene': for (const c of s.metro.cities) bond(c, 0.09); return 'A long dinner, and nobody left early. Every mayor in the region is a little warmer to you.';
     case 'grant': { const sum = Math.round(cash(s, 900_000) * (s.office.id === 'mayor' ? 0.5 : 1)); post(s, 'general', sum, 'State grant you secured'); shiftOpinion(s, null, 0.015, 'You brought home a state grant'); return `${placeOf(s).name} receives a state grant of ${money(sum)}.`; }
   }

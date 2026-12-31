@@ -3,6 +3,7 @@ import { COHORTS, DEPTS, ISSUES, MILL_2026 } from './content/scenario.ts';
 import { clamp, normal, peekNormal } from './rng.ts';
 import { area, DIFF, record, shiftOpinion, skill, staffEffect, totalPop, turf } from './core.ts';
 import { desk, livedState } from './governor.ts';
+import { livedUs, usDesk } from './congress.ts';
 
 const erf = (x: number) => { const t = 1 / (1 + 0.3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return x >= 0 ? y : -y; };
 export const cdf = (x: number) => (1 + erf(x / Math.SQRT2)) / 2;
@@ -21,7 +22,7 @@ export function estimatedApproval(s: GameState, areaId?: string) {
 }
 /** What residents would think from daily life alone, before any news about you. */
 function lived(s: GameState, a: AreaState, k: CohortId): number {
-  if (desk(s)) return livedState(s, a, k);
+  if (desk(s)) return livedState(s, a, k); if (usDesk(s)) return livedUs(s, a, k);
   const w = COHORTS[k].issues, q: Record<IssueId, number> = {
     roads: (a.roads - 62) / 45, housing: (a.affordability - 48) / 45, safety: (a.safety - 72) / 40, taxes: -(s.finance.budget.mill / MILL_2026 - 1) * 3, growth: (s.economy.growth - 0.022) * 14 - (s.economy.unemployment - 0.036) * 8, parks: (a.parks - 66) / 45, storm: (a.stormwater - 57) / 60, transit: -(a.congestion - 52) / 45,
   };
@@ -47,13 +48,14 @@ const avg = (s: GameState, f: (a: AreaState) => number) => { const l = turf(s); 
 export function measure(s: GameState, i: IssueId): number {
   switch (i) {
     case 'roads': return avg(s, (a) => a.roads); case 'housing': return avg(s, (a) => a.affordability); case 'safety': return avg(s, (a) => a.safety); case 'parks': return avg(s, (a) => a.parks); case 'transit': return -avg(s, (a) => a.congestion);
-    case 'taxes': return desk(s) ? -s.gov!.tax : -s.finance.budget.mill; case 'growth': return turf(s).reduce((n, a) => n + a.jobs, 0) / (desk(s) ? s.gov!.regions.reduce((n, a) => n + a.pop, 0) / 149 : 1000); case 'storm': return ((desk(s)?.ready ?? s.readiness) + avg(s, (a) => a.stormwater)) / 2;
+    case 'taxes': return desk(s) ? -s.gov!.tax : usDesk(s) ? -s.congress!.taxed : -s.finance.budget.mill; case 'growth': return turf(s).reduce((n, a) => n + a.jobs, 0) / (desk(s) || usDesk(s) ? turf(s).reduce((n, a) => n + a.pop, 0) / 149 : 1000); case 'storm': return usDesk(s) ? avg(s, (a) => a.stormwater) : ((desk(s)?.ready ?? s.readiness) + avg(s, (a) => a.stormwater)) / 2;
   }
 }
 const STATE_PLEDGE: Record<IssueId, string> = { roads: 'Improve roads across the state', housing: 'Make housing more affordable', safety: 'Make every region safer', taxes: 'Hold the line on state taxes', growth: 'Add jobs across the state', parks: 'Improve schools and parks', storm: 'Prepare the state for disasters', transit: 'Cut traffic delays' };
+const US_PLEDGE: Record<IssueId, string> = { roads: 'Bring home better roads', housing: 'Make life at home more affordable', safety: 'Make home safer', taxes: 'Vote against big tax increases', growth: 'Bring jobs home', parks: 'Improve parks and open land at home', storm: 'Protect home from floods and storms', transit: 'Cut traffic at home' };
 export const PROMISE_GOAL: Record<IssueId, number> = { roads: 1.5, housing: 1, safety: 0.5, parks: 1, transit: 1, taxes: 0, growth: 3.5, storm: 5 };
-export function makePromises(s: GameState, issues: IssueId[], due: number) { for (const i of issues) if (!s.promises.some((p) => p.issue === i && p.status === 'open')) s.promises.push({ id: `promise-${s.nextId++}`, issue: i, text: desk(s) ? STATE_PLEDGE[i] : ISSUES[i].pledge, made: s.day, due, start: measure(s, i), status: 'open', to: 'Voters' }); }
-export const promiseProgress = (s: GameState, p: PromiseRecord) => { const goal = PROMISE_GOAL[p.issue], now = measure(s, p.issue) - p.start; return goal === 0 ? (now >= -0.001 ? 1 : 0) : clamp(now / goal, -1, 1); };
+export function makePromises(s: GameState, issues: IssueId[], due: number) { for (const i of issues) if (!s.promises.some((p) => p.issue === i && p.status === 'open')) s.promises.push({ id: `promise-${s.nextId++}`, issue: i, text: desk(s) ? STATE_PLEDGE[i] : usDesk(s) ? US_PLEDGE[i] : ISSUES[i].pledge, made: s.day, due, start: measure(s, i), status: 'open', to: 'Voters' }); }
+export const promiseProgress = (s: GameState, p: PromiseRecord) => { const goal = PROMISE_GOAL[p.issue] * (usDesk(s) ? 0.5 : 1), now = measure(s, p.issue) - p.start; return goal === 0 ? (now >= -0.001 ? 1 : 0) : clamp(now / goal, -1, 1); };
 export function settlePromises(s: GameState) {
   for (const p of s.promises) if (p.status === 'open' && p.due !== null && s.day >= p.due) {
     p.status = promiseProgress(s, p) >= 0.999 ? 'kept' : 'broken'; const kept = p.status === 'kept', ev = record(s, { kind: 'promise', title: `Promise ${p.status}: ${p.text.toLowerCase()}`, importance: 2 });

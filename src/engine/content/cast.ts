@@ -241,6 +241,19 @@ export const SCENES: SceneTemplate[] = [
       { id: 'glad', label: '“I am glad it is you.”', detail: 'You might regret that.', fx: { reporter: 0.1, stress: -3, job: ['reporter', 'Statehouse correspondent'] }, text: '“You will not be,” says {reporter}, pleased.', mem: 'You said you were glad it was me.' },
       { id: 'rules', label: 'Set some ground rules', detail: 'It is a bigger stage.', fx: { reporter: -0.06, people: 0.005, job: ['reporter', 'Statehouse correspondent'] }, text: '{reporter} writes the rules down, numbers them, and breaks the second one by lunch.', mem: 'You met me in the capital with a list of rules.' }],
     lapse: { job: ['reporter', 'Statehouse correspondent'] }, lapseText: '{reporter} found the press room without your help.', lapseMem: 'You walked right past me in the capital.' },
+  { id: 'a-monument', who: 'aide', title: 'Four hundred and twelve steps', rank: 86, when: (c) => c.s.congress?.seated === true && c.inOffice > 0.04 && c.inOffice < 1.5 && c.near('aide'),
+    text: '{aide} walks you to the big marble steps after dark, with two paper cups. The whole city is lit up behind them. “I looked it up. People come here once in their lives and take a picture. You have a key.” The green folder has a new label. It says HOME, in capital letters.',
+    options: [
+      { id: 'sit', label: 'Sit down and say nothing for a while', detail: 'The votes can wait.', fx: { aide: 0.12, stress: -6 }, text: 'A tour bus goes by. Somebody waves. You both wave back.', mem: 'We sat on the steps and you did not check your phone once.' },
+      { id: 'folder', label: 'Open the folder', detail: 'Home does not wait.', fx: { aide: 0.06, people: 0.012 }, text: 'It is forty letters, sorted by town. You answer nine before the coffee is cold.', mem: 'You answered letters on the marble steps.' }],
+    lapse: { aide: -0.04 }, lapseText: '{aide} went to see the steps alone.', lapseMem: 'I wanted to show you the steps.' },
+  { id: 'r-green', who: 'rival', title: 'The green room', rank: 60, when: (c) => c.s.congress?.seated === true && c.inOffice > 0.4 && c.years > 1 && c.near('rival'),
+    text: 'A television studio, seven in the morning. {rival} is in the other makeup chair with a paper collar on. “They called me to say something mean about you. National television, {friend}. Do you know how long I have waited for this?” The pen clicks. “What would you like me to say?”',
+    options: [
+      { id: 'truth', label: '“Whatever is true.”', detail: 'There is plenty of it.', fx: { rival: 0.16, people: 0.008 }, text: '{rival} goes on air and says you are stubborn, slow to return calls, and honest. It is the nicest thing anyone says about you all year.', mem: 'You told me to say whatever was true. So I did.' },
+      { id: 'mean', label: '“Say something mean about my tie.”', detail: 'Give them a show.', fx: { rival: 0.08, stress: -3 }, text: 'The bit runs four minutes. The host cannot get a word in.', mem: 'We were good on television. I hated that.' },
+      { id: 'leave', label: 'Ask the producer to move you', detail: 'You do not have to do this.', fx: { rival: -0.14 }, text: '{rival} says the mean thing, and then two more.', mem: 'You had me moved to another room.' }],
+    lapse: { rival: -0.06 }, lapseText: '{rival} went on without you and had a wonderful time.', lapseMem: 'You did not show up to our television debut.' },
   { id: 'r-hall', who: 'rival', title: 'A familiar pen', when: (c) => c.tier >= 2 && c.years > 5 && c.inOffice > 0.5 && c.near('rival'),
     text: (c) => `Click. Click. You know it before you see it. {rival} is leaning on a marble column in {capital} with a visitor’s badge. ${c.did('r-broke:write') ? '“Food banks. The state owes us four million dollars, and I am here to embarrass someone. ' : '“I represent people now. Do not ask which people. '}You are the only one in this building who knows what I am like. That is why I came to you.”`,
     options: [

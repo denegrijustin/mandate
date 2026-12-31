@@ -18,7 +18,7 @@ export interface MomentOption {
   good: Fx; goodText: string; bad?: Fx; badText?: string;
 }
 export interface MomentTemplate {
-  id: string; /** The last two are a race for governor and the governor's office. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state'; title: string; text: string; days: number; tone: 'chance' | 'threat';
+  id: string; /** The last three are a race across the state, the governor's office and Congress. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state' | 'us'; title: string; text: string; days: number; tone: 'chance' | 'threat';
   options: MomentOption[]; lapse: Fx; lapseText: string;
 }
 export const MOMENTS: MomentTemplate[] = [
@@ -135,11 +135,11 @@ export const MOMENTS: MomentTemplate[] = [
     { id: 'split', label: 'Split the cost', detail: 'From your office budget.', cost: 8500, good: { here: 0.04, ground: 0.12, tie: 0.12 }, goodText: 'The route runs on, with a new stop on your side.' },
     { id: 'firms', label: 'Ask employers to chip in', detail: 'They need those workers on time.', test: 'negotiation', ease: 0.1, good: { here: 0.045, ground: 0.12, tie: 0.06 }, goodText: 'Three companies agreed to cover the gap.', bad: { here: -0.02, tie: -0.03 }, badText: 'Only one company answered, and it said no.' }],
     lapse: { here: -0.04, ground: -0.1, tie: -0.04 }, lapseText: 'The last bus ran on Friday with a sign taped to the door.' },
-  { id: 'sr-diner', when: 'state-race', title: 'The breakfast crowd in {area}', text: 'A diner in {area} has picked the winner of every governor’s race since 1986. The owner has saved you a stool.', days: 3, tone: 'chance', options: [
+  { id: 'sr-diner', when: 'state-race', title: 'The breakfast crowd in {area}', text: 'A diner in {area} has picked the winner of every big race since 1986. The owner has saved you a stool.', days: 3, tone: 'chance', options: [
     { id: 'go', label: 'Take the stool', detail: 'Two hours of coffee and hard questions.', go: true, test: 'charisma', ease: 0.2, good: { ground: 0.17, known: 0.08, like: 0.07 }, goodText: 'You left with syrup on your sleeve and most of the counter on your side.', bad: { ground: 0.02, known: 0.05 }, badText: 'They were polite. In {area} that is not a compliment.' },
     { id: 'call', label: 'Call in from the road', detail: 'They put you on speakerphone.', good: { known: 0.03, ground: 0.03 }, goodText: 'The line dropped twice, and they laughed about it.' }],
     lapse: { ground: -0.09 }, lapseText: '{rival} took the stool and paid for everyone.' },
-  { id: 'sr-plant', when: 'state-race', title: 'A plant in {area} is closing', text: 'Six hundred workers found out by text message. Reporters want to know what a governor would do.', days: 3, tone: 'threat', options: [
+  { id: 'sr-plant', when: 'state-race', title: 'A plant in {area} is closing', text: 'Six hundred workers found out by text message. Reporters want to know what you would do.', days: 3, tone: 'threat', options: [
     { id: 'go', label: 'Meet them at the gate', detail: 'They are angry, and they are there at shift change.', go: true, test: 'trust', ease: 0.15, good: { ground: 0.18, like: 0.09, known: 0.06 }, goodText: 'You stayed until the last truck left. People noticed who came.', bad: { ground: -0.05, known: 0.05 }, badText: 'One worker asked what you had ever done for them. You did not have a good answer.' },
     { id: 'plan', label: 'Release a jobs plan', detail: 'Careful, detailed and a little cold.', test: 'economics', ease: 0.1, good: { standing: 0.03, ground: 0.04 }, goodText: 'Two newspapers called it the first serious idea of the race.', bad: { ground: -0.04 }, badText: 'Nobody at the gate read it.' }],
     lapse: { ground: -0.14, like: -0.04 }, lapseText: '{rival} stood at the gate. You put out a statement a week later.' },
@@ -188,5 +188,30 @@ export const MOMENTS: MomentTemplate[] = [
     { id: 'go', label: 'Show up and take questions', detail: 'Their crowd, your answers.', go: true, test: 'speaking', ease: 0.05, good: { here: 0.05, ground: 0.18 }, goodText: 'You stayed after {rival} left.', bad: { here: -0.03, ground: -0.06 }, badText: 'They cheered every question and booed every answer.' },
     { id: 'road', label: 'Announce a road project there', detail: 'It was already in the plan.', good: { here: 0.015, ground: 0.03 }, goodText: 'It was true, and it was enough for the evening news.' }],
     lapse: { here: -0.04, ground: -0.15 }, lapseText: 'The clip of that crowd is in every one of their videos.' },
+
+  { id: 'us-townhall', when: 'us', title: 'A town hall in {area} is overflowing', text: 'You booked a library room for sixty. Four hundred people came, and some brought drums.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Fly home and take every question', detail: 'It will be loud for a while.', go: true, test: 'trust', ease: 0.15, good: { here: 0.055, ground: 0.17 }, goodText: 'You stayed four hours. By the end only one drum was left, and it was keeping time.', bad: { here: -0.02, ground: 0.03 }, badText: 'They booed the answers and thanked you for coming.' },
+    { id: 'phone', label: 'Hold it by phone instead', detail: 'Nine thousand people can listen.', test: 'speaking', ease: 0.15, good: { here: 0.02, city: 0.006 }, goodText: 'Nobody could hear the drums.', bad: { here: -0.025 }, badText: 'The line played hold music for eleven minutes.' }],
+    lapse: { here: -0.05, ground: -0.14 }, lapseText: '{rival} answered their questions to an empty chair with your name on it.' },
+  { id: 'us-base', when: 'us', title: 'An Air Guard base in {area} is on a list', text: 'It is a list of bases to close. Somebody left it on a copier.', days: 3, tone: 'threat', options: [
+    { id: 'gen', label: 'Call the general who wrote the list', detail: 'You have one good question.', test: 'negotiation', ease: 0.1, good: { here: 0.05, ground: 0.1 }, goodText: 'The list has been “updated.” Nobody mentions the copier again.', bad: { here: -0.02 }, badText: 'The general said it was only a draft, slowly, twice.' },
+    { id: 'go', label: 'Stand at the front gate', detail: 'Bring every mayor within forty miles.', go: true, good: { here: 0.035, ground: 0.12 }, goodText: 'Eleven mayors and one marching band. The list went quiet.' }],
+    lapse: { here: -0.07, ground: -0.12 }, lapseText: 'People in {area} read about it in the paper, with a quote from {rival}.' },
+  { id: 'us-farm', when: 'us', title: 'Hail flattened the fields around {area}', text: 'Forty miles of it in twenty minutes. The insurance forms are thirty-one pages long.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Walk the fields with them', detail: 'Wear boots you do not like.', go: true, test: 'charisma', ease: 0.2, good: { here: 0.05, ground: 0.15 }, goodText: 'You asked good questions and ruined the boots.', bad: { here: 0.01 }, badText: 'Someone asked if you knew what sorghum was. You paused.' },
+    { id: 'desk', label: 'Send your staff to fill out the forms', detail: 'Six people, folding tables and a printer.', cost: 4000, good: { here: 0.045 }, goodText: 'Two hundred claims in three days. The printer did not survive.' }],
+    lapse: { here: -0.05, ground: -0.08 }, lapseText: 'The deadline passed with half the forms unfinished.' },
+  { id: 'us-walk', when: 'us', title: 'A cable show wants you, now', text: 'A camera crew is outside a diner in {area}. The topic is whatever you say first.', days: 2, tone: 'chance', options: [
+    { id: 'go', label: 'Do it from the counter', detail: 'With the regulars in the shot.', go: true, test: 'speaking', ease: 0.1, good: { here: 0.02, city: 0.015, ground: 0.1 }, goodText: 'The cook corrected the host on live television. You let it happen.', bad: { city: -0.01 }, badText: 'You called it the wrong diner.' },
+    { id: 'pass', label: 'Give the seat to the cook', detail: 'They have opinions about eggs and tariffs.', good: { here: 0.03 }, goodText: 'The cook was better than most of your colleagues.' }],
+    lapse: { ground: -0.05 }, lapseText: '{rival} was in the next booth.' },
+  { id: 'us-letter', when: 'us', title: 'A letter from {area} goes around', text: 'A widow has waited fourteen months for a benefits check. She wrote to you twice. The second letter is on the news.', days: 3, tone: 'threat', options: [
+    { id: 'go', label: 'Bring her the answer yourself', detail: 'After your staff finds the file.', go: true, test: 'administration', ease: 0.2, good: { here: 0.05, city: 0.012, ground: 0.12 }, goodText: 'The check came with interest. She made you fix her gate too.', bad: { here: -0.01 }, badText: 'You came with an apology and no check. She gave you coffee anyway.' },
+    { id: 'all', label: 'Open every old case', detail: 'There are three hundred and nine.', cost: 6000, good: { city: 0.016, here: 0.015 }, goodText: 'Three hundred answers went out in two weeks.' }],
+    lapse: { here: -0.06, city: -0.012 }, lapseText: 'She reads the first letter aloud in an ad for {rival}.' },
+  { id: 'us-rival', when: 'us', title: '{rival} says you have gone Washington', text: 'The ad has a cocktail party in it. You were not at the party. {area} has seen it nine times.', days: 3, tone: 'threat', options: [
+    { id: 'go', label: 'Work a shift in {area}', detail: 'At the grain elevator, starting at five.', go: true, test: 'endurance', ease: 0.15, good: { here: 0.045, ground: 0.17 }, goodText: 'You were slow and they told everyone. It was the best press in months.', bad: { ground: 0.03 }, badText: 'You dropped something expensive.' },
+    { id: 'joke', label: 'Post your real dinner', detail: 'Cold noodles over the sink.', test: 'charisma', ease: 0.15, good: { here: 0.02, city: 0.01, ground: 0.06 }, goodText: 'Two million people have now seen your sink.', bad: { ground: -0.05 }, badText: 'People asked why you can afford that faucet.' }],
+    lapse: { here: -0.04, ground: -0.16 }, lapseText: 'Children in {area} can sing the ad.' },
 ];
 export const MOMENT: Record<string, MomentTemplate> = Object.assign(Object.create(null), Object.fromEntries(MOMENTS.map((m) => [m.id, m])));
