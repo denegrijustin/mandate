@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.10.0, the town you build
+
+- A new Town map opens first between campaigns: a model of the town with homes, traffic, people, cranes and four lots in every area. Trees, traffic and towers follow the real scores in the game. The team map is one tap away under City
+- 15 buildings to place, enlarge twice, name at a ribbon cutting or tear down. Some work 40% better side by side. The council gives a mayor a yearly works fund, and it comes out of city reserves
+- 12 standing orders that change the whole town a little each month. Three at once
+- Six invented groups with moods, requests and a rival each. Keeping your word earns clout. Angry groups march, and you can see it
+- Five people to talk to in every area, whose words come from how that area is doing
+- The career drives it: candidates for mayor promise buildings, the mayor's office opens most of the list, a state office opens more, and what you leave standing helps in the next race
+- A ready-made town to try under Load or import. Daily challenges are unchanged. Older careers get an empty town the next day
+
+## 0.9.0, the opening night and people who remember
+
+- **A new opening.** A career for mayor now begins the night before, in a council meeting that is about to sell a community center. You make three choices, win one small vote and meet your rival, all before any setup. It takes about five minutes, and the council members in it are the ones you will work with
+- **One form in place of six steps.** Name, age, party, occupation, three promises, how much the game handles, campaign money and difficulty. The promises start with what people in your town are asking for. "Set every other detail" and "Choose every detail yourself" still lead to every setting, and "Skip the story" goes straight to the form
+- **Three people who stay.** An aide, a rival and a reporter follow you for the whole career. They age, change jobs, leave and come back. They remember what you did, with the date, and bring it up years later
+- **48 scenes over 30 years**, each with a choice. Which ones you see, and what people say in them, depends on what you did before
+- **It matters.** A rival you have wronged works the map harder. One who respects you stops running against you and may even endorse you. A loyal aide steadies your energy and stress
+- Call any of them once a month from the "People who matter" page
+- The daily challenge is unchanged and has no cast. Careers from earlier versions meet their cast the next day, and keep the rival they already have
+
 ## 0.7.0, state office and quieter years
 
 - Serve in the State House or the State Senate. The statehouse is a third map: every seat on the floor, colored by how each group leans on the bill you pick. Tap a group to listen, make your case or trade a vote

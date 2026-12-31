@@ -36,10 +36,16 @@ export function inTheMetro(seed = 'demo-metro'): GameState {
   while (!(s.metro.table && s.metro.table.vote === null && s.metro.prizes.some((p) => p.status === 'open' && !p.offer)) && s.metro.stadium!.decides - s.day > 60) s = playDays(s, 1, { metro: false, projects: false });
   for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
 }
+/** Five years of building: cranes, a few finished corners and somebody at the door. */
+export function builtTown(seed = 'demo-town'): GameState {
+  let s = createCareer({ ...SAMPLE, seed, start: 'office' }); s = playDays(s, 365 * 5, { town: true, projects: false }); while (!(s.office.id === 'mayor' && s.town!.ask && !s.town!.ask.promised && s.town!.built.some((b) => !b.open)) && s.day - s.startDay < 365 * 7) s = playDays(s, 1, { projects: false });
+  for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
+}
 export const DEMOS = [
   { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
   { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
   { id: 'metro', label: 'Demo: the stadium talks begin', make: () => inTheMetro() },
+  { id: 'town', label: 'Demo: a town you built', make: () => builtTown() },
 ];
 if (import.meta.main) {
   mkdirSync('static/demos', { recursive: true });

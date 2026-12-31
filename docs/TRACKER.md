@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.7.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, and 7, state office and quieter years.
+Version 0.10.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, and 9, the opening night and the cast. Milestone 8, governor, is being built separately.
 
 ## Section 03 of the brief
 
@@ -137,3 +137,25 @@ Known gaps
 ## Next
 
 Governor: a statewide map, a cabinet, the state budget from the other side of the desk and statewide disasters.
+
+## Milestone 9, the opening night and the cast
+
+JD's direction, December 30, 2026: a great first ten minutes, and people you care about who remember what you did and change over 30 years.
+
+| Item | State |
+|---|---|
+| A tense choice, a rival and a small win before any setup | Works. Three choices, 27 combinations. Only for careers that begin with a run for mayor |
+| Setup reachable in full | Works. One form, or the six-step version |
+| Aide, rival and reporter for the whole career | Works. Four of each. Which one you get depends on the seed |
+| Scenes that remember earlier choices | Works. 48 scenes. In four simulated 28-year careers about 40 turned up, ten or so in the first year |
+| Effects on play | Works. Rival pressure, who runs against you, energy and stress, standing and street support |
+
+Not done: portraits are still code-drawn placeholders, no scene has its own picture, and no person has yet played the opening and said whether it is fun. After about year 20 there are one or two scenes a year at most.
+
+## Milestone 10, the town you build
+
+Asked for by JD: as fun as possible, in the style of Tropico, still driven by the political career.
+
+- Done: town model, 15 buildings, 12 orders, 6 groups, requests, campaign promises, ribbon cuttings, residents, the aide's advice, a ready-made town
+- Not done: buildings and orders that only governor, Congress or the presidency open; a state or national model; music; finished art
+- Unknown: whether a person finds it fun, and how it feels on a real iPhone

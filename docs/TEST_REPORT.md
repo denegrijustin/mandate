@@ -1,4 +1,4 @@
-# Test report, 0.7.0
+# Test report, 0.10.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -7,7 +7,7 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Suite | Result |
 |---|---|
 | Type check | Clean |
-| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 3 demonstration saves |
+| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 4 demonstration saves |
 | Approvals, simulation, saves, regions and scenes | 74 of 74 |
 | Company money | 42 of 42: real stories sorted and saved, companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
 | Goals, abilities and daily challenge | 27 of 27: payouts, caps, trades, every ability, both kinds of challenge, every twist, old and damaged saves |
@@ -16,11 +16,17 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Places, issues, search and standing help | 51 of 51: every 40th town built, six towns from Marfa to New York played 14 months from both starts, headline sorting, positions, old saves, damaged saves, reading and choosing headlines, a readable packed list for every state |
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
 | State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
-| Browser flows | 30 of 30, including two statehouse runs from a skipped start to a floor vote and a budget request, two company money runs, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
+| The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
+| The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
+| Browser flows | 37 of 37, including building, signing and naming on a phone and a desktop, a promise during a campaign, and including the opening played through and skipped, two statehouse runs from a skipped start to a floor vote and a budget request, two company money runs, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
 **Simulation.** The same seed and commands give the same result at any speed, and viewing a poll changes nothing. Budgets and population reconcile. Over 150 simulated election nights the projection desk made 68 calls and none was wrong.
+
+**The town.** 12 scripted careers of 8 years, played with and without building. Careers that build hold an average approval of about 0.10 on a scale from -1 to 1, against about 0.05, and spend most of the city's spare reserves. First races come out about even with and without promises, over 24 seeds at two difficulties, measured before the groups had rivals.
+
+**First race.** 24 scripted races for mayor at each setting. With helpers on, extra money and Politician difficulty, 24 wins with the opening and 24 without. With helpers, the least money and Realism, 23 with and 20 without. A player who does nothing loses every time.
 
 **Start anywhere.** Tap the map, change town, search by name, read test headlines, take positions, campaign, reload. Two lists are downloaded, chosen by state only. When no list can be read, the game goes on with common concerns and says so.
 

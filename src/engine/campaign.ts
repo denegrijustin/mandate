@@ -11,6 +11,8 @@ import { openSeats } from './staffing.ts';
 import { personName } from './people.ts';
 import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
 import { block, campaignStop, foeWork, ground, rivalRuns, youAreBusy } from './field.ts';
+import { hometown } from './town.ts';
+import { castRuns } from './cast.ts';
 import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
 export const SLOTS = (s: GameState) => (s.office.id === 'resident' ? 5 : 3);
@@ -61,15 +63,16 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
   const house = isState(office), upper = office === 'state-senate', proven = isState(s.office.id) || s.powers.held.some((x) => isState(x)), areaIds = office === 'state-house' ? placeOf(s).district : s.areas.map((a) => a.id), bg = BACKGROUNDS[s.player.profession], sitting = s.office.id !== 'resident', past = s.elections.filter((e) => e.playerRan && e.kind === 'general').length;
   const me: Candidate = {
     id: 'player', name: s.player.name, portrait: s.player.portrait, isPlayer: true, party: s.player.party, position: { ...s.player.position }, priorities: [...s.player.priorities], bio: bg.name, funds: 0, valence: 0,
-    known: Object.fromEntries(areaIds.map((a) => [a, clamp((s.office.id === 'mayor' ? 0.82 : isState(s.office.id) ? 0.76 : s.office.id === 'council' ? 0.45 : bg.known) * (upper && !proven && s.office.id !== 'mayor' ? 0.85 : 1) + past * 0.09 + (s.pursuit === 'commentator' ? 0.08 : 0), 0, 0.92)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, 0])), endorsements: [], strategy: 'ground', volunteers: bg.org === 'neighbors' ? 22 : 10 + past * 4, lastMove: '', eliminated: false, formerAideId: null,
+    known: Object.fromEntries(areaIds.map((a) => [a, clamp((s.office.id === 'mayor' ? 0.82 : isState(s.office.id) ? 0.76 : s.office.id === 'council' ? 0.45 : bg.known) * (upper && !proven && s.office.id !== 'mayor' ? 0.85 : 1) + past * 0.09 + (s.pursuit === 'commentator' ? 0.08 : 0), 0, 0.92)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, hometown(s)])), endorsements: [], strategy: 'ground', volunteers: bg.org === 'neighbors' ? 22 : 10 + past * 4, lastMove: '', eliminated: false, formerAideId: null,
   };
   const count = house ? 1 : s.office.id === office ? 2 : 3, rivals = Array.from({ length: count }, (_, i) => rival(s, i, areaIds, house ? (s.player.party === 'Democratic' ? 'Republican' : 'Democratic') : null));
   // A dismissed aide with ambition may come back as an opponent.
   const foe = Object.values(s.people).find((p) => p.employment.length && p.status === 'elsewhere' && p.relationship < -0.3 && p.ambition > 55);
   const known = (office === 'mayor' || (house && isState(s.office.id) && s.field.rival?.party !== s.player.party)) && rivalRuns(s, rivals[0]!, areaIds);
-  if (foe && !house) { const c = rivals[known ? 1 : 0]!; c.name = foe.name; c.formerAideId = foe.id; c.portrait = foe.portrait; c.bio = 'former member of your staff'; foe.employment.push({ roleId: 'opponent', from: s.day, to: null }); foe.ambition = 0; interrupt(s, 'notice', `${foe.name} is running against you`, 'They used to work for you and know how you operate.', 'race'); }
+  const cast = castRuns(s, rivals[0]!, office, known);
+  if (foe && !house) { const c = rivals[known || cast ? 1 : 0]!; c.name = foe.name; c.formerAideId = foe.id; c.portrait = foe.portrait; c.bio = 'former member of your staff'; foe.employment.push({ roleId: 'opponent', from: s.day, to: null }); foe.ambition = 0; interrupt(s, 'notice', `${foe.name} is running against you`, 'They used to work for you and know how you operate.', 'race'); }
   // Away from the guided scenario at least one rival carries the other party's banner.
-  if (s.agenda && !house && !known && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
+  if (s.agenda && !house && !known && !cast && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
   if (upper && !proven) for (const c of rivals) { c.funds = Math.round(c.funds * 1.4); c.valence += 0.05; for (const a of areaIds) c.known[a] = clamp(c.known[a]! + 0.08); }
   if (s.agenda) for (const c of rivals) c.stances = rivalStances(s, { office }, c);
   const general = generalDay(year), needPrimary = !house && rivals.length + 1 > 2, primary = needPrimary ? primaryDay(year) : null;

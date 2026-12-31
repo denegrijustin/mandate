@@ -38,7 +38,7 @@ export function dailyTown<T extends { name: string; state: string; county: strin
 }
 export function createDaily(date: string, place: PlaceSeed, metro: { towns: MetroTown[]; lines: string[] }): GameState {
   const d = dailySpec(date), issues: IssueId[] = ['roads', 'housing', 'safety', 'growth', 'parks', 'storm'], pri: IssueId[] = []; for (let i = 0; pri.length < 3; i++) { const x = from(date, `issue/${i}`, issues); if (!pri.includes(x)) pri.push(x); }
-  const s = createCareer({
+  const s = createCareer({ solo: true,
     seed: `daily-${date}`, start: d.kind === 'primary' ? 'campaign' : 'office', name: d.name, age: 32 + Math.floor(peek('mandate-daily', `${date}/age`) * 30), hometown: `${place.name}, ${STATES[place.state]!.name}`, portrait: Math.floor(peek('mandate-daily', `${date}/face`) * 12), education: 'College degree', profession: d.background, family: 'Prefer not to say', party: 'Independent', position: { tax: 0, growth: 0 }, priorities: pri,
     style: 'collaborative', ambition: 'local', ethics: 'strict', difficulty: d.twist === 'tough' ? 'statesman' : 'politician', ironman: true, funding: d.twist === 'broke' ? 'shoestring' : 'standard', assist: { ...assistAll(true), field: false }, place, metro, agenda: makeAgenda(place, null), stances: {},
   });

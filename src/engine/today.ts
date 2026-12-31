@@ -6,6 +6,7 @@ import { batchable, problem } from './proposals.ts';
 import { money } from './core.ts';
 import { active, momentView, openMoment } from './field.ts';
 import { canAct } from './metro.ts';
+import { openScene, sceneView } from './cast.ts';
 import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
 import { THEME } from './content/themes.ts';
@@ -20,6 +21,7 @@ export function today(s: GameState): TodayItem[] {
   const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
   if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
   const m = openMoment(s); if (m) add({ id: m.id, title: momentView(s, m).title, why: 'It will not wait. Answer on the map.', link: 'map', due: m.expires, score: 240 });
+  const sc = openScene(s); if (sc) { const v = sceneView(s, sc); add({ id: sc.id, title: v.title, why: `${v.person.name} is waiting for an answer.`, link: `scene:${sc.id}`, due: sc.expires, score: 160 }); }
   for (const o of s.backers.offers) add({ id: o.id, title: `Answer ${company(s, o.backer).name}`, why: `${money(o.amount)} for a promise to ${promiseText(s, o)}.`, link: `offer:${o.id}`, due: o.expires, score: 54 + Math.max(0, 20 - (o.expires - s.day)) });
   if (canAct(s)) {
     const g = s.metro, t = g.table, st = g.stadium;

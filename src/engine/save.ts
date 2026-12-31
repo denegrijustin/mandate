@@ -1,4 +1,4 @@
-import type { GameState } from './types.ts';
+import type { CastRole, GameState } from './types.ts';
 import { placeOf } from './place.ts';
 import { STATES } from './content/states.ts';
 import { STORY } from './content/stories.ts';
@@ -18,6 +18,11 @@ import { KIND, PLEDGE } from './content/backers.ts';
 import { goodDate, KINDS, TWISTS } from './daily.ts';
 import { MOMENT } from './content/moments.ts';
 import { emptyPace } from './pace.ts';
+import { SLOTS, TOP_LEVEL } from './town.ts';
+import { BUILDING, FACTION_IDS, ORDER } from './content/town.ts';
+import { ROLES } from './cast.ts';
+import { SCENE } from './content/cast.ts';
+import { OPENING } from './content/opening.ts';
 import { ASKS, BLOC, chamberOf, COMMITTEES, EXTRAS, PRESSES } from './content/capitol.ts';
 
 export interface SaveFile { format: 'mandate-save'; schema: number; gameVersion: string; dataVersion: string; seed: string; checksum: string; savedDay: number; label: string; state: GameState }
@@ -130,6 +135,24 @@ function checkCapitol(g: GameState) {
     && list(c.laws, 200) && c.laws.every((x) => idea(x) && int(x.day) && (x.chamber === 'state-house' || x.chamber === 'state-senate')) && obj(served) && int(served['state-house']) && int(served['state-senate']) && (c.heir === null || str(c.heir, 80)) && list(c.log, 14) && c.log.every((x) => str(x.id, 40) && str(x.text, 400) && int(x.day));
   if (!ok) fail();
 }
+/** Every building, order and promise must name something the game knows, on a real lot. */
+function checkTown(g: GameState) {
+  const t = g.town as unknown; if (t === undefined) return; const day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), at = (x: unknown) => g.areas.some((a) => a.id === x), known = (o: object, x: unknown) => typeof x === 'string' && Object.hasOwn(o, x), lots = new Set<string>();
+  const ok = obj(t) && list(t.built, g.areas.length * SLOTS) && t.built.every((b) => { const lot = `${b.areaId}/${b.slot}`, fresh = !lots.has(lot); lots.add(lot); return fresh && str(b.id, 40) && known(BUILDING, b.kind) && at(b.areaId) && day(b.slot) && (b.slot as number) >= 0 && (b.slot as number) < SLOTS && day(b.level) && (b.level as number) >= 1 && (b.level as number) <= TOP_LEVEL && day(b.started) && day(b.opens) && typeof b.open === 'boolean' && day(b.cost) && (b.named === null || str(b.named, 120)); })
+    && list(t.orders, 3) && t.orders.every((o) => known(ORDER, o.id) && day(o.since)) && new Set(t.orders.map((o) => o.id)).size === t.orders.length && obj(t.mood) && FACTION_IDS.every((f) => { const m = (t.mood as Json)[f]; return typeof m === 'number' && m >= -1 && m <= 1; })
+    && (t.ask === null || (obj(t.ask) && str(t.ask.id, 40) && FACTION_IDS.includes(t.ask.who as never) && (t.ask.want === 'build' ? known(BUILDING, t.ask.ref) && at(t.ask.areaId) : ['sign', 'stop'].includes(t.ask.want as string) && known(ORDER, t.ask.ref) && t.ask.areaId === null) && day(t.ask.opened) && day(t.ask.due) && typeof t.ask.promised === 'boolean'))
+    && list(t.pledges, 3) && t.pledges.every((p) => known(BUILDING, p.building) && at(p.areaId) && day(p.made) && (p.due === null || day(p.due))) && obj(t.fund) && str(t.fund.key, 40) && day(t.fund.left) && (t.fund.left as number) >= 0 && typeof t.fund.extra === 'boolean' && [t.nextAsk, t.kept, t.broken].every(day);
+  if (!ok) throw new SaveError('This save has a damaged town.');
+}
+/** The cast and their scenes point at the game's own script, so each name must exist in it. */
+function checkStory(g: GameState) {
+  const st = g.story as unknown; if (st === undefined) return; const day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), role = (x: unknown) => ROLES.includes(x as CastRole), of = (x: unknown, k: string) => obj(x) && Object.hasOwn(OPENING.podiums, String(x.podium)) && Object.hasOwn(OPENING.halls, String(x.hall)) && Object.hasOwn(OPENING.quotes, String(x[k]));
+  const ok = obj(st) && obj(st.cast) && ROLES.every((r) => { const m = (st.cast as Json)[r]; return obj(m) && m.role === r && str(m.name, 80) && !!m.name && day(m.portrait) && day(m.age) && typeof m.bond === 'number' && m.bond >= -1 && m.bond <= 1 && str(m.job, 80) && ['near', 'away', 'gone'].includes(m.place as string) && day(m.since) && (m.before === undefined || str(m.before, 80)); })
+    && (st.opening === null || of(st.opening, 'quote')) && (st.center === undefined || g.areas.some((a) => a.id === st.center)) && Array.isArray(st.facts) && st.facts.length <= 600 && st.facts.every((x) => str(x, 60)) && list(st.memories, 90) && st.memories.every((m) => str(m.id, 40) && role(m.who) && day(m.day) && str(m.key, 60) && str(m.text, 400) && ['good', 'bad', 'plain'].includes(m.tone as string))
+    && list(st.scenes, 8) && st.scenes.every((x) => str(x.id, 40) && Object.hasOwn(SCENE, String(x.template)) && day(x.opened) && day(x.expires) && ['open', 'done', 'lapsed'].includes(x.status as string) && (x.choice === null || SCENE[String(x.template)]!.options.some((o) => o.id === x.choice)) && str(x.result, 600))
+    && list(st.lines, 12) && st.lines.every((x) => str(x.id, 40) && role(x.who) && day(x.day) && str(x.text, 400)) && [st.next, st.mark, st.counted].every(day) && obj(st.calls) && Object.entries(st.calls).every(([k, v]) => role(k) && day(v));
+  if (!ok) throw new SaveError('This save has a damaged story.');
+}
 /** Deals move money and name places, so each must point at a real company, promise and area. */
 function checkBackers(g: GameState) {
   const b = g.backers as unknown as Json, day = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, yes = (x: unknown) => typeof x === 'boolean';
@@ -143,7 +166,7 @@ export function validate(s: Json) {
   for (const [k, t] of Object.entries(SHAPE)) { const v = s[k], ok = t === 'array' ? Array.isArray(v) : t === 'object' ? obj(v) : typeof v === t; if (!ok || (t === 'number' && !Number.isFinite(v))) throw new SaveError(`This save is missing or has a bad value for “${k}”.`); }
   if (ASSIST_IDS.some((k) => typeof (s.assist as Json)[k] !== 'boolean') || !Object.hasOwn(FUNDING, s.funding as string)) throw new SaveError('This save has damaged help settings.');
   const g = s as unknown as GameState; checkPlace(s.place); checkAgenda(s.agenda, s.stances); const at = placeOf(g); if (g.areas.length !== at.areas.length || g.areas.some((a, i) => a?.id !== at.areas[i]!.id)) throw new SaveError('This save has the wrong number of areas.');
-  checkField(s.field as Json, new Set(g.areas.map((a) => a.id))); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g);
+  checkField(s.field as Json, new Set(g.areas.map((a) => a.id))); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g); checkStory(g); checkTown(g);
   if (Object.values(g.finance.balances).some((b) => !Number.isSafeInteger(b))) throw new SaveError('This save has an invalid balance.');
   if (Object.values(reconcile(g)).some((d) => d !== 0)) throw new SaveError('The money in this save does not add up.');
   for (const [id, p] of Object.entries(g.proposals)) if (!obj(p) || p.id !== id || !obj(p.payload)) throw new SaveError('This save has a damaged request.');
