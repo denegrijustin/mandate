@@ -6,7 +6,7 @@ import { clamp, int, normal, peek, peekNormal, pick, roll } from './rng.ts';
 import { DIFF, area, interrupt, learn, money, newId, news, post, record, shiftOpinion, skill, staffEffect } from './core.ts';
 import { limitOf } from './content/capitol.ts';
 import { chamber, yearsServed } from './capitol.ts';
-import { filingDay, generalDay, isState, parts, primaryDay, toDay } from './calendar.ts';
+import { filingDay, generalDay, isState, termStart, parts, primaryDay, toDay } from './calendar.ts';
 import { openSeats } from './staffing.ts';
 import { personName } from './people.ts';
 import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
@@ -26,11 +26,17 @@ export function skipCost(s: GameState, office: OfficeId): string[] {
   if (!h.includes('mayor') && !h.includes('council')) out.push('No city office behind you, so fewer voters know your name.'); if (office === 'state-senate' && !h.includes('state-house')) out.push('No House record. Your rival starts with more money and support, and you miss the House’s abilities.');
   return out;
 }
+/** A rough outlook before you file: 0 to 1, from things anyone can see. Never a forecast of the result. */
+export function outlook(s: GameState, office: OfficeId): number {
+  const list = office === 'state-house' ? placeOf(s).district : s.areas.map((a) => a.id), pop = list.reduce((n, id) => n + area(s, id).pop, 0), pull = list.reduce((n, id) => n + partyPull(s, office, s.player.party, id, s.player.position.tax) * area(s, id).pop, 0) / pop;
+  const work = s.office.id === 'resident' ? 0 : list.reduce((n, id) => n + (area(s, id).approval.families + area(s, id).approval.trades + area(s, id).approval.retirees) / 3 * area(s, id).pop, 0) / pop + 0.1;
+  return clamp(0.44 + pull * 0.75 + work * 1.1 + Math.min(0.12, s.elections.filter((e) => e.playerRan && e.kind === 'general').length * 0.05) - skipCost(s, office).length * 0.07 + (0.9 - DIFF[s.difficulty].rival) * 0.4, 0.05, 0.92);
+}
 export function openings(s: GameState): Opening[] {
   const { y } = parts(s.day), pl = placeOf(s), out: Opening[] = [];
   const add = (office: Opening['office'], year: number, needs: string, sacrifice: string) => {
     const f = filingDay(year), opens = toDay(year, 1, 2);
-    const why = s.retired ? 'You retired.' : s.race ? 'You are already running.' : s.elected ? 'You just won an election.' : s.player.age < minAge(s, office) ? `You must be ${minAge(s, office)} to serve.` : termLimited(s, office) ? 'You have reached the state’s term limit for this chamber.' : office === 'council' && s.office.id === 'mayor' ? 'You already lead the council as mayor.' : s.office.id === office && s.office.until !== null && s.office.until > generalDay(year) + 90 ? 'Your current term runs past this election.' : s.day > f ? 'Filing has closed.' : s.day < opens ? `Filing opens in January ${year}.` : '';
+    const why = s.retired ? 'You retired.' : s.race ? 'You are already running.' : s.elected ? 'You just won an election.' : s.player.age + Math.floor((termStart(year + 1) - s.startDay) / 365.25) < minAge(s, office) ? `You must be ${minAge(s, office)} to serve.` : termLimited(s, office) ? 'You have reached the state’s term limit for this chamber.' : office === 'council' && s.office.id === 'mayor' ? 'You already lead the council as mayor.' : s.office.id === office && s.office.until !== null && s.office.until > generalDay(year) + 90 ? 'Your current term runs past this election.' : s.day > f ? 'Filing has closed.' : s.day < opens ? `Filing opens in January ${year}.` : '';
     out.push({ office, title: placeOf(s).offices[office], year, files: f, general: generalDay(year), eligible: !why, why, needs, sacrifice });
   };
   const next = (ok: (yr: number) => boolean) => { let yr = y; while (!ok(yr) || s.day > filingDay(yr)) yr++; return yr; };
