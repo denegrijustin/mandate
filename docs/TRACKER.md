@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.2.1. Milestones 1, municipal foundation, and 2, start anywhere.
+Version 0.4.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, and 4, metro government.
 
 ## Section 03 of the brief
 
@@ -48,6 +48,40 @@ Known gaps
 - Headlines are sorted by keyword, so some land under the wrong subject. Small towns often rely on nearby stories
 - State and national subjects are debates and votes in the statehouse, not a full state or national government.
 
+## Milestone 3, the live map
+
+JD's direction, December 30, 2026: make the game more dynamic and fun while it stays a real-time strategy game. JD chose the live map first, then metro.
+
+| Item | State |
+|---|---|
+| Orders on the map with travel time | Works. Four orders, up to four pieces |
+| A rival between elections | Works for a mayor. A council member meets one too. None in the statehouse |
+| Moments that will not wait | Works. 18, of which two are for storms |
+| Color, movement and sound | Works. Sound was not checked by ear |
+
+Known gaps
+
+- State representatives have pieces but no rival and no moments of their own outside a race
+
+## Milestone 4, metro government
+
+| Item | State |
+|---|---|
+| Metro map with real neighbors for every town | Works. City limits are real, conditions and mayors are made up |
+| Trips: meet, court, read plans | Works for you and one aide |
+| Employers choosing a city, with incentives, partners and repayment | Works. Ten kinds of employer, including a hospital |
+| Regional council, vote trading, agreements, chair | Works. Six ideas |
+| Rail line, watershed fund, shared storm crews, housing plan, incentive truce | Works as agreements with yearly costs and effects |
+| Stadium talks and sports authority | Works in metros of about 900,000 or more. The authority borrows, but its own budget is not simulated |
+
+Known gaps
+
+- Johnson County government is not modeled, and county offices cannot be run for
+- Land use is one score per neighbor. There is no annexation or zoning map
+- Hospitals are employers to win. They are not run as a system
+- The chair is the only regional office
+- Neighbors' storms appear only as moments
+
 ## Next
 
-Metro government and sports authorities, state, national, world, then longevity and release, in the order of section 21.
+Monthly goals, office unlocks and a daily challenge. Then state, national, world, then longevity and release, in the order of section 21.

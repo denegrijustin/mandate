@@ -8,6 +8,8 @@ import { rank } from './staffing.ts';
 import { templateOf } from './events.ts';
 import { pledge, submitPledge } from './routine.ts';
 import { projectedRevenue } from './budget.ts';
+import { metWith } from './field.ts';
+import { MEASURE } from './content/metro.ts';
 
 /** A member's leaning before any last-minute doubt, with the main reasons. Above zero means yes. */
 export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: number; reasons: { text: string; v: number }[] } {
@@ -60,6 +62,13 @@ export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: n
       if (o?.stance) { add(o.stance.tax * m.position.tax * 0.8, 'Agrees on spending', 'Disagrees on spending'); add(o.stance.growth * m.position.growth * 0.8, 'Agrees on growth', 'Disagrees on growth'); }
       break;
     }
+    case 'metro': {
+      const share = p.oneTime / Math.max(1, s.finance.balances.general);
+      if (pay.act === 'bid') { add(0.12 + m.position.growth * 0.35, 'Wants the jobs', 'Has doubts about chasing employers'); add(-Math.max(0, fiscal + 0.4) * share * 1.6, '', `Thinks ${money(p.oneTime)} is too much`); if (pay.offer.clawback) add(0.12, 'Likes the repayment terms', ''); if (homeMood.length) add(0.12, 'It would open in their ward', ''); }
+      if (pay.act === 'join') { const d = MEASURE[pay.measure]!; add(0.12, 'Sees the sense in working together', ''); add(d.stance.tax * m.position.tax * 0.7, 'Agrees on spending', 'Does not want the new cost'); add(d.stance.growth * m.position.growth * 0.6, 'Agrees on growth', 'Disagrees on growth'); if (pay.measure === 'crews') add(m.safety * 0.3, 'Puts safety first', ''); if (pay.measure === 'watershed') add(m.neighborhoods * 0.2, 'Has seen basements flood', ''); }
+      if (pay.act === 'stadium') { add(m.position.growth * 0.45 + 0.06, 'Wants the team', 'Doubts the team is worth it'); add(-Math.max(0, fiscal + 0.45) * pay.terms.publicShare * 0.8, '', 'Objects to public money for a stadium'); add((pay.terms.years - 25) * 0.012, 'Likes the long lease', 'Thinks the lease is too short'); if (pay.terms.upkeep === 'public') add(-0.12, '', 'Fears the upkeep bill'); }
+      break;
+    }
     case 'routine': break;
   }
   return { score: r.reduce((n, x) => n + x.v, 0), reasons: r.sort((a, b) => Math.abs(b.v) - Math.abs(a.v)) };
@@ -88,6 +97,7 @@ export function meet(s: GameState, memberId: string, p: Proposal | null, approac
     if (!p || !['pending', 'deferred', 'external'].includes(p.status) || (p.external && p.external.vote)) throw new EngineError('invalid', 'Pick a request that is still waiting for a vote.');
     if ((m.commitments[p.id] ?? 0) !== 0) throw new EngineError('limit', `${m.name} has already given an answer on this.`);
   }
+  metWith(s, m.id);
   if (approach === 'listen') { s.player.attention--; m.relationship = clamp(m.relationship + 0.09, -1, 1); return `You listened to ${m.name}. The relationship is a little warmer.`; }
   if (approach === 'persuade') {
     s.player.attention--;

@@ -15,6 +15,9 @@ import { templateOf } from './events.ts';
 import { takeStance } from './agenda.ts';
 import { setAssist } from './assist.ts';
 import { assertPlayer } from './authority.ts';
+import { answerMoment, deal, giveOrder, recall } from './field.ts';
+import * as M from './metro.ts';
+import { offerStadium, submitStadium } from './stadium.ts';
 
 /** The only way to change a game. Works on a copy and returns it only if everything succeeds. */
 export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Result {
@@ -22,11 +25,11 @@ export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Re
   try { return { ok: true, message: dispatch(s, cmd, actor), state: s }; }
   catch (e) { if (e instanceof EngineError) return { ok: false, state, error: e.message, code: e.code }; throw e; }
 }
-const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' ? s.alerts.notices : s.alerts.elections));
+const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' || i.level === 'moment' ? s.alerts.notices : s.alerts.elections));
 
 function dispatch(s: GameState, c: Command, actor: Actor): string {
   assertPlayer(actor, 'This command');
-  if (s.retired && !['time.advance', 'interrupt.clear', 'briefing.read', 'alerts.set', 'night.advance'].includes(c.type)) throw new EngineError('unauthorized', 'You have retired. You can still watch the city.');
+  if (s.retired && !['time.advance', 'interrupt.clear', 'briefing.read', 'alerts.set', 'night.advance', 'metro.survey'].includes(c.type)) throw new EngineError('unauthorized', 'You have retired. You can still watch the city.');
   switch (c.type) {
     case 'time.advance': {
       if (!Number.isInteger(c.days) || c.days < 1 || c.days > 366) throw new EngineError('invalid', 'Pick between 1 and 366 days.');
@@ -79,6 +82,22 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'budget.revise': { const p = Object.values(s.proposals).find((x) => x.kind === 'budget' && (P.isOpen(x) || x.status === 'external')); if (!p) throw new EngineError('invalid', 'There is no budget to revise right now. One arrives each July.'); return modify(s, { type: 'proposal.modify', id: p.id, payload: { kind: 'budget', draft: c.draft } }); }
     case 'storm.act': return act(s, c.stormId, c.action);
 
+    case 'field.order': return giveOrder(s, c.unitId, c.areaId, c.order);
+    case 'field.recall': return recall(s, c.unitId);
+    case 'field.deal': return deal(s);
+    case 'moment.answer': return answerMoment(s, c.id, c.choice);
+
+    case 'metro.survey': return M.survey(s, c.towns, c.lines);
+    case 'metro.send': return M.sendEnvoy(s, c.unitId, c.cityId, c.task);
+    case 'metro.bid': return M.bid(s, c.prizeId, c.offer);
+    case 'metro.pass': return M.pass(s, c.prizeId);
+    case 'metro.table': return M.propose(s, c.measure);
+    case 'metro.lobby': return M.lobby(s, c.cityId, c.approach);
+    case 'metro.vote': return M.vote(s, c.aye);
+    case 'metro.run': return M.run(s, c.running);
+    case 'metro.stadium': return offerStadium(s, c.terms);
+    case 'metro.stadium-submit': return submitStadium(s);
+
     case 'race.file': { const o = openings(s).find((x) => x.office === c.office); if (!o?.eligible) throw new EngineError('unauthorized', o?.why || 'You cannot enter that race.'); if (s.interrupts.length) s.interrupts = s.interrupts.filter((i) => i.link !== 'career'); startRace(s, c.office, o.year); s.careerLog.push({ day: s.day, text: `Ran for ${o.title}, ${o.year}` }); return `You are in the race: ${o.title}.`; }
     case 'race.plan': setPlan(s, c.plan); s.assist.week = false; return 'Plan saved. It repeats each week until you change it.';
     case 'race.ads': setAds(s, c.areaId, c.weekly); s.assist.ads = false; return 'Ad plan saved.';
@@ -110,6 +129,7 @@ function modify(s: GameState, c: Extract<Command, { type: 'proposal.modify' }>):
     const o = templateOf(pay.templateId, s)?.options.find((x) => x.id === next.choice); if (!o) throw new EngineError('invalid', 'Pick one of the options.');
     P.revise(s, p, { ...pay, choice: o.id }, { oneTime: (o.office ?? 0) + (o.general ?? 0), annual: 0 }, `You chose: ${o.label}`); p.source = o.general ? 'General fund, needs a council vote' : o.office ? 'Mayor’s Office budget' : 'No cost'; return `Selected: ${o.label}. Confirm to go ahead.`;
   }
+  if (pay.kind === 'metro') throw new EngineError('invalid', 'Change this from the metro map, where you can see what it does.');
   if (pay.kind === 'project') throw new EngineError('invalid', 'Change project terms in the negotiation, so your partner can respond.');
   throw new EngineError('invalid', 'This request cannot be changed. Reject it or ask for another.');
 }

@@ -3,15 +3,18 @@ import type { Command, GameState } from '../engine/types.ts';
 import { run } from '../engine/engine.ts';
 import { createCareer, restartOptions } from '../engine/world.ts';
 import { fmtDate } from '../engine/calendar.ts';
+import { openMoment, momentView } from '../engine/field.ts';
+import { play } from './sound.ts';
+import { metroById } from './places.ts';
 import { autosave, put, storageMessage } from './storage.ts';
 
 export type Tab = 'office' | 'map' | 'government' | 'politics' | 'world';
 export interface Toast { id: number; text: string; bad: boolean }
-export interface Prefs { contrast: boolean; motion: boolean; text: number }
-export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
+export interface Prefs { contrast: boolean; motion: boolean; text: number; sound: boolean }
+export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; mapView: 'city' | 'metro'; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
 const PREF = 'mandate-prefs';
-function prefs(): Prefs { try { return { contrast: false, motion: false, text: 1, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { contrast: false, motion: false, text: 1 }; } }
-let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, prefs: prefs(), updateReady: false, fresh: false };
+function prefs(): Prefs { try { return { contrast: false, motion: false, text: 1, sound: true, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { contrast: false, motion: false, text: 1, sound: true }; } }
+let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, mapView: 'city', prefs: prefs(), updateReady: false, fresh: false };
 const subs = new Set<() => void>();
 export const getApp = () => app;
 export function set(p: Partial<App>) { app = { ...app, ...p }; subs.forEach((f) => f()); }
@@ -33,26 +36,36 @@ export function send(cmd: Command, quiet = false): boolean {
   if (!r.ok) { say(r.error, true); return false; }
   set({ game: r.state }); if (!quiet) say(r.message); saveSoon(); return true;
 }
-const levels = { urgent: 'urgent', expiring: 'expiring', emergency: 'emergencies', election: 'elections', result: 'elections', notice: 'notices', auto: 'auto' } as const;
+/** Sends an order from the live map, with the sound that goes with it. */
+export function command(cmd: Command): boolean {
+  const old = app.game?.field.log[0]?.id, ok = send(cmd); if (!ok) { play('bad'); return false; }
+  const p = app.game!.field.log[0]; play(p && p.id !== old && p.tone !== 'plain' ? (p.tone === 'good' ? 'good' : 'bad') : 'order'); return true;
+}
+const levels = { urgent: 'urgent', expiring: 'expiring', emergency: 'emergencies', election: 'elections', result: 'elections', notice: 'notices', moment: 'notices', auto: 'auto' } as const;
 /** Moves time and stops for anything the player asked to be told about. */
 export function advance(days: number) {
   const g = app.game; if (!g) return;
   if (g.night && !g.night.finished) { set({ speed: 0 }); open('night'); return; }
   const seen = new Set(g.interrupts.map((i) => i.id)); if (!send({ type: 'time.advance', days, untilInterrupt: true }, true)) { set({ speed: 0 }); return; }
-  const n = app.game!, fresh = n.interrupts.filter((i) => !seen.has(i.id) && n.alerts[levels[i.level]]); if (fresh.length) set({ speed: 0 });
+  const n = app.game!, fresh = n.interrupts.filter((i) => !seen.has(i.id) && n.alerts[levels[i.level]]); // A moment slows the clock instead of stopping it, unless the player was skipping ahead.
+  if (fresh.some((i) => i.level !== 'moment')) set({ speed: 0 });
+  const m = openMoment(n), old = new Set(g.field.log.map((p) => p.id)), news = n.field.log.filter((p) => !old.has(p.id));
+  if (m && !g.field.moments.some((x) => x.id === m.id)) { play('moment'); if (app.tab !== 'map') say(`${momentView(n, m).title}. Open the map to answer.`); } else if (news.length && app.speed <= 2) play(news.some((p) => p.tone === 'bad') ? 'bad' : 'good');
   if (n.night && !n.night.finished) { set({ speed: 0 }); open('night'); } else { const e = fresh.find((i) => i.level === 'emergency'); if (e?.link) open(e.link); }
 }
 export const setSpeed = (speed: number) => set({ speed });
 export function open(link: string) {
   const tabs: Record<string, Tab> = { map: 'map', economy: 'world', race: 'politics' };
-  if (link === 'inbox') link = 'inbox';
+  if (link === 'metro') { set({ tab: 'map', mapView: 'metro', stack: [] }); return; }
   if (tabs[link]) { set({ tab: tabs[link], stack: [] }); return; }
   if (app.stack.at(-1) !== link) set({ stack: [...app.stack, link], speed: 0, toast: null });
 }
 export const back = () => set({ stack: app.stack.slice(0, -1) });
 export const closeAll = () => set({ stack: [] });
 export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), link] });
-export function start(game: GameState) { set({ fresh: false, game, tab: 'office', stack: [], speed: 0, toast: null }); void saveNow(); }
+export function start(game: GameState) { set({ fresh: false, game, tab: 'office', mapView: 'city', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
+/** A career from before the metro existed gets its real neighbors the first time it opens. If they cannot load, the city map works as before. */
+async function meetNeighbors(g: GameState) { if (!g.place || g.metro.towns.length) return; const id = g.place.id; try { const near = await metroById(id); if (near && app.game?.place?.id === id && !app.game.metro.towns.length) send({ type: 'metro.survey', ...near }, true); } catch { /* Tried again next time. */ } }
 export async function quit() { set({ speed: 0 }); await saveNow(); set({ game: null, stack: [] }); }
 /** Keeps a permanent copy of this career, then starts over. If the copy fails, nothing changes. */
 export async function newGame(again: boolean) {

@@ -5,11 +5,12 @@ import { clamp, normal, pick, roll } from './rng.ts';
 import { area, interrupt, learn, money, newId, news, post, record, round, shiftOpinion, skill, staffEffect } from './core.ts';
 import { submit } from './proposals.ts';
 import { parts } from './calendar.ts';
+import { activeCompact, averageTie } from './metro.ts';
 
 /** Readiness follows spending and people. It moves slowly, so money spent after a warning comes too late. */
 export function readinessTarget(s: GameState): number {
   const ratio = s.finance.budget.depts.emergency / (placeOf(s).depts.emergency * s.economy.costIndex), fire = s.finance.budget.depts.fire / (placeOf(s).depts.fire * s.economy.costIndex);
-  return clamp(42 + (ratio - 1) * 95 + (fire - 1) * 40 + staffEffect(s, 'emergency-adviser', 'crisis') * 16, 5, 98);
+  return clamp(42 + (ratio - 1) * 95 + (fire - 1) * 40 + staffEffect(s, 'emergency-adviser', 'crisis') * 16 + (activeCompact(s, 'crews') ? 7 : 0), 5, 98);
 }
 export const monthlyReadiness = (s: GameState) => { s.readiness = clamp(s.readiness + (readinessTarget(s) - s.readiness) * 0.16, 0, 100); };
 
@@ -64,7 +65,7 @@ export function act(s: GameState, id: string, action: StormAction): string {
   const ev = s.history.find((e) => e.kind === 'storm' && e.day === st.day)?.id ?? null, hit = st.areas.map((a) => a.id); st.actions.push(action); learn(s, 'crisis', 2);
   if (action === 'declare') { st.responseHours = Math.max(2, st.responseHours - 1.5); return note(st, 'You declared a local emergency. A request for state help is on its way.'); }
   if (action === 'shelters') { post(s, 'general', -cash(s, def.cost), 'Emergency shelters', ev); s.finance.ytd.expense += cash(s, def.cost); for (const a of hit) shiftOpinion(s, a, 0.04, 'Shelters opened after the storm', ev); return note(st, 'Shelters are open at two schools.'); }
-  if (action === 'mutual-aid') { const good = roll(s.rng, 'weather') < 0.55 + skill(s, 'negotiation') * 0.4; if (good) for (const a of st.areas) a.repaired += 0.08; return note(st, good ? 'Neighboring cities sent twelve crews.' : 'Neighbors are dealing with their own damage and sent only two crews.'); }
+  if (action === 'mutual-aid') { const pact = !!activeCompact(s, 'crews'), good = roll(s.rng, 'weather') < 0.55 + skill(s, 'negotiation') * 0.4 + averageTie(s) * 0.6 || pact; if (good) for (const a of st.areas) a.repaired += pact ? 0.14 : 0.08; return note(st, pact ? 'The shared crews rolled in before you finished asking.' : good ? 'Neighboring cities sent twelve crews.' : 'Neighbors are dealing with their own damage and sent only two crews.'); }
   const k = skill(s, 'speaking') * 0.6 + skill(s, 'crisis') * 0.4 + staffEffect(s, 'communications', 'communication') * 0.2; shiftOpinion(s, null, (k - 0.35) * 0.09, 'Your storm briefing', ev); learn(s, 'speaking', 1.5);
   return note(st, k > 0.45 ? 'Residents say your updates were calm and useful.' : 'The briefing ran long and left questions open.');
 }

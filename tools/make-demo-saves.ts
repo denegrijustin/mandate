@@ -30,9 +30,16 @@ export function partialSlate(): GameState {
   for (const i of s.interrupts) s = attempt(s, { type: 'interrupt.clear', id: i.id });
   return s;
 }
+/** Almost two years in: a team wants a stadium, an employer is choosing a city and mayors are about to vote. */
+export function inTheMetro(seed = 'demo-metro'): GameState {
+  let s = createCareer({ ...SAMPLE, seed, start: 'office' }); s = playDays(s, s.metro.stadium!.talks - s.day + 6, { metro: true, projects: false });
+  while (!(s.metro.table && s.metro.table.vote === null && s.metro.prizes.some((p) => p.status === 'open' && !p.offer)) && s.metro.stadium!.decides - s.day > 60) s = playDays(s, 1, { metro: false, projects: false });
+  for (const i of s.interrupts) s = must(s, { type: 'interrupt.clear', id: i.id }); return s;
+}
 export const DEMOS = [
   { id: 'before-the-vote', label: 'Demo: the night before a council vote', make: () => beforeVote() },
   { id: 'half-hired', label: 'Demo: a half-approved hiring slate', make: partialSlate },
+  { id: 'metro', label: 'Demo: the stadium talks begin', make: () => inTheMetro() },
 ];
 if (import.meta.main) {
   mkdirSync('static/demos', { recursive: true });

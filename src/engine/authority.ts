@@ -26,7 +26,7 @@ export function permit(s: GameState, payload: Payload): Permit {
       if (role.appointer === 'player') return { allowed: true, authority: 'Mayor’s Office pilot program (provisional)', external: 'none' };
       return { allowed: true, authority: role.appointer === 'council' ? 'Mayor may put a name forward. The council appoints.' : 'Mayor nominates with council consent (UDO 18.80.020)', external: 'council' };
     }
-    case 'project': case 'budget': case 'emergency':
+    case 'project': case 'budget': case 'emergency': case 'metro':
       return mayor ? { allowed: true, authority: 'Mayor places the item on the council agenda', external: 'council' } : no('Only the mayor can put this on the council agenda.');
     case 'routine':
       return mayor ? { allowed: true, authority: 'Mayor’s Office budget (provisional)', external: 'none' } : no('Only the mayor controls the Mayor’s Office budget.');

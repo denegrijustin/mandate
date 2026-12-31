@@ -8,6 +8,7 @@ import { filingDay, generalDay, parts, primaryDay, toDay } from './calendar.ts';
 import { openSeats } from './staffing.ts';
 import { personName } from './people.ts';
 import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
+import { block, campaignStop, foeWork, ground, rivalRuns, youAreBusy } from './field.ts';
 import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
 export const SLOTS = (s: GameState) => (s.office.id === 'resident' ? 5 : 3);
@@ -49,9 +50,10 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
   const count = house ? 1 : s.office.id === office ? 2 : 3, rivals = Array.from({ length: count }, (_, i) => rival(s, i, areaIds, house ? (s.player.party === 'Democratic' ? 'Republican' : 'Democratic') : null));
   // A dismissed aide with ambition may come back as an opponent.
   const foe = Object.values(s.people).find((p) => p.employment.length && p.status === 'elsewhere' && p.relationship < -0.3 && p.ambition > 55);
-  if (foe && !house) { const c = rivals[0]!; c.name = foe.name; c.formerAideId = foe.id; c.portrait = foe.portrait; c.bio = 'former member of your staff'; foe.employment.push({ roleId: 'opponent', from: s.day, to: null }); foe.ambition = 0; interrupt(s, 'notice', `${foe.name} is running against you`, 'They used to work for you and know how you operate.', 'race'); }
+  const known = !house && office === 'mayor' && rivalRuns(s, rivals[0]!, areaIds);
+  if (foe && !house) { const c = rivals[known ? 1 : 0]!; c.name = foe.name; c.formerAideId = foe.id; c.portrait = foe.portrait; c.bio = 'former member of your staff'; foe.employment.push({ roleId: 'opponent', from: s.day, to: null }); foe.ambition = 0; interrupt(s, 'notice', `${foe.name} is running against you`, 'They used to work for you and know how you operate.', 'race'); }
   // Away from the guided scenario at least one rival carries the other party's banner.
-  if (s.agenda && !house && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
+  if (s.agenda && !house && !known && ['Democratic', 'Republican'].includes(s.player.party)) rivals[0]!.party = s.player.party === 'Democratic' ? 'Republican' : 'Democratic';
   if (s.agenda) for (const c of rivals) c.stances = rivalStances(s, { office }, c);
   const general = generalDay(year), needPrimary = !house && rivals.length + 1 > 2, primary = needPrimary ? primaryDay(year) : null;
   if (s.finance.balances.campaign === 0) { post(s, 'campaign', startingFunds(s, s.funding, s.player.profession, sitting), 'Starting money from supporters'); }
@@ -60,7 +62,7 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
     plan: [], adSpend: { areaId: 'all', weekly: 0 }, polls: [], promises: [...s.player.priorities], log: [{ day: s.day, text: 'You filed to run.' }],
     orgs: Object.keys(ORGS).map((id, i) => ({ id, relations: Object.fromEntries([['player', bg.org === id ? 0.35 : 0], ...rivals.map((c) => [c.id, roll(s.rng, 'race') * 0.2])]), decides: (primary && i % 2 === 0 ? primary - 20 + i : general - 40 + i * 4), choice: null })),
   };
-  s.race = race; s.elected = null; openSeats(s); campaignHelp(s);
+  s.race = race; s.field.lastMoment = s.day; s.elected = null; openSeats(s); campaignHelp(s);
   record(s, { kind: 'campaign', title: `You enter the race: ${race.title}`, detail: `${rivals.map((c) => c.name).join(', ')} ${rivals.length > 1 ? 'are' : 'is'} also running.`, importance: 2 });
   news(s, 'ledger', `${s.player.name} joins the race: ${race.title}`, `The field includes ${rivals.map((c) => `${c.name}, ${c.bio}`).join('; ')}.`);
   return race;
@@ -76,7 +78,7 @@ export function shares(s: GameState, r: Race, areaId: string, k: CohortId, shock
   for (const c of list) {
     let u = 1.5 * fit(s, c, areaId, k) + 1.4 * c.valence + 1.55 * (c.persuasion[areaId] ?? 0) + (shock[c.id] ?? 0);
     for (const o of c.endorsements) u += (ORGS[o]!.reach[k] ?? 0) * 1.5;
-    if (c.isPlayer) { u += (skill(s, 'charisma') + skill(s, 'trust') - 0.9) * 0.3; if (s.office.id !== 'resident') u += area(s, areaId).approval[k] * 1.9 + 0.08; else u += area(s, areaId).approval[k] * 0.6; }
+    if (c.isPlayer) { u += (skill(s, 'charisma') + skill(s, 'trust') - 0.9) * 0.3; if (s.office.id !== 'resident') u += area(s, areaId).approval[k] * 1.9 + 0.08; else u += area(s, areaId).approval[k] * 0.6; u += ground(s, areaId) * 0.3; }
     u += partyPull(s, r.office, c.party, areaId, COHORTS[k].tax) + stanceAppeal(s, r, c, k);
     w[c.id] = Math.pow(clamp(c.known[areaId] ?? 0, 0.02, 1), 0.85) * Math.exp(u); sum += w[c.id]!;
   }
@@ -107,7 +109,7 @@ export function setAds(s: GameState, areaId: string | 'all', weekly: number) {
   r.adSpend = { areaId, weekly };
 }
 const up = (x: number, rate: number, cap = 1) => x + Math.max(0, cap - x) * clamp(rate, 0, 0.5);
-function reach(c: Candidate, areaId: string, known: number, persuade: number) { c.known[areaId] = up(c.known[areaId] ?? 0, known, 0.97); c.persuasion[areaId] = up(c.persuasion[areaId] ?? 0, persuade, 0.75); }
+export function reach(c: Candidate, areaId: string, known: number, persuade: number) { c.known[areaId] = up(c.known[areaId] ?? 0, known, 0.97); c.persuasion[areaId] = up(c.persuasion[areaId] ?? 0, persuade, 0.75); }
 /** Ads fade as spending grows, and a citywide buy reaches each area much more thinly than a focused one. */
 function ads(s: GameState, c: Candidate, r: Race, areaId: string | 'all', spend: number, power: number) { const ids = areaId === 'all' ? r.areaIds : [areaId], x = (Math.sqrt(spend / campCash(s, 3000)) / ids.length ** 0.62) * power; for (const id of ids) reach(c, id, 0.09 * x, 0.014 * x); }
 function doAction(s: GameState, r: Race, a: CampaignAction) {
@@ -117,8 +119,8 @@ function doAction(s: GameState, r: Race, a: CampaignAction) {
   const eff = (0.45 + 0.55 * clamp(pl.energy / 70)) * (1 + staffEffect(s, 'campaign-manager') * 0.22), field = 1 + staffEffect(s, 'field-director') * 0.35, comms = 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.35;
   pl.energy = clamp(pl.energy - d.energy * (1.25 - skill(s, 'endurance') * 0.5), 0, 100);
   switch (a.type) {
-    case 'doors': { const crew = 0.55 + Math.sqrt(me.volunteers) / 8; reach(me, a.areaId!, 0.084 * eff * crew * field, 0.076 * eff * crew * field * (0.7 + skill(s, 'charisma') * 0.6)); learn(s, 'charisma', 0.35); break; }
-    case 'townhall': reach(me, a.areaId!, 0.125 * eff, 0.06 * eff * (0.5 + skill(s, 'speaking'))); learn(s, 'speaking', 0.7); learn(s, 'trust', 0.3); break;
+    case 'doors': { const crew = 0.55 + Math.sqrt(me.volunteers) / 8; reach(me, a.areaId!, 0.084 * eff * crew * field, 0.076 * eff * crew * field * (0.7 + skill(s, 'charisma') * 0.6)); learn(s, 'charisma', 0.35); campaignStop(s, a.areaId!, false); break; }
+    case 'townhall': reach(me, a.areaId!, 0.125 * eff, 0.06 * eff * (0.5 + skill(s, 'speaking'))); learn(s, 'speaking', 0.7); learn(s, 'trust', 0.3); campaignStop(s, a.areaId!, true); break;
     case 'press': for (const id of r.areaIds) reach(me, id, 0.016 * eff * comms, 0.012 * eff * comms); me.valence = up(me.valence, 0.025 * eff * comms, 0.4); learn(s, 'economics', 0.3); break;
     case 'calls': { const k = r.areaIds.reduce((n, x) => n + me.known[x]!, 0) / r.areaIds.length, raised = Math.round(placeOf(s).camp * (600 + 2_500 * (k + 0.2) * (0.6 + skill(s, 'economics') * 0.5 + skill(s, 'charisma') * 0.4)) * eff * (0.75 + roll(s.rng, 'race') * 0.5) * 0.68 ** r.plan.slice(0, Math.max(0, r.plan.indexOf(a))).filter((x) => x.type === 'calls').length); post(s, 'campaign', raised, 'Donations from calls'); break; }
     case 'volunteers': me.volunteers += Math.round((2 + skill(s, 'charisma') * 4) * eff * field); break;
@@ -130,15 +132,17 @@ function doAction(s: GameState, r: Race, a: CampaignAction) {
 /** Rivals plan from the same menu. They shore up weak areas and answer whoever is gaining. */
 function rivalWeek(s: GameState, r: Race, c: Candidate) {
   const lvl = DIFF[s.difficulty].rival, eff = 0.92 * lvl, me = r.candidates[0]!;
-  const need = [...r.areaIds].sort((a, b) => value(s, r, c, b) - value(s, r, c, a)), t1 = need[0]!, t2 = need[1] ?? t1, hot = [...r.areaIds].sort((a, b) => me.persuasion[b]! - me.persuasion[a]!)[0]!;
+  const need = [...r.areaIds].sort((a, b) => value(s, r, c, b) - value(s, r, c, a)), t1 = c.next && r.areaIds.includes(c.next) ? c.next : need[0]!, t2 = need.find((x) => x !== t1) ?? t1, h1 = block(s, t1) * 1.25, h2 = block(s, t2), hot = [...r.areaIds].sort((a, b) => me.persuasion[b]! - me.persuasion[a]!)[0]!;
   const crew = 0.55 + Math.sqrt(c.volunteers) / 8, base = (1_700 * eff + c.known[t1]! * 2_000) * placeOf(s).camp; c.funds += Math.round(base * (c.strategy === 'money' ? 1.7 : 0.8));
-  if (c.strategy === 'ground') { reach(c, t1, 0.12 * eff * crew, 0.11 * eff * crew); reach(c, t2, 0.07 * eff * crew, 0.06 * eff * crew); c.volunteers += 1; c.lastMove = `Knocked on doors in ${areaName(s, t1)}`; }
-  else if (c.strategy === 'media') { for (const id of r.areaIds) reach(c, id, 0.034 * eff, 0.022 * eff); reach(c, t1, 0.09 * eff, 0.04 * eff); c.valence = up(c.valence, 0.02, 0.3); c.lastMove = 'Released a plan and did interviews'; }
-  else { reach(c, t1, 0.07 * eff, 0.05 * eff); reach(c, t2, 0.07 * eff, 0.04 * eff); c.lastMove = `Met donors, then campaigned in ${areaName(s, t1)}`; }
+  if (c.strategy === 'ground') { reach(c, t1, 0.12 * eff * crew * h1, 0.11 * eff * crew * h1); reach(c, t2, 0.07 * eff * crew * h2, 0.06 * eff * crew * h2); c.volunteers += 1; c.lastMove = `Knocked on doors in ${areaName(s, t1)}`; }
+  else if (c.strategy === 'media') { for (const id of r.areaIds) reach(c, id, 0.034 * eff, 0.022 * eff); reach(c, t1, 0.09 * eff * h1, 0.04 * eff * h1); c.valence = up(c.valence, 0.02, 0.3); c.lastMove = 'Released a plan and did interviews'; }
+  else { reach(c, t1, 0.07 * eff * h1, 0.05 * eff * h1); reach(c, t2, 0.07 * eff * h2, 0.04 * eff * h2); c.lastMove = `Met donors, then campaigned in ${areaName(s, t1)}`; }
   const spend = Math.min(c.funds, campCash(s, c.strategy === 'money' ? 5_200 : 1_800)); c.funds -= spend; ads(s, c, r, c.strategy === 'money' ? 'all' : t1, spend, 0.95);
   if (me.persuasion[hot]! > 0.22 && roll(s.rng, 'race') < 0.35) { reach(c, hot, 0.05 * eff, 0.06 * eff); c.lastMove = `Answered your push in ${areaName(s, hot)}`; }
   if (roll(s.rng, 'race') < 0.1 * lvl) { const id = pick(s.rng, 'race', r.areaIds); me.persuasion[id] = clamp(me.persuasion[id]! - 0.03, -0.4, 0.75); c.lastMove = `Criticized your record in ${areaName(s, id)}`; }
   const o = r.orgs.filter((x) => !x.choice).sort((x, y) => orgFit(c, y.id) - orgFit(c, x.id))[0]; if (o) o.relations[c.id] = Math.min(1, (o.relations[c.id] ?? 0) + 0.05 * lvl);
+  // They set out for the next place now, so a scout can see it coming.
+  c.at = t1; foeWork(s, c.name, t1, (c.strategy === 'ground' ? 0.1 : 0.07) * lvl); c.next = [...r.areaIds].sort((a, b) => value(s, r, c, b) - value(s, r, c, a)).find((x) => x !== t1) ?? t1;
 }
 const value = (s: GameState, _r: Race, c: Candidate, id: string) => area(s, id).pop * (1.4 - c.known[id]! - c.persuasion[id]!) * (1 + peek(s.seed, `${c.id}/${id}/${s.day}`) * 0.3);
 const orgFit = (c: Candidate, id: string) => { const o = ORGS[id]!; return 0.6 * (1 - Math.hypot(c.position.tax - o.position.tax, c.position.growth - o.position.growth) / 1.6) + (c.priorities.includes(o.issue) ? 0.25 : 0); };
@@ -154,7 +158,7 @@ export function weeklyRace(s: GameState) {
 export function dailyRace(s: GameState) {
   const r = s.race; if (!r) return; const me = r.candidates[0]!, dow = parts(s.day).dow;
   // Planned activities happen Monday to Friday, in order.
-  if (!me.eliminated && dow >= 1 && dow <= 5) { const a = r.plan[dow - 1]; if (a) doAction(s, r, a); }
+  if (!me.eliminated && dow >= 1 && dow <= 5 && !youAreBusy(s)) { const a = r.plan[dow - 1]; if (a) doAction(s, r, a); }
   for (const o of r.orgs) if (!o.choice && s.day >= o.decides) {
     const list = r.candidates.filter((c) => !c.eliminated).map((c) => ({ c, v: orgFit(c, o.id) + (o.relations[c.id] ?? 0) + normal(s.rng, 'race', 0, 0.06) })).sort((a, b) => b.v - a.v);
     const top = list[0]; if (!top || top.v < 0.5) { o.choice = 'none'; continue; }

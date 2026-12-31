@@ -11,6 +11,7 @@ import { budgetProblem, executeBudget } from './budget.ts';
 import { decisionCost, decisionNeedsCouncil, executeDecision, onDecisionLapse } from './events.ts';
 import { callRoll } from './council.ts';
 import { executeRoutine, lapseRoutine } from './routine.ts';
+import { executeMetro, metroProblem } from './metro.ts';
 import { ROLE } from './content/roles.ts';
 
 export const OPEN: ProposalStatus[] = ['pending', 'deferred', 'returned'];
@@ -57,6 +58,7 @@ export function problem(s: GameState, p: Proposal): string | null {
     case 'appointment': return appointmentProblem(s, p, pay);
     case 'project': return projectProblem(s, p);
     case 'budget': return budgetProblem(s, pay.draft);
+    case 'metro': return metroProblem(s, p, pay);
     case 'emergency': return pay.source === 'reserves' && s.finance.balances.general - pay.amount < 5_000_000 * placeOf(s).scale ? `Reserves would fall below the ${placeOf(s).olathe ? '$5 million' : money(5_000_000 * placeOf(s).scale)} floor.` : null;
     case 'routine': return s.finance.balances.office < p.oneTime ? 'The Mayor’s Office does not have enough money left.' : null;
     case 'decision': return pay.choice === null ? 'Choose an option first.' : s.finance.balances.office < decisionCost(s, pay).office ? 'The Mayor’s Office does not have enough money left.' : null;
@@ -68,7 +70,7 @@ function assertReady(s: GameState, id: string, rev: number): Proposal {
   if (!isOpen(p)) throw new EngineError('stale', `“${p.title}” is no longer waiting for you. Status: ${p.status}.`);
   if (p.rev !== rev) throw new EngineError('stale', `“${p.title}” changed since you opened it. Review the new terms.`);
   const why = problem(s, p);
-  if (why) throw new EngineError(/enough money|floor/.test(why) ? 'funds' : 'unavailable', why);
+  if (why) throw new EngineError(/enough money|floor/i.test(why) ? 'funds' : 'unavailable', why);
   return p;
 }
 export function approve(s: GameState, actor: Actor, id: string, rev: number, reason = ''): Proposal {
@@ -146,6 +148,7 @@ export function execute(s: GameState, p: Proposal) {
   else if (pay.kind === 'emergency') executeEmergency(s, p, pay);
   else if (pay.kind === 'budget') executeBudget(s, p, pay.draft);
   else if (pay.kind === 'routine') executeRoutine(s, p, pay);
+  else if (pay.kind === 'metro') executeMetro(s, p, pay);
   else executeDecision(s, p, pay);
   audit(s, p, 'executed', ap.actor, ap.authority, `${money(p.oneTime)} once, ${money(p.annual)} a year`);
   // A project keeps executing until construction finishes. Everything else is done.

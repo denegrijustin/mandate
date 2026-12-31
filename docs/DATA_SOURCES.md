@@ -6,6 +6,9 @@
 | 13,071 US towns: names, counties, limits (`src/data/us/`) | Overture Maps Foundation release 2026-12-16.0, from OpenStreetMap | ODbL 1.0. Same credit | Simplified and packed. Scripts: `tools/geo/build_us_places.py`, `tools/geo/build_us_map.mjs` |
 | Town populations | Overture, and GeoNames where Overture has none or the two differ by more than double | ODbL 1.0; GeoNames CC BY 4.0. Credit: GeoNames | None |
 | State and county lines | US Census Bureau, through the us-atlas package | Public domain; package ISC | Projected and simplified |
+| Kansas City metro: `src/data/metro-kc.json` | The same Overture and GeoNames data as the towns, State lines from us-atlas | ODbL for outlines | Eleven cities named in the brief, copied from the town files by `tools/geo/build_metro.ts` |
+| State borders: `src/data/us/borders.json` | US Census Bureau, through the us-atlas package | Public domain; package ISC | Shared borders only, packed by the same tool |
+| Neighboring mayors, employers, regional council, football team and stadium | Fictional | Project license | The stadium story follows no real team or deal |
 | Headlines: `static/news/` and the `news-data` branch | GDELT Project Global Knowledge Graph, open files | Free for any use with credit to the GDELT Project. Each headline belongs to its publisher and is shown as a link | Titles, links and dates only, last 60 days. Sorted to towns and subjects by `tools/news/build.ts`; crime, sports, weather alerts and reposts are filtered out by keyword |
 | Areas, precincts, budgets and conditions outside Olathe | Made for the game from population and outline | ODbL for shapes | Labeled as illustrative or estimates |
 | 8 areas, 4 wards, 40 precincts | Made for the game | ODbL, as part of the same database | Cut along real section-line roads. **Not** official wards or precincts |
