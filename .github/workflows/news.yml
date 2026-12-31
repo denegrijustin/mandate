@@ -29,7 +29,8 @@ jobs:
           else cp static/news/*.json tools/news/outlets.json "$RUNNER_TEMP/news/"; fi
       - name: Add the latest news
         run: |
-          days=$(node -p "Math.min(14, Math.max(2, Math.ceil((Date.now() - Date.parse(JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP + '/news/US.json')).updated)) / 864e5) + 1))")
+          # The first run with a new kind of story reads two weeks.
+          days=$(node -p "const old = JSON.parse(require('fs').readFileSync(process.env.RUNNER_TEMP + '/news/US.json')); old.holds >= 2 ? Math.min(14, Math.max(2, Math.ceil((Date.now() - Date.parse(old.updated)) / 864e5) + 1)) : 14")
           node tools/news/build.ts "$RUNNER_TEMP/news" "$days" "$RUNNER_TEMP/news"
       - name: Publish
         run: |

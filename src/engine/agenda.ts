@@ -1,4 +1,5 @@
-import type { Agenda, AgendaItem, Candidate, CohortId, GameState, Headline, IssueId, OfficeId, Party, Position, Race } from './types.ts';
+import { NOISE, STORIES, STORY } from './content/stories.ts';
+import type { Agenda, AgendaItem, Candidate, CohortId, GameState, Headline, IssueId, LocalTie, OfficeId, Party, Position, Race } from './types.ts';
 import { EngineError } from './types.ts';
 import { THEME, THEMES, type Approach, type Level, type Theme } from './content/themes.ts';
 import { ISSUES } from './content/scenario.ts';
@@ -13,6 +14,15 @@ const test = new Map(THEMES.map((t) => [t.id, new RegExp(`\\b(?:${t.words.join('
 /** Stories about one crime, a game or an obituary say little about what a town wants from its leaders. */
 const SKIP = /\b(obituar|arrested|charged with|sentenced|convicted|indicted|stabb|shot dead|shooting victim|murder|homicide|killed in|dies|died|dead|funeral|crash|scores?|vs\.?|playoffs?|touchdown|quarterback|coach|basketball|football|baseball|soccer|hockey|recipe|horoscope|lottery|concert|movie|box office|real estate listings?|homes? for sale|stocks?|shares of|earnings|nyse|nasdaq)/i;
 export const usable = (title: string) => title.length >= 18 && title.length <= 220 && !SKIP.test(title);
+/** A real project that companies would pay to shape, or null. A stadium story may name the sport. */
+export function bigStory(title: string): string | null {
+  if (NOISE.test(title)) return null; const x = STORIES.find((q) => q.test.test(title) && !q.not?.test(title)); return x && usable(x.id === 'stadium' ? title.replace(/\b(football|baseball|basketball|soccer|hockey)\b/gi, 'sports') : title) ? x.id : null;
+}
+export const MAX_TIES = 4;
+/** One headline for each kind of project, closest place first. */
+export function findTies(groups: { place: string; headlines: Headline[] }[]): LocalTie[] {
+  const out: LocalTie[] = []; for (const g of groups) { const here = g.headlines.flatMap((h) => { const story = bigStory(h.title); return story ? [{ story, place: g.place, headline: h }] : []; }).sort((a, b) => STORIES.indexOf(STORY[a.story]!) - STORIES.indexOf(STORY[b.story]!) || (a.headline.date < b.headline.date ? 1 : -1)); for (const x of here) if (out.length < MAX_TIES && !out.some((y) => y.story === x.story)) out.push(x); } return out;
+}
 /** The subject a headline is most about at one level of government, or null. */
 export function subject(title: string, level: Level): string | null {
   let best: string | null = null, top = 0;
@@ -35,7 +45,7 @@ export function typical(place: PlaceSeed | null, level: Level): string[] {
   const p = placeFrom(place), pop = p.popStart, st = p.info.storm, wet = st === 'monsoon' ? 'water' : st === 'river' ? 'wildfire' : 'flooding';
   return pop < 10_000 ? ['street-repair', 'water', 'downtown', 'emergency-care', 'property-tax', 'schools'] : pop < 60_000 ? ['street-repair', 'property-tax', 'zoning', wet, 'rent', 'policing'] : pop < 300_000 ? ['rent', 'traffic', 'policing', 'property-tax', wet, 'zoning'] : ['rent', 'policing', 'buses', 'budget-gap', wet, 'safe-streets'];
 }
-export interface Found { headlines: Record<Level, Headline[]>; at: string }
+export interface Found { headlines: Record<Level, Headline[]>; at: string; ties?: LocalTie[] }
 /** Turns one search into what the save keeps. Gaps are filled with general concerns, marked as not from the search. */
 export function makeAgenda(place: PlaceSeed | null, found: Found | null): Agenda {
   const items: AgendaItem[] = [];
@@ -43,7 +53,7 @@ export function makeAgenda(place: PlaceSeed | null, found: Found | null): Agenda
     const live = found ? sort(found.headlines[level], level) : [], want = level === 'local' ? 5 : 4, issues = new Set(live.map((x) => THEME[x.theme]!.issue)); items.push(...live);
     for (const id of typical(place, level)) { if (items.filter((x) => x.level === level).length >= want) break; if (items.some((x) => x.theme === id) || (level === 'local' && issues.has(THEME[id]!.issue))) continue; issues.add(THEME[id]!.issue); items.push({ theme: id, level, weight: live.length ? 0.55 : 0.9, count: 0, sources: [], live: false }); }
   }
-  return { searched: found?.at ?? null, items, surfaced: items.filter((x) => x.level === 'local').map((x) => x.theme) };
+  return { searched: found?.at ?? null, items, surfaced: items.filter((x) => x.level === 'local').map((x) => x.theme), ties: found ? found.ties ?? findTies([{ place: place?.name ?? 'Olathe', headlines: found.headlines.local }]) : [] };
 }
 export const itemOf = (s: GameState, theme: string) => s.agenda?.items.find((x) => x.theme === theme);
 export const approachOf = (theme: string, id: string | null | undefined): Approach | undefined => (id ? THEME[theme]?.approaches.find((x) => x.id === id) : undefined);

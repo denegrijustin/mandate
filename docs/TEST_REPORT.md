@@ -9,14 +9,14 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Type check | Clean |
 | Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 3 demonstration saves |
 | Approvals, simulation, saves, regions and scenes | 74 of 74 |
-| Company money | 34 of 34: companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
+| Company money | 42 of 42: real stories sorted and saved, companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
 | Goals, abilities and daily challenge | 27 of 27: payouts, caps, trades, every ability, both kinds of challenge, every twist, old and damaged saves |
 | Metro | 29 of 29: trips, offers, held money, council weights, broken promises, chair, stadium, seven kinds of town, old and damaged saves |
 | Live map | 47 of 47: travel and work, blocking, scouting, rivals between elections, truces, every moment and every answer, old and damaged saves, towns from Marfa to New York |
 | Places, issues, search and standing help | 51 of 51: every 40th town built, six towns from Marfa to New York played 14 months from both starts, headline sorting, positions, old saves, damaged saves, reading and choosing headlines, a readable packed list for every state |
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
 | State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
-| Browser flows | 29 of 29, including two statehouse runs from a skipped start to a floor vote and a budget request, a company money run, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
+| Browser flows | 30 of 30, including two statehouse runs from a skipped start to a floor vote and a budget request, two company money runs, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 

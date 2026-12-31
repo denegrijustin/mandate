@@ -36,6 +36,8 @@ The live GDELT search API was tried first and dropped: it answers slowly, limits
 
 **Quiet years** (`pace.ts`). `interrupt()` asks `canWait()` before it stops the clock. Held items sit in `state.pace.held` until the season review. Links that need an answer are never held. **Play clock** (`app/clock.ts`) is outside the save and the engine, so it cannot change a career.
 
+**Real stories behind offers** (`content/stories.ts`). `bigStory` reads a headline and names the kind of project, or nothing. `findTies` keeps up to four, closest place first, and they are saved in `state.agenda.ties`. That field is optional, so the save version did not change. The news job uses the same function, so it keeps these headlines too.
+
 ## Layout
 
 | Path | Holds |

@@ -107,7 +107,9 @@ Known gaps
 
 Known gaps
 
-- Real local projects are not looked up. The stadium, developments and top issues come from the game's own town
+- Real stories are found by keyword in headlines, so some fit loosely. Each is shown with its link
+- In a check of 3,880 towns, 66% had a real story to use, and 80% of cities over 100,000 people did. The others use the game's own stadium, developments and top issues
+- Stories come from the same state only
 - A stadium promise needs a metro of about 900,000 people or more
 - Contribution limits are not modeled
 
