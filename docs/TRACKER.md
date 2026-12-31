@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.2.1. Milestones 1, municipal foundation, and 2, start anywhere.
+Version 0.3.0. Milestones 1, municipal foundation, 2, start anywhere, and 3, the live map.
 
 ## Section 03 of the brief
 
@@ -47,6 +47,22 @@ Known gaps
 - Unincorporated places without mapped limits are left out.
 - Headlines are sorted by keyword, so some land under the wrong subject. Small towns often rely on nearby stories
 - State and national subjects are debates and votes in the statehouse, not a full state or national government.
+
+## Milestone 3, the live map
+
+JD's direction, December 30, 2026: make the game more dynamic and fun while it stays a real-time strategy game. JD chose the live map first, then metro.
+
+| Item | State |
+|---|---|
+| Orders on the map with travel time | Works. Four orders, up to four pieces |
+| A rival between elections | Works for a mayor. A council member meets one too. None in the statehouse |
+| Moments that will not wait | Works. 18, of which two are for storms |
+| Color, movement and sound | Works. Sound was not checked by ear |
+
+Known gaps
+
+- State representatives have pieces but no rival and no moments of their own outside a race
+- Monthly goals, unlocks and a daily challenge are planned after metro
 
 ## Next
 

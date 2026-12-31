@@ -15,6 +15,7 @@ import { templateOf } from './events.ts';
 import { takeStance } from './agenda.ts';
 import { setAssist } from './assist.ts';
 import { assertPlayer } from './authority.ts';
+import { answerMoment, deal, giveOrder, recall } from './field.ts';
 
 /** The only way to change a game. Works on a copy and returns it only if everything succeeds. */
 export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Result {
@@ -22,7 +23,7 @@ export function run(state: GameState, cmd: Command, actor: Actor = 'player'): Re
   try { return { ok: true, message: dispatch(s, cmd, actor), state: s }; }
   catch (e) { if (e instanceof EngineError) return { ok: false, state, error: e.message, code: e.code }; throw e; }
 }
-const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' ? s.alerts.notices : s.alerts.elections));
+const STOP = (s: GameState, before: number) => s.interrupts.some((i) => i.day === s.day && Number(i.id.split('-')[1]) >= before && (i.level === 'urgent' ? s.alerts.urgent : i.level === 'expiring' ? s.alerts.expiring : i.level === 'emergency' ? s.alerts.emergencies : i.level === 'auto' ? s.alerts.auto : i.level === 'notice' || i.level === 'moment' ? s.alerts.notices : s.alerts.elections));
 
 function dispatch(s: GameState, c: Command, actor: Actor): string {
   assertPlayer(actor, 'This command');
@@ -78,6 +79,11 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'project.drop': return drop(s, c.projectId);
     case 'budget.revise': { const p = Object.values(s.proposals).find((x) => x.kind === 'budget' && (P.isOpen(x) || x.status === 'external')); if (!p) throw new EngineError('invalid', 'There is no budget to revise right now. One arrives each July.'); return modify(s, { type: 'proposal.modify', id: p.id, payload: { kind: 'budget', draft: c.draft } }); }
     case 'storm.act': return act(s, c.stormId, c.action);
+
+    case 'field.order': return giveOrder(s, c.unitId, c.areaId, c.order);
+    case 'field.recall': return recall(s, c.unitId);
+    case 'field.deal': return deal(s);
+    case 'moment.answer': return answerMoment(s, c.id, c.choice);
 
     case 'race.file': { const o = openings(s).find((x) => x.office === c.office); if (!o?.eligible) throw new EngineError('unauthorized', o?.why || 'You cannot enter that race.'); if (s.interrupts.length) s.interrupts = s.interrupts.filter((i) => i.link !== 'career'); startRace(s, c.office, o.year); s.careerLog.push({ day: s.day, text: `Ran for ${o.title}, ${o.year}` }); return `You are in the race: ${o.title}.`; }
     case 'race.plan': setPlan(s, c.plan); s.assist.week = false; return 'Plan saved. It repeats each week until you change it.';

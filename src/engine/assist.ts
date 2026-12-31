@@ -13,6 +13,7 @@ import { autoDay, coveredBy, staffingOffice } from './authority.ts';
 import { leaning, meet } from './council.ts';
 import { autofill, openSeats, payroll } from './staffing.ts';
 import { act, STORM_ACTIONS } from './storm.ts';
+import { active, fieldHelp } from './field.ts';
 import { adCap, debate, poll, pollCost, SLOTS } from './campaign.ts';
 
 /** Standing help the player switches on. It uses the same actions a player has, with no bonus. The `big` group
@@ -25,6 +26,7 @@ export const ASSISTS: Record<AssistId, { name: string; about: string; group: 'ca
   spending: { name: 'Approve small routine spending', about: 'Your staff may approve low-risk grants, studies and events inside a limit, once the right adviser is hired.', group: 'office' },
   council: { name: 'Line up council votes', about: 'Uses your spare meetings to win support for items you already approved. Never trades favors.', group: 'office' },
   storms: { name: 'Start the storm response', about: 'Declares an emergency, opens shelters, asks neighbors for crews and speaks to residents. Repair money is a separate decision.', group: 'office' },
+  field: { name: 'Move teams on the map', about: 'Sends idle volunteers and staff where you are weakest, and answers sudden moments if you run out of time. Your own orders always stand.', group: 'campaign' },
   answer: { name: 'Answer everyday city decisions', about: 'Keeps your campaign positions, then picks the closest match to your views that the city can afford.', group: 'big' },
   hire: { name: 'Hire recommended people', about: 'Fills open jobs with the top recommendation. Known conflicts and tight budgets still come to you.', group: 'big' },
   budget: { name: 'Approve the yearly budget', about: 'Sends the city manager’s plan to the council as written.', group: 'big' },
@@ -145,5 +147,6 @@ export function setAssist(s: GameState, next: Assist): string {
   if ((!was.week && next.week) || (!was.ads && next.ads)) campaignHelp(s);
   if ((!was.hiring && next.hiring) || (!was.hire && next.hire)) recommend(s);
   if (!was.storms && next.storms) stormHelp(s);
+  if (!was.field && next.field && active(s)) fieldHelp(s);
   const on = ASSIST_IDS.filter((k) => s.assist[k]).length; return on ? `The game now handles ${on} of ${ASSIST_IDS.length} tasks for you.` : 'You are running everything yourself.';
 }

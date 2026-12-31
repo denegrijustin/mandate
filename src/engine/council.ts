@@ -8,6 +8,7 @@ import { rank } from './staffing.ts';
 import { templateOf } from './events.ts';
 import { pledge, submitPledge } from './routine.ts';
 import { projectedRevenue } from './budget.ts';
+import { metWith } from './field.ts';
 
 /** A member's leaning before any last-minute doubt, with the main reasons. Above zero means yes. */
 export function leaning(s: GameState, m: CouncilMember, p: Proposal): { score: number; reasons: { text: string; v: number }[] } {
@@ -88,6 +89,7 @@ export function meet(s: GameState, memberId: string, p: Proposal | null, approac
     if (!p || !['pending', 'deferred', 'external'].includes(p.status) || (p.external && p.external.vote)) throw new EngineError('invalid', 'Pick a request that is still waiting for a vote.');
     if ((m.commitments[p.id] ?? 0) !== 0) throw new EngineError('limit', `${m.name} has already given an answer on this.`);
   }
+  metWith(s, m.id);
   if (approach === 'listen') { s.player.attention--; m.relationship = clamp(m.relationship + 0.09, -1, 1); return `You listened to ${m.name}. The relationship is a little warmer.`; }
   if (approach === 'persuade') {
     s.player.attention--;

@@ -17,6 +17,7 @@ import { makeMember } from './world.ts';
 import { personName } from './people.ts';
 import { campaignHelp, standingHelp, stormHelp, weeklyHelp } from './assist.ts';
 import { surface } from './agenda.ts';
+import { dailyField, weeklyField } from './field.ts';
 
 export const PURSUITS: Record<PursuitId, { name: string; about: string; pay: number }> = {
   nonprofit: { name: 'Lead a local nonprofit', about: 'Builds trust and charm. Neighborhoods get to know you.', pay: 5_200 },
@@ -32,10 +33,10 @@ export function tick(s: GameState) {
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
   if (dow === 1) campaignHelp(s);
-  dailyEffects(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
+  dailyEffects(s); dailyField(s); dailyRace(s); dailyProposals(s); dailyHazard(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
-    weeklyRace(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
+    weeklyRace(s); weeklyField(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
     if (!s.race) s.player.energy = clamp(s.player.energy + 6, 0, 100);
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }

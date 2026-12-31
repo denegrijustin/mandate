@@ -6,6 +6,8 @@ import { ASSIST_IDS, assistAll, FUNDING } from './assist.ts';
 import { hash32 } from './rng.ts';
 import { DATA_VERSION, GAME_VERSION, SCHEMA } from './world.ts';
 import { reconcile } from './core.ts';
+import { emptyField, syncField } from './field.ts';
+import { MOMENT } from './content/moments.ts';
 
 export interface SaveFile { format: 'mandate-save'; schema: number; gameVersion: string; dataVersion: string; seed: string; checksum: string; savedDay: number; label: string; state: GameState }
 export const checksum = (s: GameState) => { const t = JSON.stringify(s); return `${hash32(t).toString(16)}-${hash32([...t].length + t.slice(-4000)).toString(16)}-${t.length}`; };
@@ -20,11 +22,13 @@ export const MIGRATIONS: Record<number, (s: Json) => Json> = {
   2: (s) => ({ ...(JSON.parse(JSON.stringify(s).replaceAll('"kansas-house"', '"state-house"')) as Json), schema: 3, place: null, agenda: null, stances: {} }),
   // Version 3 had no standing help, no alert for it and one starting amount.
   3: (s) => ({ ...s, schema: 4, alerts: { ...(s.alerts as Json), auto: true }, assist: assistAll(false), funding: 'standard' }),
+  // Version 4 had no live map. People who had the game run their campaign week get help with it.
+  4: (s) => ({ ...s, schema: 5, field: emptyField(), assist: { ...(s.assist as Json), field: !!(s.assist as Json)?.week } }),
 };
 export class SaveError extends Error {}
 const obj = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
 const SHAPE: Record<string, 'number' | 'string' | 'boolean' | 'object' | 'array'> = {
-  schema: 'number', seed: 'string', nextId: 'number', day: 'number', startDay: 'number', lastBriefing: 'number', difficulty: 'string', rng: 'object', alerts: 'object', player: 'object', office: 'object', areas: 'array', people: 'object', seats: 'object', council: 'array', mayorName: 'string', managerName: 'string', clerkName: 'string', proposals: 'object', policies: 'array', audit: 'array', finance: 'object', economy: 'object', projects: 'object', storms: 'array', readiness: 'number', elections: 'array', opinionShifts: 'array', approvalHistory: 'array', promises: 'array', cooldowns: 'object', history: 'array', news: 'array', interrupts: 'array', pendingEffects: 'array', world: 'object', careerLog: 'array', innerCircle: 'array', retired: 'boolean', stances: 'object', ironman: 'boolean', assist: 'object', funding: 'string',
+  schema: 'number', seed: 'string', nextId: 'number', day: 'number', startDay: 'number', lastBriefing: 'number', difficulty: 'string', rng: 'object', alerts: 'object', player: 'object', office: 'object', areas: 'array', people: 'object', seats: 'object', council: 'array', mayorName: 'string', managerName: 'string', clerkName: 'string', proposals: 'object', policies: 'array', audit: 'array', finance: 'object', economy: 'object', projects: 'object', storms: 'array', readiness: 'number', elections: 'array', opinionShifts: 'array', approvalHistory: 'array', promises: 'array', cooldowns: 'object', history: 'array', news: 'array', interrupts: 'array', pendingEffects: 'array', world: 'object', careerLog: 'array', innerCircle: 'array', retired: 'boolean', stances: 'object', ironman: 'boolean', assist: 'object', funding: 'string', field: 'object',
 };
 /** Treats a file purely as data. Rejects anything malformed, oversized or tampered with. */
 export function fromText(text: string): { state: GameState; migratedFrom: number | null; label: string } {
@@ -35,7 +39,7 @@ export function fromText(text: string): { state: GameState; migratedFrom: number
   let st: Json = f.state; const from = Number(st.schema); if (!Number.isInteger(from) || from < 1) throw new SaveError('This save has no valid version.');
   if (from > SCHEMA) throw new SaveError('This save comes from a newer version of the game. Update first.');
   for (let v = from; v < SCHEMA; v++) { const m = MIGRATIONS[v]; if (!m) throw new SaveError(`Saves from version ${v} are no longer supported.`); st = m(st); }
-  validate(st); return { state: st as unknown as GameState, migratedFrom: from === SCHEMA ? null : from, label: typeof f.label === 'string' ? f.label.slice(0, 120) : '' };
+  validate(st); if (from < SCHEMA) syncField(st as unknown as GameState); return { state: st as unknown as GameState, migratedFrom: from === SCHEMA ? null : from, label: typeof f.label === 'string' ? f.label.slice(0, 120) : '' };
 }
 /** The town comes from a file, so every field is checked before the map is drawn from it. */
 function checkPlace(p: unknown) {
@@ -50,10 +54,21 @@ function checkAgenda(g: unknown, st: unknown) {
   if (g === null) return; if (!obj(g) || !(g.searched === null || str(g.searched, 40)) || !Array.isArray(g.items) || g.items.length > 40 || !Array.isArray(g.surfaced) || !g.surfaced.every((x) => str(x, 40))) return fail();
   for (const x of g.items as Json[]) if (!obj(x) || !Object.hasOwn(THEME, String(x.theme)) || THEME[String(x.theme)]!.level !== x.level || typeof x.weight !== 'number' || !(x.weight >= 0 && x.weight <= 3) || typeof x.count !== 'number' || typeof x.live !== 'boolean' || !Array.isArray(x.sources) || x.sources.length > 5 || !(x.sources as Json[]).every((h) => obj(h) && str(h.title, 400) && str(h.site, 120) && str(h.date, 40) && webLink(h.url))) fail();
 }
+/** The map draws straight from this part, so every place and piece must exist. */
+function checkField(f: Json, areas: Set<string>) {
+  const at = (x: unknown) => typeof x === 'string' && areas.has(x), day = (x: unknown) => x === null || Number.isInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), levels = (x: unknown, lo: number) => obj(x) && Object.entries(x).every(([k, v]) => areas.has(k) && typeof v === 'number' && v >= lo && v <= 1);
+  const r = f.rival, ok = levels(f.ground, -1) && levels(f.tired, 0) && Number.isInteger(f.scouted) && Number.isInteger(f.lastMoment)
+    && list(f.units, 6) && f.units.every((u) => str(u.id, 20) && str(u.name, 40) && ['you', 'crew', 'aide'].includes(u.kind as string) && at(u.at) && (u.to === null || (at(u.to) && Number.isInteger(u.left) && Number.isInteger(u.arrives))) && day(u.until) && (u.order === null || ['canvass', 'rally', 'hold', 'scout', 'answer'].includes(u.order as string)))
+    && (r === null || (obj(r) && str(r.name, 80) && Number.isInteger(r.portrait) && at(r.at) && at(r.next) && str(r.note, 200) && Number.isInteger(r.truce) && Number.isInteger(r.asked) && Number.isInteger(r.courtedOn)))
+    && list(f.moments, 16) && f.moments.every((m) => str(m.id, 40) && Object.hasOwn(MOMENT, String(m.template)) && at(m.areaId) && str(m.rival, 80) && Number.isInteger(m.expires) && str(m.result, 400) && (m.choice === null || MOMENT[String(m.template)]!.options.some((o) => o.id === m.choice)))
+    && list(f.log, 14) && f.log.every((p) => str(p.id, 40) && at(p.areaId) && str(p.text, 400) && Number.isInteger(p.day));
+  if (!ok) throw new SaveError('This save has a damaged live map.');
+}
 export function validate(s: Json) {
   for (const [k, t] of Object.entries(SHAPE)) { const v = s[k], ok = t === 'array' ? Array.isArray(v) : t === 'object' ? obj(v) : typeof v === t; if (!ok || (t === 'number' && !Number.isFinite(v))) throw new SaveError(`This save is missing or has a bad value for “${k}”.`); }
   if (ASSIST_IDS.some((k) => typeof (s.assist as Json)[k] !== 'boolean') || !Object.hasOwn(FUNDING, s.funding as string)) throw new SaveError('This save has damaged help settings.');
   const g = s as unknown as GameState; checkPlace(s.place); checkAgenda(s.agenda, s.stances); const at = placeOf(g); if (g.areas.length !== at.areas.length || g.areas.some((a, i) => a?.id !== at.areas[i]!.id)) throw new SaveError('This save has the wrong number of areas.');
+  checkField(s.field as Json, new Set(g.areas.map((a) => a.id)));
   if (Object.values(g.finance.balances).some((b) => !Number.isSafeInteger(b))) throw new SaveError('This save has an invalid balance.');
   if (Object.values(reconcile(g)).some((d) => d !== 0)) throw new SaveError('The money in this save does not add up.');
   for (const [id, p] of Object.entries(g.proposals)) if (!obj(p) || p.id !== id || !obj(p.payload)) throw new SaveError('This save has a damaged request.');

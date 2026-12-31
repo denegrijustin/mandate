@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.3.0, the live map
+
+- The map is now where you play. You, your volunteers and your staff are pieces. Pick one, tap a neighborhood and give an order: knock on doors, hold a rally, hold the ground or scout. Trips take a day or two, and working the same place again pays less
+- Rivals move on the same map. Scout to see where they go next, and leave a team there to blunt them
+- One rival keeps working against you between elections: taking ground, courting council members and holding rallies. Meet the member they are courting, or offer a truce. They run against you when you seek another term
+- Eighteen moments that will not wait, from a clip that spreads to a shelter that fills up. The clock slows down while one is open. Some need you to get there in time
+- "Who has the street" colors each area by who has the upper hand, and shifts as teams work. It gives a small edge on election day. Buildings rise on the map as projects are built
+- Short sounds for orders, gains, losses, moments and election night, made on the device. Turn them off on the map, on election night or in settings
+- Election night announces each change of lead and shows the gap in votes
+- A new helper, "Move teams on the map", sends idle teams and answers a moment if you run out of time. It is part of "Handle the routine work" and "Only help me campaign"
+- Saves from earlier versions open with teams already on the map
+
 ## Unreleased, three looks
 
 - Each kind of screen has its own look. City Hall for the office, staff, budget and council. Situation Room for the map, storms and emergency money. Election Desk for returns and news

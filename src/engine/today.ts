@@ -4,6 +4,7 @@ import { count, inbox, urgency } from './briefing.ts';
 import { inPlay } from './agenda.ts';
 import { batchable, problem } from './proposals.ts';
 import { money } from './core.ts';
+import { active, momentView, openMoment } from './field.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
 export interface TodayItem { id: string; title: string; why: string; link: string; due: number | null; auto: number | null; score: number }
@@ -13,6 +14,8 @@ export function today(s: GameState): TodayItem[] {
   const out: TodayItem[] = [], add = (x: Partial<TodayItem> & Pick<TodayItem, 'id' | 'title' | 'why' | 'link' | 'score'>) => out.push({ due: null, auto: null, ...x });
   const r = s.race, live = !!r && !r.candidates[0]!.eliminated && s.day < r.general;
   if (live && !s.assist.debates && r.debates.some((d) => !d.done && s.day >= d.day)) add({ id: 'debate', title: 'Walk on stage for the debate', why: 'Skipping it costs you credibility.', link: 'debate', due: s.day, score: 250 });
+  const m = openMoment(s); if (m) add({ id: m.id, title: momentView(s, m).title, why: 'It will not wait. Answer on the map.', link: 'map', due: m.expires, score: 240 });
+  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: 'Send them to a neighborhood on the map.', link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.
   const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [

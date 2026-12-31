@@ -12,7 +12,7 @@ export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
 /** Tasks the player lets the game handle. The last four are standing approvals for real decisions. No preset turns them on. */
-export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms' | 'answer' | 'hire' | 'budget' | 'repairs';
+export type AssistId = 'week' | 'ads' | 'debates' | 'hiring' | 'spending' | 'council' | 'storms' | 'field' | 'answer' | 'hire' | 'budget' | 'repairs';
 export type Assist = Record<AssistId, boolean>;
 export type Funding = 'shoestring' | 'standard' | 'backed' | 'warchest';
 /** Position on two axes, each from -1 to 1. tax: -1 keep taxes low, 1 invest more. growth: -1 preserve, 1 build. */
@@ -102,6 +102,7 @@ export interface CampaignAction { type: CampaignActionType; areaId?: string; org
 export interface Candidate {
   id: string; name: string; portrait: number; isPlayer: boolean; party: Party; position: Position; priorities: IssueId[]; bio: string; funds: Money; valence: number;
   known: Record<string, number>; persuasion: Record<string, number>; endorsements: string[]; strategy: 'ground' | 'money' | 'media'; volunteers: number; lastMove: string; eliminated: boolean; formerAideId: string | null; stances?: Record<string, string>;
+  /** Where they are on the live map, and where they go next Monday. */ at?: string; next?: string;
 }
 export interface Race {
   id: string; office: OfficeId; title: string; year: number; phase: 'primary' | 'general'; primary: Day | null; general: Day; candidates: Candidate[];
@@ -126,9 +127,18 @@ export interface NewsItem { id: string; day: Day; outlet: string; headline: stri
 export interface Headline { title: string; url: string; site: string; date: string }
 export interface AgendaItem { theme: string; level: 'local' | 'state' | 'federal'; weight: number; count: number; sources: Headline[]; /** False for a general concern that did not come from the search. */ live: boolean }
 export interface Agenda { searched: string | null; items: AgendaItem[]; surfaced: string[] }
-export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice' | 'auto'; title: string; detail: string; link: string | null }
+export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice' | 'auto' | 'moment'; title: string; detail: string; link: string | null }
 export interface PromiseRecord { id: string; issue: IssueId; text: string; made: Day; due: Day | null; start: number; status: 'open' | 'kept' | 'broken'; to: string }
 export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'; areaId: string | null; amount: number; label: string; causeId: string | null; key?: string; cohorts?: Partial<Record<CohortId, number>> }
+
+export type OrderType = 'canvass' | 'rally' | 'hold' | 'scout';
+/** One piece on the live map. `to` is set while it travels. */
+export interface Unit { id: string; kind: 'you' | 'crew' | 'aide'; name: string; at: string; to: string | null; left: Day | null; arrives: Day | null; order: OrderType | 'answer' | null; until: Day | null; /** The player gave this order, so helpers leave it alone. */ mine: boolean }
+/** The opponent who works against you between elections. */
+export interface Rival { id: string; name: string; portrait: number; party: Party; bio: string; at: string; next: string; note: string; truce: Day; asked: Day; courting: string | null; courtedOn: Day }
+export interface Moment { id: string; template: string; areaId: string; rival: string; opened: Day; expires: Day; status: 'open' | 'going' | 'won' | 'lost' | 'lapsed'; choice: string | null; result: string; auto: boolean }
+export interface Pulse { id: string; day: Day; areaId: string; tone: 'good' | 'bad' | 'plain'; text: string }
+export interface Field { ground: Record<string, number>; tired: Record<string, number>; units: Unit[]; rival: Rival | null; scouted: Day; moments: Moment[]; lastMoment: Day; log: Pulse[] }
 
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
@@ -142,7 +152,7 @@ export interface GameState {
   race: Race | null; elected: { office: OfficeId; start: Day; areaIds: string[] } | null; incoming: { name: string; start: Day } | null; innerCircle: { personId: string; from: string }[]; night: ElectionNight | null; elections: ElectionRecord[];
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
-  careerLog: { day: Day; text: string }[]; retired: boolean;
+  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -176,6 +186,10 @@ export type Command =
   | { type: 'project.drop'; projectId: string }
   | { type: 'budget.revise'; draft: BudgetDraft }
   | { type: 'storm.act'; stormId: string; action: StormAction }
+  | { type: 'field.order'; unitId: string; areaId: string; order: OrderType }
+  | { type: 'field.recall'; unitId: string }
+  | { type: 'field.deal' }
+  | { type: 'moment.answer'; id: string; choice: string }
   | { type: 'race.file'; office: OfficeId }
   | { type: 'race.plan'; plan: CampaignAction[] }
   | { type: 'race.ads'; areaId: string | 'all'; weekly: Money }
