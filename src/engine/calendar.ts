@@ -3,6 +3,8 @@
 export type Day = number;
 /** Offices in the state legislature. */
 export const isState = (office: string): office is 'state-house' | 'state-senate' => office === 'state-house' || office === 'state-senate';
+/** Offices voters see as a statewide fight, with parties on the ballot. */
+export const isHigh = (office: string) => isState(office) || office === 'governor';
 export const toDay = (y: number, m: number, d: number): Day => Math.round(Date.UTC(y, m - 1, d) / 86400000);
 export function parts(day: Day) {
   const t = new Date(day * 86400000);

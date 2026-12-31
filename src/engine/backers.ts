@@ -7,7 +7,7 @@ import { findTies } from './agenda.ts';
 import { THEME } from './content/themes.ts';
 import { FIRST, LAST } from './content/names.ts';
 import { clamp, hash32, int, pick, roll } from './rng.ts';
-import { area, interrupt, learn, money, newId, news, post, record, shiftOpinion, skill } from './core.ts';
+import { area, turf, interrupt, learn, money, newId, news, post, record, shiftOpinion, skill } from './core.ts';
 import { areaName, campCash, heads, payCash, placeOf } from './place.ts';
 import { localize, raise } from './events.ts';
 import { close, isOpen } from './proposals.ts';
@@ -144,7 +144,7 @@ export function dealTemplate(s: GameState, id: string): EventTemplate | undefine
     ifNothing: 'The story runs without your side of it.', lapse: [], evidence: 'The reporter has a date and a dollar figure.', dissent: 'Your lawyer would like you to say nothing at all.' }, id + s.day);
   const cross: Effect = { type: 'opinion', delta: p.cross.delta * (d.style === 'open' ? 0.5 : 1), on: p.cross.on, cohorts: p.cross.cohorts };
   return localize(s, { ...base, id, title: `${c.name} wants what you promised`, text: `${c.rep} is on the phone. “${x(p.ask)}” They gave ${money(d.amount)} to your campaign, and you promised to ${promiseText(s, d)}.${mayor ? '' : ' They expect you to use your office to get it done.'}`, days: 21, options: [
-    { id: 'keep', label: p.keep.label, detail: x(p.keep.detail), ...(mayor && p.keep.general ? { general: p.keep.general } : {}), stance: p.stance, effects: p.keep.effects.map((e) => (e.type === 'area' && !mayor ? { ...e, delta: e.delta * 0.6 } : e)), upside: x(p.keep.upside), downside: x(p.keep.downside) },
+    { id: 'keep', label: p.keep.label, detail: x(p.keep.detail), ...(mayor && p.keep.general ? { general: p.keep.general } : {}), stance: p.stance, effects: p.keep.effects.map((e) => (e.type === 'area' && !mayor && s.office.id !== 'governor' ? { ...e, delta: e.delta * 0.6 } : e)), upside: x(p.keep.upside), downside: x(p.keep.downside) },
     ...(d.stalled ? [] : [{ id: 'stall', label: 'Ask for more time', detail: 'They will wait a few months. Once.', effects: [], upside: 'The problem moves to another day.', downside: 'They start to wonder about you.' }]),
     { id: 'cross', label: p.cross.label, detail: `${x(p.cross.detail)} You keep the money.`, effects: [cross], upside: d.style === 'open' ? 'Some people cheer. Others remember you promised this in public.' : 'People cheer.', downside: x(crossCost(s, d)) }],
     ifNothing: 'They count silence as a broken promise, and nobody cheers.', lapse: [], evidence: `You shook hands on ${fmtDate(d.made)}. ${c.history}`, dissent: `${c.rep} says: “We are patient people, up to a point.”` }, id + s.day + s.office.id);
@@ -232,7 +232,7 @@ function land(s: GameState, f: Fallout) {
   if (f.kind === 'found') { expose(s, d, 'A reporter followed the money.', 1); return; } if (f.kind === 'proof') { expose(s, d, 'You denied it, and then the proof turned up.', 1.6); return; }
   if (f.kind === 'story') { if (d.exposed) return; if (!busy) { expose(s, d, 'A reporter followed the money.', 1); return; } const t = dealTemplate(s, `story:${d.id}`)!; raise(s, t, null, null); delete s.cooldowns[`event/${t.id}`]; return; }
   if (f.kind === 'leak' && !d.exposed) { expose(s, d, `${c.name} released the recording.`, 0.9); return; }
-  if (f.kind === 'jobs') { const at = d.areaId ?? s.areas.reduce((a, b) => (b.jobs > a.jobs ? b : a)).id, a = area(s, at), n = Math.min(Math.round(a.jobs * 0.05), Math.max(1, heads(s, 240))), near = placeOf(s).near[0] ?? 'the next town'; a.jobs -= n; const id = tell(`${c.name} moves ${n.toLocaleString('en-US')} jobs to ${near}`, `The company blamed “leaders who cannot be trusted.” Workers in ${areaName(s, at)} blame you both.`); shiftOpinion(s, null, -0.042, `${c.name} moved jobs away`, id, { families: 0.8, renters: 1, trades: 2, professionals: 0.8, retirees: 0.4 }); return; }
+  if (f.kind === 'jobs') { const at = d.areaId ?? turf(s).reduce((a, b) => (b.jobs > a.jobs ? b : a)).id, a = area(s, at), n = Math.min(Math.round(a.jobs * 0.05), Math.max(1, heads(s, 240))), near = placeOf(s).near[0] ?? 'the next town'; a.jobs -= n; const id = tell(`${c.name} moves ${n.toLocaleString('en-US')} jobs to ${near}`, `The company blamed “leaders who cannot be trusted.” Workers in ${areaName(s, at)} blame you both.`); shiftOpinion(s, null, -0.042, `${c.name} moved jobs away`, id, { families: 0.8, renters: 1, trades: 2, professionals: 0.8, retirees: 0.4 }); return; }
   if (f.kind === 'council' && ['mayor', 'council'].includes(s.office.id)) { const l = [...s.council].sort((a, b) => b.position.growth - a.position.growth).slice(0, 3); for (const m of l) m.relationship = clamp(m.relationship - 0.25, -1, 1); tell(`${c.name} has lunch with your council`, `${l.map((m) => m.name).join(', ')} trust you less than they did last week.`); shiftOpinion(s, null, -0.025, `${c.name} turned the council on you`); return; }
   const id = tell(`${c.name} buys ads against you`, 'The ads run during the ball game, the weather and the other ads.'); shiftOpinion(s, null, -0.05, `${c.name} ran ads against you`, id); const p = me(s); if (p) for (const a of s.race!.areaIds) p.persuasion[a] = clamp(p.persuasion[a]! - 0.025, -0.4, 0.75);
 }

@@ -30,8 +30,8 @@ export const leaders = (c: Capitol) => c.blocs.find((b) => b.id === (c.majority 
 export const seatsOf = (c: Capitol, party: 'Democratic' | 'Republican') => c.blocs.filter((b) => def(b).party === party).reduce((n, b) => n + b.seats, 0);
 
 /** Splits the chamber between the parties and their groups. Your own seat is counted apart. */
-function seat(s: GameState, office: StateOffice, was: Bloc[]): Bloc[] {
-  const total = chamber(s, office)!.seats - 1, dem = Math.round(total * clamp(0.5 + STATES[placeOf(s).state]!.tilt * 1.1 + normal(s.rng, 'capitol', 0, 0.025), 0.12, 0.88)), out: Bloc[] = [];
+export function seat(s: GameState, office: StateOffice, was: Bloc[], all = false): Bloc[] {
+  const total = chamber(s, office)!.seats - (all ? 0 : 1), dem = Math.round(total * clamp(0.5 + STATES[placeOf(s).state]!.tilt * 1.1 + normal(s.rng, 'capitol', 0, 0.025), 0.12, 0.88)), out: Bloc[] = [];
   for (const [party, n] of [['Democratic', dem], ['Republican', total - dem]] as const) {
     const list = BLOCS.filter((x) => x.party === party), raw = list.map((x) => ({ x, v: n * x.share * (0.85 + roll(s.rng, 'capitol') * 0.3) })), sum = raw.reduce((a, r) => a + r.v, 0), seats = raw.map((r) => ({ ...r, v: (r.v / sum) * n, k: Math.floor((r.v / sum) * n) }));
     const lead = seats[0]!; if (!lead.k && n) lead.k = 1; let left = n - seats.reduce((a, r) => a + r.k, 0); for (const r of [...seats].sort((a, b) => b.v - Math.floor(b.v) - (a.v - Math.floor(a.v)))) if (left > 0) { r.k++; left--; } if (left < 0) { const r = [...seats].sort((a, b) => b.k - a.k)[0]!; r.k += left; }
@@ -39,7 +39,7 @@ function seat(s: GameState, office: StateOffice, was: Bloc[]): Bloc[] {
   }
   return out;
 }
-const major = (blocs: Bloc[]) => { const d = blocs.filter((b) => def(b).party === 'Democratic').reduce((n, b) => n + b.seats, 0), all = blocs.reduce((n, b) => n + b.seats, 0); return d * 2 >= all ? ('Democratic' as const) : ('Republican' as const); };
+export const major = (blocs: Bloc[]) => { const d = blocs.filter((b) => def(b).party === 'Democratic').reduce((n, b) => n + b.seats, 0), all = blocs.reduce((n, b) => n + b.seats, 0); return d * 2 >= all ? ('Democratic' as const) : ('Republican' as const); };
 const session = (y: number) => ({ opens: termStart(y), closes: toDay(y, 5, 10) });
 /** Your first day at the statehouse, or in its other chamber. */
 export function takeSeat(s: GameState, office: StateOffice) {
@@ -58,8 +58,8 @@ export function leaveSeat(s: GameState) {
 }
 export const live = (b: Bill) => b.stage !== 'law' && b.stage !== 'dead';
 const note = (s: GameState, tone: 'good' | 'bad' | 'plain', text: string) => { const l = s.capitol!.log; l.unshift({ id: newId(s, 'pulse'), day: s.day, areaId: '', tone, text }); l.length = Math.min(l.length, 14); };
-const apart = (p: Position, q: Position) => Math.hypot(p.tax - q.tax, p.growth - q.growth);
-const lean = (e: ExtraId, d: BlocDef, far: number) => (e === 'phase' ? (d.position.tax < 0 ? 0.06 : 0.02) : e === 'sunset' ? (far > 0.75 ? 0.08 : far < 0.35 ? -0.03 : 0.02) : e === 'towns' ? (['d-rural', 'r-rural', 'r-tax'].includes(d.id) ? 0.12 : ['d-city', 'd-prog'].includes(d.id) ? -0.05 : 0.02) : d.position.tax < -0.25 ? 0.1 : d.position.tax > 0.4 ? -0.05 : 0.02);
+export const apart = (p: Position, q: Position) => Math.hypot(p.tax - q.tax, p.growth - q.growth);
+export const lean = (e: ExtraId, d: BlocDef, far: number) => (e === 'phase' ? (d.position.tax < 0 ? 0.06 : 0.02) : e === 'sunset' ? (far > 0.75 ? 0.08 : far < 0.35 ? -0.03 : 0.02) : e === 'towns' ? (['d-rural', 'r-rural', 'r-tax'].includes(d.id) ? 0.12 : ['d-city', 'd-prog'].includes(d.id) ? -0.05 : 0.02) : d.position.tax < -0.25 ? 0.1 : d.position.tax > 0.4 ? -0.05 : 0.02);
 export interface Reason { text: string; by: number }
 /** Why a group leans the way it does. Bills of yours count your bargaining. Others count party and substance. */
 export function view(s: GameState, b: Bloc, x: { theme: string; approach: string; extras?: ExtraId[]; partner?: string | null; moved?: Record<string, number>; sponsor?: string }): { yes: number; reasons: Reason[] } {
@@ -85,7 +85,7 @@ function rollCall(s: GameState, x: Parameters<typeof view>[2], mine: boolean): T
 }
 const billOf = (s: GameState, id: string): Bill => { const b = bench(s)?.bills.find((x) => x.id === id); if (!b) throw new EngineError('not-found', 'That bill is no longer active.'); return b; };
 const seated = (s: GameState): Capitol => { const c = bench(s); if (!c) throw new EngineError('unauthorized', 'You need a seat in the legislature for that.'); return c; };
-const clean = (x: unknown): ExtraId[] => { if (!Array.isArray(x) || x.length > 2 || new Set(x).size !== x.length || x.some((e) => typeof e !== 'string' || !Object.hasOwn(EXTRAS, e))) throw new EngineError('invalid', 'Pick up to two changes to the bill.'); return x as ExtraId[]; };
+export const clean = (x: unknown): ExtraId[] => { if (!Array.isArray(x) || x.length > 2 || new Set(x).size !== x.length || x.some((e) => typeof e !== 'string' || !Object.hasOwn(EXTRAS, e))) throw new EngineError('invalid', 'Pick up to two changes to the bill.'); return x as ExtraId[]; };
 export const billName = (b: Pick<Bill, 'theme' | 'approach'>) => `${THEME[b.theme]!.name}: ${approachOf(b.theme, b.approach)!.label.toLowerCase()}`;
 /** How much of the full effect is left after changes that win votes. */
 export const strength = (extras: ExtraId[], partner: string | null) => Math.round((1 - extras.length * 0.15 - (partner ? 0.1 : 0)) * 100) / 100;

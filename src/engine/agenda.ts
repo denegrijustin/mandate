@@ -6,7 +6,8 @@ import { ISSUES } from './content/scenario.ts';
 import { placeFrom, placeOf, type PlaceSeed } from './place.ts';
 import { interrupt, learn, news, record, shiftOpinion } from './core.ts';
 import { clamp } from './rng.ts';
-import { isState } from './calendar.ts';
+import { isHigh } from './calendar.ts';
+import { area } from './core.ts';
 
 export const LEVEL_IDS: Level[] = ['local', 'state', 'federal'];
 const KEEP: Record<Level, number> = { local: 6, state: 5, federal: 5 };
@@ -65,7 +66,7 @@ export function salience(s: GameState): Record<IssueId, number> | null {
   const mean = Object.values(w).reduce((a, b) => a + b, 0) / 8; for (const i of Object.keys(w) as IssueId[]) w[i] /= mean; loud.set(s.agenda, w); return w;
 }
 /** Subjects voters judge in a race. Statehouse voters also weigh state subjects. */
-export const inPlay = (s: GameState, office: OfficeId): AgendaItem[] => (s.agenda?.items ?? []).filter((x) => (isState(office) ? x.level === 'state' : x.level === 'local'));
+export const inPlay = (s: GameState, office: OfficeId): AgendaItem[] => (s.agenda?.items ?? []).filter((x) => (isHigh(office) ? x.level === 'state' : x.level === 'local'));
 const apart = (p: Position, q: Position) => Math.hypot(p.tax - q.tax, p.growth - q.growth);
 /** A stance that clashes with someone's overall views is only half believed. */
 export const believed = (p: Position, a: Approach) => (apart(p, a.position) > 0.95 ? 0.5 : 1);
@@ -92,15 +93,17 @@ export function takeStance(s: GameState, theme: string, approach: string | null)
 }
 /** Party still matters when the ballot does not show it. City races carry about half the weight of a statehouse race. */
 export function partyPull(s: GameState, office: OfficeId, party: Party, areaId: string, tax: number): number {
-  const both = party === 'Democratic' ? 1 : party === 'Republican' ? -1 : 0, lean = placeOf(s).seeds[areaId]?.lean.tax ?? 0, now = s.areas.find((a) => a.id === areaId)?.lean.tax ?? lean;
-  if (isState(office)) return both === 0 ? -0.5 : both * (now * 0.8 + tax * 0.35);
+  const both = party === 'Democratic' ? 1 : party === 'Republican' ? -1 : 0, lean = placeOf(s).seeds[areaId]?.lean.tax ?? 0, now = areaId.startsWith('rg-') ? area(s, areaId).lean.tax : s.areas.find((a) => a.id === areaId)?.lean.tax ?? lean;
+  // People who vote lean low-tax on average, so a statewide race measures views from the middle of the electorate.
+  if (office === 'governor') return both === 0 ? -0.2 : both * (now * 0.8 + (tax + 0.14) * 0.35);
+  if (isHigh(office)) return both === 0 ? -0.5 : both * (now * 0.8 + tax * 0.35);
   return both * (now * 0.8 + tax * 0.35) * (placeOf(s).olathe && !s.agenda ? 0 : 0.5);
 }
 /** Later subjects arrive as the career rises: state ones after a season in office or in a statehouse race,
  *  national ones after a year or once you serve in the statehouse. */
 export function surface(s: GameState) {
   const g = s.agenda; if (!g) return; const held = s.careerLog.some((c) => c.text.startsWith('Sworn in') || c.text.startsWith('Began ')), time = s.office.id === 'resident' ? 0 : s.day - s.office.since, first = s.history.find((h) => h.kind === 'career')?.day ?? s.day, years = held ? s.day - first : 0;
-  const open = (level: Level) => (level === 'state' ? time >= 120 || isState(s.race?.office ?? '') || isState(s.office.id) : level === 'federal' ? (years >= 400 && s.office.id !== 'resident') || (isState(s.office.id) && time >= 90) : true);
+  const open = (level: Level) => (level === 'state' ? time >= 120 || isHigh(s.race?.office ?? '') || isHigh(s.office.id) : level === 'federal' ? (years >= 400 && s.office.id !== 'resident') || (isHigh(s.office.id) && time >= 90) : true);
   for (const level of ['state', 'federal'] as const) {
     const fresh = g.items.filter((x) => x.level === level && !g.surfaced.includes(x.theme)); if (!fresh.length || !open(level)) continue;
     g.surfaced.push(...fresh.map((x) => x.theme)); const names = fresh.slice(0, 3).map((x) => THEME[x.theme]!.name), title = level === 'state' ? `${placeOf(s).stateName} issues reach your desk` : 'National issues reach your town';

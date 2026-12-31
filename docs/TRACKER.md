@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.10.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, and 9, the opening night and the cast. Milestone 8, governor, is being built separately.
+Version 0.11.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, and 9, the opening night and the cast.
 
 ## Section 03 of the brief
 
@@ -46,7 +46,7 @@ Known gaps
 - Roads, water and parks are drawn only in Olathe. Scene art exists only for Olathe.
 - Unincorporated places without mapped limits are left out.
 - Headlines are sorted by keyword, so some land under the wrong subject. Small towns often rely on nearby stories
-- State and national subjects are debates and votes in the statehouse, not a full state or national government.
+- National subjects are debates only. There is no national government yet.
 
 ## Milestone 3, the live map
 
@@ -128,15 +128,37 @@ JD's direction, December 30, 2026: go local, state office, governor, US represen
 
 Known gaps
 
-- Statewide posts such as attorney general wait for the governor release, which brings a statewide map
+- Statewide posts such as attorney general are not built
 - Lawmakers have no staff of their own to hire. An aide and volunteers work the map
 - The statehouse has no scene art of its own outside Montana. Other states borrow a campaign office picture
 - Redistricting, special sessions and party leadership races are not modeled
 - Minutes per game year are estimates until people play. The play clock now measures them
 
+## Milestone 8, governor
+
+The hours and the four-year length are Claude's proposal, about 10 hours a term.
+
+| Item | State |
+|---|---|
+| State maps for 50 states from real counties | Works. Regions are the game's own grouping |
+| Statewide race and a county-by-county election night | Works |
+| Skip to governor, at the start or when the race opens | Works |
+| Build on the state map: nine works, two sites a region, requests, ribbons, lawmakers who react | Works |
+| Cabinet, budget, big plan, bills, vetoes and overrides | Works. One calendar for every state |
+| Statewide disasters | Works |
+| Statehouse friends and grudges carry over | Works |
+
+Known gaps
+
+- No primary for governor, no lieutenant governor and no other statewide offices
+- States that vote for governor in odd years, or every two years, use their real years but the same session dates
+- New Hampshire, Vermont and the smallest states have few regions, so their maps offer fewer choices
+- Independents still start behind in statewide races
+- There is no scene art for a governor's office outside Montana
+
 ## Next
 
-Governor: a statewide map, a cabinet, the state budget from the other side of the desk and statewide disasters.
+The opening and recurring characters, then Congress.
 
 ## Milestone 9, the opening night and the cast
 
@@ -157,5 +179,5 @@ Not done: portraits are still code-drawn placeholders, no scene has its own pict
 Asked for by JD: as fun as possible, in the style of Tropico, still driven by the political career.
 
 - Done: town model, 15 buildings, 12 orders, 6 groups, requests, campaign promises, ribbon cuttings, residents, the aide's advice, a ready-made town
-- Not done: buildings and orders that only governor, Congress or the presidency open; a state or national model; music; finished art
+- Not done: buildings and orders for Congress or the presidency, standing orders for a governor, a national model; music; finished art
 - Unknown: whether a person finds it fun, and how it feels on a real iPhone

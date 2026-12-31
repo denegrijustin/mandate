@@ -6,13 +6,13 @@ export const emptyPace = (): GameState['pace'] => ({ quiet: true, held: [] });
 export const HOLD = 60, SETTLE = 90;
 /** True when no race, crisis, stadium deal or legislative session is under way. */
 export function isQuiet(s: GameState): boolean {
-  const c = s.capitol; return s.pace.quiet && !s.challenge && !s.retired && s.office.id !== 'resident' && s.day - s.office.since >= SETTLE && !s.race && !s.elected && !s.storms.some((x) => x.stage === 'response') && s.metro.stadium?.stage !== 'talks' && !(c?.seated && s.day >= c.opens && s.day <= c.closes + 10);
+  const c = s.capitol; return s.pace.quiet && !s.challenge && !s.retired && s.office.id !== 'resident' && s.day - s.office.since >= SETTLE && !s.race && !s.elected && !s.storms.some((x) => x.stage === 'response') && s.metro.stadium?.stage !== 'talks' && !(c?.seated && s.day >= c.opens && s.day <= c.closes + 10) && !(s.gov?.seated && (!!s.gov.disaster || (s.day >= s.gov.opens && s.day <= s.gov.closes + 24)));
 }
 /** News that can wait: things already settled, and things nobody has to answer. */
 export function canWait(s: GameState, level: Interrupt['level'], title: string, link: string | null): boolean {
   if (!isQuiet(s)) return false; const to = link?.split(':')[0] ?? '';
   if (level === 'auto') return true;
-  if (level === 'notice') return !['proposal', 'prize', 'member', 'moment', 'vote', 'bill', 'budget', 'career', 'floor', 'state-budget', 'offer', 'deal', 'company', 'backers', 'scene'].includes(to);
+  if (level === 'notice') return !['proposal', 'prize', 'member', 'moment', 'vote', 'bill', 'budget', 'career', 'floor', 'state-budget', 'offer', 'deal', 'company', 'backers', 'desk', 'cabinet', 'state-book', 'plan', 'disaster', 'bloc', 'scene', 'state-works', 'state-work'].includes(to);
   if (level === 'result') return title.startsWith('Passed') && ['proposal', 'region'].includes(to);
   if (level === 'urgent') return title.endsWith(' resigned');
   return level === 'expiring' && s.proposals[link?.slice(9) ?? '']?.kind === 'appointment';

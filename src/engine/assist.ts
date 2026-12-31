@@ -7,7 +7,7 @@ import type { Assist, AssistId, CampaignAction, Funding, GameState, Money, Routi
 import { EngineError } from './types.ts';
 import { BACKGROUNDS } from './content/scenario.ts';
 import { campCash, cash, payCash, placeOf } from './place.ts';
-import { interrupt, newId, record, skill } from './core.ts';
+import { area, interrupt, newId, record, skill } from './core.ts';
 import { rolesFor } from './content/roles.ts';
 import { autoDay, coveredBy, staffingOffice } from './authority.ts';
 import { leaning, meet } from './council.ts';
@@ -44,14 +44,14 @@ export const FUNDING: Record<Funding, { name: string; about: string; share: numb
   warchest: { name: 'War chest', about: 'You can outspend everyone from the first week.', share: 1, extra: 90_000 },
 };
 /** Campaign money on the first day. Later races use the same level, and people in office raise more. */
-export function startingFunds(s: Pick<GameState, 'place'>, funding: Funding, background: keyof typeof BACKGROUNDS, sitting = false): Money {
+export function startingFunds(s: Pick<GameState, 'place'> & { race?: { office: GameState['office']['id'] } | null }, funding: Funding, background: keyof typeof BACKGROUNDS, sitting = false): Money {
   const f = FUNDING[funding]; return Math.round(campCash(s, BACKGROUNDS[background].funds * f.share + f.extra) * (sitting ? 1.8 : 1));
 }
 export const spendingLimits = (s: GameState) => ({ perItem: payCash(s, 15_000), per90Days: payCash(s, 45_000), maxRisk: 30 });
 
 export function suggestPlan(s: GameState): CampaignAction[] {
   const r = s.race; if (!r) return [];
-  const me = r.candidates[0]!, pop = (id: string) => s.areas.find((a) => a.id === id)!.pop, need = (id: string) => pop(id) * (1.6 - (me.known[id] ?? 0) - (me.persuasion[id] ?? 0)), by = [...r.areaIds].sort((a, b) => need(b) - need(a)), at = (i: number) => by[i % by.length]!;
+  const me = r.candidates[0]!, pop = (id: string) => area(s, id).pop, need = (id: string) => pop(id) * (1.6 - (me.known[id] ?? 0) - (me.persuasion[id] ?? 0)), by = [...r.areaIds].sort((a, b) => need(b) - need(a)), at = (i: number) => by[i % by.length]!;
   const org = r.orgs.filter((o) => !o.choice).sort((a, b) => (b.relations.player ?? 0) - (a.relations.player ?? 0))[0], next = r.debates.find((d) => !d.done), soon = !!next && next.day - s.day <= 14, week = Math.floor(s.day / 7), poor = s.finance.balances.campaign < campCash(s, 12_000);
   const third: CampaignAction = soon && r.prep < 2 ? { type: 'debate-prep' } : poor || week % 2 ? { type: 'calls' } : { type: 'volunteers' };
   const fourth: CampaignAction = org && week % 3 === 1 ? { type: 'endorsement', orgId: org.id } : { type: 'press' };

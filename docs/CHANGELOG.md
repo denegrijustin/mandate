@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.11.0, governor, on top of the town
+
+- Run for governor of any of the 50 states, then run the state. Come up through city hall and the statehouse, or skip straight there at the start of a career or whenever the race opens. The game says what the skip costs. Minimum ages and term limits follow each state
+- **The state is a map.** Real counties, real populations and how each one voted in 2024, grouped into six to nine regions. Your teams, your rival and the moments that won't wait move up from neighborhoods to regions
+- Election night counts every county, from the smallest to the largest
+- **Name a cabinet.** Six jobs, three people for each: an expert, an ally and someone from the other party. Lawmakers vote on every name
+- **Write the state budget.** Schools, health, roads, safety and taxes, with the votes counted as you move each part. If it fails, lawmakers write their own
+- **One big plan a year.** Pick it, sell it region by region, trade for votes and see it pass or fail in both chambers
+- **Sign, veto or let it pass.** Bills land on your desk. The game shows whether a veto would stand. In some states a simple majority can override you
+- **Lead through a disaster.** Declare an emergency, send crews where they are needed, ask Washington for help and decide who pays to rebuild
+- Friends and grudges from the statehouse come with you, and they are the votes you need
+- **Build the state.** Nine kinds of work to place on the state map, two sites in every region: a hospital, a college campus, a flood control lake, a wind farm, a fairground with a butter sculpture and more. Cranes go up, you cut the ribbon and pick the name. Groups of lawmakers cheer or grumble at each one, regions ask for things and remember being passed over, and the state notices if you only build at home
+- Your town stays with you. As governor you can still visit it and send it state money
+- Three new abilities for governors, four new monthly goals, six new decisions and thirteen new moments
+- Saves from earlier versions open as before
+
 ## 0.10.0, the town you build
 
 - A new Town map opens first between campaigns: a model of the town with homes, traffic, people, cranes and four lots in every area. Trees, traffic and towers follow the real scores in the game. The team map is one tap away under City

@@ -1,4 +1,4 @@
-# Test report, 0.10.0
+# Test report, 0.11.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -16,9 +16,10 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Places, issues, search and standing help | 51 of 51: every 40th town built, six towns from Marfa to New York played 14 months from both starts, headline sorting, positions, old saves, damaged saves, reading and choosing headlines, a readable packed list for every state |
 | Long careers | 4 of 4: four seeds, 26 years each, 104 simulated years |
 | State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
+| Governor | 21 of 21: maps for 50 states, the race, ages, county count, cabinet, budget, plan, vetoes, owed signatures, disasters, a term with one chamber and with two, leaving office, changed saves, state works from first crane to ribbon |
 | The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
 | The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
-| Browser flows | 37 of 37, including building, signing and naming on a phone and a desktop, a promise during a campaign, and including the opening played through and skipped, two statehouse runs from a skipped start to a floor vote and a budget request, two company money runs, a goals run, a full daily challenge, a live map run, a metro run and scenes that load with no connection |
+| Browser flows | 40 of 40, including building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -39,6 +40,20 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Browser | Chromium 159.0.8154.112 only |
 | iPhone and iPad | Emulated screen size and touch in Chromium. Not a simulator, not a device |
 | Real hardware | None |
+
+## Balance of governor
+
+From scripted players only, at the Politician level, in Kansas unless noted, with state works in play. Skips are 40 races each, the rest 12. Doing nothing was not tried here.
+
+| Start | Republican | Democrat | Independent |
+|---|---|---|---|
+| Skipped straight to governor | 11 of 40 | 5 of 40 | not run |
+| Came up through city hall and the statehouse | 8 of 12 | 4 of 12 | 4 of 12 |
+| Already governor | 12 of 12 | 11 of 12 | 11 of 12 |
+
+In Pennsylvania, skipping won 2 of 14 as a Republican and 5 of 14 as a Democrat, and an independent who had climbed won 1 of 12. Those Pennsylvania runs came before state works. Sitting governors won 10, 10 and 9 of 12 before state works, so building helps a little. A sitting governor who builds and bargains is hard to beat, and that may need tuning. The climbing runs came before the last small cut to what building earns.
+
+In office, a player who bargains passed every plan and budget in 12 tries, and one who offers a random plan and never bargains passed none. Budgets that overspend always failed. How well a veto holds depends on the state. Vetoing everything for two years, a Democrat in Kansas was overridden 8 times in 75, one in Pennsylvania never, and one in West Virginia, where a simple majority is enough, 73 times in 75.
 
 ## Balance of state office and quiet years
 
@@ -77,6 +92,7 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Not verified
 
+- How long a term as governor takes a person, against the proposed 10 hours, and whether it is fun
 - How long a year at the statehouse takes a person, and whether it is fun
 - Some state facts, listed in `DATA_SOURCES.md`
 - Whether goals and the daily challenge are fun, and whether 100 days fits in one sitting
@@ -95,4 +111,4 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Speed, measured with the processor slowed four times
 
-Cold start 314 ms, advance one month 172 ms, open the map 227 ms, script memory 25 MB.
+Cold start 443 ms, advance one month 172 ms, open the map 280 ms, script memory 27 MB.
