@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.13.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, 9, the opening night and the cast, 10, the town you build, 11, Congress, and 12, the run for president.
+Version 0.15.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, 8, governor, 9, the opening night and the cast, 10, the town you build, 11, Congress, 12, the run for president, and 14, the living town. Milestone 13, the presidential term, is being built separately.
 
 ## Section 03 of the brief
 
@@ -253,3 +253,22 @@ Known gaps
 - How long a term takes a person, against the proposed 35 hours, and whether it is fun, is unknown
 
 Next: the world without you, meaning successors, later careers in the same world and other starting years.
+
+## Milestone 14, the living town
+
+JD's direction, December 31, 2026: a full-screen living town, and consequences you can watch, in the illustrated look with depth and motion.
+
+| Item | State |
+|---|---|
+| Full-screen town with floating menus, on phones, sideways, tablets and computers | Works |
+| Drag a building onto a lot, or tap | Works |
+| Traffic, buses, people, day and night, seasons, weather, storms | Works |
+| Neglect you can see in six ways, each with a fix | Works |
+| Protests and happy crowds outside city hall | Works |
+| Election night across the hometown | Works for races counted in the hometown |
+
+Known gaps
+
+- State, Congress and national maps still have the old look
+- No voices, music or crowd noise beyond the sounds the game had
+- Whether it is fun, and how smooth it is on a real iPhone, is unknown

@@ -1,4 +1,4 @@
-# Test report, 0.14.0
+# Test report, 0.16.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -22,7 +22,8 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | The presidency | 33 of 33: the first day, age, cabinet, judges, orders and court rulings, bills, trades and speeches, vetoes, midterms, budget and shutdown, storm crews, projects, calls, trips, tariffs, talks, a crisis with calm answers, force refused without a second yes, a mission and its vote, two terms and no third, legacy, a save from 0.13.0 waiting at the oath, changed saves, the same game twice |
 | The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
 | The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
-| Browser flows | 49 of 49, including a crisis, a bill, a call and a project in the White House on a phone and a desktop, a first week in office, the last three weeks of a presidential race on a phone and a desktop, a skip straight to the presidential race through Iowa, a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
+| The living town | 8 of 8: town layouts of different sizes, drawing never changes the game, neglect and its fixes, crowds at city hall, storms and repairs, older saves, precinct colors and ties, every building at every size |
+| Browser flows | 50 of 50, including a building dragged from the menu onto a lot, protests and neglect opened from the town, a crisis, a bill, a call and a project in the White House on a phone and a desktop, a first week in office, the last three weeks of a presidential race on a phone and a desktop, a skip straight to the presidential race through Iowa, a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -132,6 +133,8 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 - How long a term as president takes a person, against the proposed 35 hours, and whether it is fun
 - What force, tariffs, sanctions and budgets do in the game. They are guesses made for play, not forecasts
+- **Whether the living town is fun, and how smooth it is on a real iPhone.** In Chromium on a cloud machine with no graphics card and the processor slowed four times, it drew 81 frames in 3 seconds, with a longest gap of 67 milliseconds
+- Dragging a building by touch was tried with emulated touch only
 - How long the run for president takes a person, against the proposed 12 hours, and whether it is fun
 - How long a term in Congress takes a person, against the proposed 10 hours, and whether it is fun
 - How long a term as governor takes a person, against the proposed 10 hours, and whether it is fun
@@ -153,4 +156,4 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Speed, measured with the processor slowed four times
 
-Cold start 390 ms, advance one month 202 ms, open the map 357 ms, script memory 27 MB.
+Cold start 374 ms, advance one month 625 ms, open the map 587 ms, script memory 22 MB.

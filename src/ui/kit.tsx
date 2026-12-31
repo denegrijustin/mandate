@@ -14,11 +14,11 @@ export const Range = ({ label, value, min, max, step, show, onChange }: { label:
 /** Lives inside the open page, because a modal page hides everything behind it. */
 export function Note() { const { toast } = useApp(); return <div aria-live="assertive" role="status">{toast && <p className={`toast${toast.bad ? ' bad' : ''}`}>{toast.text}</p>}</div>; }
 /** Full-height page over the game. The browser's own dialog handles focus and Escape. */
-export function Sheet({ title, children, foot, look = 'hall', wide, locked }: { title: string; children: ReactNode; foot?: ReactNode; /** See the three looks in tokens.css. */ look?: Look; wide?: boolean; locked?: boolean }) {
+export function Sheet({ title, children, foot, look = 'hall', wide, locked, full }: { title: string; children: ReactNode; foot?: ReactNode; /** See the three looks in tokens.css. */ look?: Look; wide?: boolean; locked?: boolean; /** Edge to edge, for a page that is mostly a picture. */ full?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), body = useRef<HTMLDivElement>(null), deep = getApp().stack.length > 1;
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal?.(); return () => d?.close?.(); }, []);
   useEffect(() => { if (body.current) body.current.scrollTop = 0; }, [title]);
-  return <dialog ref={ref} data-look={look} className={`sheet ${wide ? 'wide' : ''}`} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!locked) back(); }}>
+  return <dialog ref={ref} data-look={look} className={`sheet ${wide ? 'wide' : ''} ${full ? 'full' : ''}`} aria-label={title} onCancel={(e) => { e.preventDefault(); if (!locked) back(); }}>
     <header className="sheet-head">{deep && !locked && <button type="button" onClick={back}>Back</button>}<h2>{title}</h2>{!locked && <button type="button" onClick={closeAll}>Close</button>}</header>
     <div className="sheet-body" ref={body}>{children}</div>{foot && <footer className="sheet-foot">{foot}</footer>}<Note />
   </dialog>;
