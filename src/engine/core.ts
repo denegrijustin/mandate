@@ -1,7 +1,8 @@
-import type { AccountId, CohortId, GameState, HistoryEvent, Interrupt, Money, TraitId, Person } from './types.ts';
+import type { AccountId, AreaState, CohortId, GameState, HistoryEvent, Interrupt, Money, TraitId, Person } from './types.ts';
 import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, peekNormal } from './rng.ts';
+import { freshRegions } from './statemap.ts';
 import { canWait, HOLD } from './pace.ts';
 import type { OUTLETS } from './content/names.ts';
 
@@ -48,7 +49,9 @@ export function reconcile(s: GameState): Record<AccountId, Money> {
 }
 export function shiftOpinion(s: GameState, areaId: string | null, delta: number, label: string, causeId: string | null = null, cohorts?: Partial<Record<CohortId, number>>) {
   if (s.office.id === 'resident') delta *= 0.4;
-  const list = areaId ? s.areas.filter((a) => a.id === areaId) : s.areas;
+  const list = areaId ? [area(s, areaId)] : turf(s);
+  // What your own town hears about you travels, faintly, once you run statewide.
+  if (!areaId && !desk(s) && s.race?.office === 'governor' && s.gov) for (const a of s.gov.regions) for (const k of Object.keys(a.approval) as CohortId[]) a.approval[k] = clamp(a.approval[k] + delta * 0.25 * (cohorts ? (cohorts[k] ?? 0) : 1), -1, 1);
   for (const a of list) for (const k of Object.keys(a.approval) as CohortId[]) {
     const m = cohorts ? (cohorts[k] ?? 0) : 1;
     a.approval[k] = clamp(a.approval[k] + delta * m, -1, 1);
@@ -58,9 +61,14 @@ export function shiftOpinion(s: GameState, areaId: string | null, delta: number,
   if (s.opinionShifts.length > 400) s.opinionShifts.splice(0, 100);
 }
 export const totalPop = (s: GameState) => s.areas.reduce((n, a) => n + a.pop, 0);
-export const popShare = (s: GameState, id: string) => (s.areas.find((a) => a.id === id)?.pop ?? 0) / totalPop(s);
+const desk = (s: GameState) => s.office.id === 'governor' && !!s.gov?.seated;
+/** The people you answer to: neighborhoods for a city office, regions of the state for a governor. */
+export const turf = (s: GameState): AreaState[] => (desk(s) ? s.gov!.regions : s.areas);
+/** Statewide regions, also before you have ever run. */
+export const regionsNow = (s: GameState): AreaState[] => s.gov?.regions ?? freshRegions(placeOf(s).state);
+export const popShare = (s: GameState, id: string) => { const list = s.areas.some((a) => a.id === id) ? s.areas : regionsNow(s); return area(s, id).pop / list.reduce((n, a) => n + a.pop, 0); };
 export const area = (s: GameState, id: string) => {
-  const a = s.areas.find((x) => x.id === id);
+  const a = s.areas.find((x) => x.id === id) ?? (id.startsWith('rg-') ? regionsNow(s).find((x) => x.id === id) : undefined);
   if (!a) throw new EngineError('not-found', 'That area is not on the map.');
   return a;
 };

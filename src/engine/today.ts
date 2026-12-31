@@ -9,6 +9,8 @@ import { canAct } from './metro.ts';
 import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
 import { THEME } from './content/themes.ts';
+import { POST_IDS } from './content/governor.ts';
+import { askPlan, canName, chamberName, chambers, countVotes, crewsLeft, desk, majorityOf, whyNoPlan } from './governor.ts';
 import { bargain, bench, expected, FILE_BY, inSession, needed, whyNotFile } from './capitol.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
@@ -35,7 +37,16 @@ export function today(s: GameState): TodayItem[] {
     for (const b of c.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && expected(s, bargain(b), true) < needed(s) * 1.04) add({ id: b.id, title: `Find votes: ${THEME[b.theme]!.name.toLowerCase()}`, why: `You count about ${Math.round(expected(s, bargain(b), true))} of the ${needed(s)} you need.`, link: `bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
     if (c.budget && c.budget.won === null && !c.budget.ask) add({ id: 'state-budget', title: 'Ask for something for home', why: 'The state budget is being written.', link: 'state-budget', due: c.budget.day, score: 66 });
   }
-  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: 'Send them to a neighborhood on the map.', link: 'map', score: 42 });
+  const g = desk(s);
+  if (canName(s) && s.gov) { const n = POST_IDS.filter((k) => !s.gov!.posts[k].holder && !s.gov!.posts[k].named).length; if (n) add({ id: 'cabinet', title: n === 6 ? 'Name your cabinet' : `Fill ${n} cabinet ${n === 1 ? 'job' : 'jobs'}`, why: 'Empty jobs are run by weak stand-ins.', link: 'cabinet', score: 61 }); }
+  if (g) {
+    const d = g.disaster; if (d?.stage === 'response' && (!d.calls.includes('declare') || crewsLeft(d) > 0)) add({ id: 'disaster', title: d.calls.includes('declare') ? 'Send your remaining crews' : `Declare an emergency: ${d.kind.toLowerCase()}`, why: 'People are waiting for help.', link: 'disaster', due: d.ends, score: 230 }); if (d?.stage === 'rebuild' && !(d.aid && d.aid.won === null)) add({ id: 'rebuild', title: 'Decide who pays to rebuild', why: 'Towns are waiting to hear what the state will cover.', link: 'disaster', due: d.ends, score: 90 });
+    if (g.book?.stage === 'draft') add({ id: 'state-book', title: 'Write the state budget', why: 'Miss the date and last year’s plan goes out again.', link: 'state-book', due: g.book.day - 73, score: 72 });
+    if (!whyNoPlan(s)) add({ id: 'plan', title: 'Pick your big plan', why: 'You can push one a year. It is what people remember.', link: 'plan', due: g.opens + 60, score: 68 });
+    for (const b of g.desk) if (!b.result) add({ id: b.id, title: `${b.owed ? 'You promised to sign' : 'Sign or veto'}: ${THEME[b.theme]!.name.toLowerCase()}`, why: 'It becomes law without you if you wait.', link: `desk:${b.id}`, due: b.day, score: 74 + Math.max(0, 10 - (b.day - s.day)) });
+    if (g.plan?.stage === 'talks' && s.player.attention > 0) { const c = chambers(g).find((x) => countVotes(s, askPlan(g.plan!), x) < majorityOf(g, x) * 1.04); if (c) add({ id: 'plan-votes', title: 'Find votes for your big plan', why: `You count about ${Math.round(countVotes(s, askPlan(g.plan), c))} of the ${majorityOf(g, c)} you need in the ${chamberName(s, c)}.`, link: 'plan', due: g.plan.day, score: 60 + Math.max(0, 20 - (g.plan.day - s.day)) }); }
+  }
+  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${g ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.
   const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [
