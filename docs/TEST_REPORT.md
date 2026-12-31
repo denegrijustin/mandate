@@ -9,7 +9,7 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Type check | Clean |
 | Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 3 demonstration saves |
 | Approvals, simulation, saves, regions and scenes | 74 of 74 |
-| Company money | 34 of 34: companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
+| Company money | 42 of 42: real stories sorted and saved, companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
 | Goals, abilities and daily challenge | 27 of 27: payouts, caps, trades, every ability, both kinds of challenge, every twist, old and damaged saves |
 | Metro | 29 of 29: trips, offers, held money, council weights, broken promises, chair, stadium, seven kinds of town, old and damaged saves |
 | Live map | 47 of 47: travel and work, blocking, scouting, rivals between elections, truces, every moment and every answer, old and damaged saves, towns from Marfa to New York |

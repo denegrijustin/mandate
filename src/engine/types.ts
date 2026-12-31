@@ -130,7 +130,9 @@ export interface NewsItem { id: string; day: Day; outlet: string; headline: stri
 /** One headline kept from the start-of-career search. MANDATE did not write it and links to the source. */
 export interface Headline { title: string; url: string; site: string; date: string }
 export interface AgendaItem { theme: string; level: 'local' | 'state' | 'federal'; weight: number; count: number; sources: Headline[]; /** False for a general concern that did not come from the search. */ live: boolean }
-export interface Agenda { searched: string | null; items: AgendaItem[]; surfaced: string[] }
+/** A real local story that brings a company to the table. `place` is the town or county it is about. */
+export interface LocalTie { story: string; place: string; headline: Headline }
+export interface Agenda { searched: string | null; items: AgendaItem[]; surfaced: string[]; /** Missing in careers begun before 0.6.1. */ ties?: LocalTie[] }
 export interface Interrupt { id: string; day: Day; level: 'urgent' | 'election' | 'emergency' | 'expiring' | 'result' | 'notice' | 'auto' | 'moment'; title: string; detail: string; link: string | null }
 export interface PromiseRecord { id: string; issue: IssueId; text: string; made: Day; due: Day | null; start: number; status: 'open' | 'kept' | 'broken'; to: string }
 export interface Pending { day: Day; type: 'opinion' | 'area' | 'news' | 'event'; areaId: string | null; amount: number; label: string; causeId: string | null; key?: string; cohorts?: Partial<Record<CohortId, number>> }

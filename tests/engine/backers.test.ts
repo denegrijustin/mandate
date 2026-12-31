@@ -2,13 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { campaign, days, office, refused } from '../helpers.ts';
 import { metro, town, TOWNS } from '../town.ts';
 import { must, playDays } from '../../src/engine/bot.ts';
-import { BURNED, companies, crossDeal, dailyBackers, dealRequest, dealTemplate, keep, kindsHere, liveDeals, MAX_DEALS, openAmount, promiseText, tie } from '../../src/engine/backers.ts';
+import { BURNED, companies, crossDeal, dailyBackers, dealRequest, dealTemplate, keep, kindsHere, liveDeals, MAX_DEALS, newsFor, openAmount, promiseText, tie, tiesHere, whyNow } from '../../src/engine/backers.ts';
 import { industriesFor, KIND, KINDS, PLEDGE, PLEDGES } from '../../src/engine/content/backers.ts';
 import { reconcile } from '../../src/engine/core.ts';
 import { checksum, fromText, toFile } from '../../src/engine/save.ts';
 import { assistAll } from '../../src/engine/assist.ts';
 import { createDaily, dailySpec } from '../../src/engine/daily.ts';
-import type { Deal, GameState, OfficeId } from '../../src/engine/types.ts';
+import { bigStory, findTies, makeAgenda } from '../../src/engine/agenda.ts';
+import { STORIES } from '../../src/engine/content/stories.ts';
+import type { Deal, GameState, Headline, OfficeId } from '../../src/engine/types.ts';
 
 const balanced = (s: GameState) => Object.values(reconcile(s)).every((d) => d === 0);
 /** Puts one offer on the table. */
@@ -82,3 +84,19 @@ describe('saves', () => {
   it('replay the same way', () => { const go = () => playDays(campaign('same'), 120, { deals: 'cross', projects: false }); expect(go().backers).toEqual(go().backers); });
 });
 
+
+describe('real local news', () => {
+  const h = (title: string, i = 0): Headline => ({ title, url: `https://site${i}.example/${i}`, site: `site${i}.example`, date: '20261229' });
+  const place = town('Boise', 'ID'), made = (...t: string[]) => makeAgenda(place, { at: 'December 29, 2026', headlines: { local: t.map(h), state: [], federal: [] } }), start = (...t: string[]) => campaign('news', { place, metro: metro('Boise', 'ID'), agenda: made(...t) });
+  it('spots projects a company would pay for, and leaves the rest', () => {
+    for (const [t, id] of [['City council weighs $575 million for football stadium', 'stadium'], ['County approves permit for data center', 'data'], ['Planners vote on 400-unit apartment complex', 'homes'], ['Residents oppose landfill expansion near creek', 'landfill'], ['Developer plans $70 million entertainment district', 'district'], ['Public hearing set on casino proposal downtown', 'casino'], ['Company to host meetings on transmission line route', 'line']] as const) expect(bigStory(t), t).toBe(id);
+    for (const t of ['Tornado damages homes and power lines overnight', 'Quarterback signs new deal before home opener', 'Library hours may shrink next year', 'Man arrested near downtown stadium on Friday']) expect(bigStory(t), t).toBeNull();
+  });
+  it('takes the closest place first and one story of each kind', () => { const t = findTies([{ place: 'A', headlines: [h('A council weighs data center rules'), h('A board debates second data center', 1)] }, { place: 'B', headlines: [h('B voters approve stadium bond plan', 2), h('B delays data center vote', 3)] }]); expect(t.map((x) => [x.story, x.place])).toEqual([['data', 'A'], ['stadium', 'B']]); });
+  it('brings in a company that the story is about', () => { const plain = start('Library hours may shrink in the spring'), s = start('Public hearing set on casino proposal near river'); expect(kindsHere(plain)).not.toContain('casino'); expect(kindsHere(s)).toContain('casino'); expect(kindsHere(s).slice(0, kindsHere(plain).length)).toEqual(kindsHere(plain)); expect(newsFor(s, 'gaming-floor')!.headline.title).toMatch(/casino/); });
+  it('makes that company call first, about that', () => { let hits = 0; for (let i = 0; i < 20; i++) { const s = structuredClone(start('Public hearing set on casino proposal near river')); s.rng = structuredClone(campaign(`r${i}`).rng); s.backers.nextOffer = s.day; dailyBackers(s); if (s.backers.offers[0]?.backer === 'casino') { hits++; expect(s.backers.offers[0].pledge).toBe('gaming-floor'); expect(whyNow(s, 'gaming-floor')).toMatch(/Boise are already arguing about a casino/); } } expect(hits).toBeGreaterThan(3); });
+  it('goes stale after two years', () => { const s = structuredClone(start('Public hearing set on casino proposal near river')); s.day += 800; expect(newsFor(s, 'gaming-floor')).toBeNull(); expect(kindsHere(s)).toContain('casino'); });
+  it('reads the headlines an older career already saved', () => { const s = structuredClone(start('Council weighs rezoning for data center')); delete s.agenda!.ties; expect(tiesHere(s)[0]!.story).toBe('data'); expect(fromText(JSON.stringify(toFile(s))).state.agenda!.ties).toBeUndefined(); });
+  it('survives a save, and refuses a damaged one', () => { const s = structuredClone(start('Council weighs rezoning for data center')); expect(fromText(JSON.stringify(toFile(s))).state.agenda).toEqual(s.agenda); s.agenda!.ties![0]!.headline.url = 'javascript:alert(1)'; expect(() => fromText(JSON.stringify(toFile(s)))).toThrow(); s.agenda!.ties![0]!.headline.url = 'https://a.example'; s.agenda!.ties![0]!.story = 'constructor'; expect(() => fromText(JSON.stringify(toFile(s)))).toThrow(); });
+  it('points every story at a real promise its company makes', () => { for (const x of STORIES) { expect(KIND[x.kind], x.id).toBeDefined(); for (const p of x.pledges) expect(PLEDGE[p], x.id).toBeDefined(); expect(x.pledges.some((p) => KIND[x.kind]!.pledges.includes(p)), x.id).toBe(true); } });
+});

@@ -1,6 +1,8 @@
 import type { GameState } from './types.ts';
 import { placeOf } from './place.ts';
 import { STATES } from './content/states.ts';
+import { STORY } from './content/stories.ts';
+import { MAX_TIES } from './agenda.ts';
 import { THEME } from './content/themes.ts';
 import { ASSIST_IDS, assistAll, FUNDING } from './assist.ts';
 import { hash32 } from './rng.ts';
@@ -74,6 +76,7 @@ function checkAgenda(g: unknown, st: unknown) {
   if (!obj(st) || Object.entries(st).some(([t, a]) => !Object.hasOwn(THEME, t) || !THEME[t]!.approaches.some((x) => x.id === a))) fail();
   if (g === null) return; if (!obj(g) || !(g.searched === null || str(g.searched, 40)) || !Array.isArray(g.items) || g.items.length > 40 || !Array.isArray(g.surfaced) || !g.surfaced.every((x) => str(x, 40))) return fail();
   for (const x of g.items as Json[]) if (!obj(x) || !Object.hasOwn(THEME, String(x.theme)) || THEME[String(x.theme)]!.level !== x.level || typeof x.weight !== 'number' || !(x.weight >= 0 && x.weight <= 3) || typeof x.count !== 'number' || typeof x.live !== 'boolean' || !Array.isArray(x.sources) || x.sources.length > 5 || !(x.sources as Json[]).every((h) => obj(h) && str(h.title, 400) && str(h.site, 120) && str(h.date, 40) && webLink(h.url))) fail();
+  if (g.ties !== undefined && (!Array.isArray(g.ties) || g.ties.length > MAX_TIES || !(g.ties as Json[]).every((x) => obj(x) && Object.hasOwn(STORY, String(x.story)) && str(x.place, 80) && obj(x.headline) && str(x.headline.title, 400) && str(x.headline.site, 120) && str(x.headline.date, 40) && webLink(x.headline.url)))) fail();
 }
 /** The map draws straight from this part, so every place and piece must exist. */
 function checkField(f: Json, areas: Set<string>) {
