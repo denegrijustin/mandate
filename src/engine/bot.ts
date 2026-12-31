@@ -22,6 +22,12 @@ import { MATES, OPENINGS } from './content/run.ts';
 import { codeOf } from './nation.ts';
 import { askBook, askPlan, badBook, canName, chambers, countVotes, crewsLeft, desk, feel, majorityOf, overrideLikely, planCost, rebuildCost, whyNoPlan } from './governor.ts';
 import { POST_IDS } from './content/governor.ts';
+import { alive, askOf, countPres, courtRisk, crewsFree, feelPres, HOUSE_NEEDS, mailOwed, overrideOdds, pres, SENATE_NEEDS, whyNoPres, workCost, whyNoWork, workTip as homeTip, SITES } from './president.ts';
+import { MAX_ORDERS, POST_US_IDS, US_ORDERS } from './content/president.ts';
+import { canSettle, effect, missionCount, suspects, waysNow, whyNoCall, whyNoTalks, whyNoWay } from './world-stage.ts';
+import { DEALS_W, NATIONS } from './content/world.ts';
+import { apart } from './capitol.ts';
+import { areaApproval } from './opinion.ts';
 
 /** A plain autopilot used by tests, balancing and demonstration saves. It has no special powers:
  *  every step goes through the same commands a player uses. */
@@ -136,18 +142,47 @@ function runToday(s: GameState): GameState {
   for (let i = 0, d = debateNow(s); d && i < 3; i++, d = debateNow(s)) { const x = d.rounds.find((y) => y.way === null); s = attempt(s, { type: 'run.debate', way: x && (s.day * 7 + i * 3) % 4 ? OPENINGS[x.opening]!.way : 'calm' }); }
   if (canSpeak(s)) s = attempt(s, { type: 'run.speech', id: 'home' }); return s;
 }
+/** What a president cannot leave until Monday: a disaster, and a crisis abroad. */
+function presToday(s: GameState): GameState {
+  let p = pres(s); if (!p) return s; const m = openMoment(s); if (m) { const o = momentView(s, m).options.filter((x) => !x.blocked).sort((a, b) => b.chance - a.chance)[0]; if (o) s = attempt(s, { type: 'moment.answer', id: m.id, choice: o.id }); }
+  if (p.storm?.stage === 'response') { for (const call of ['declare', 'guard', 'rules', 'go']) if (!p.storm.calls.includes(call)) s = attempt(s, { type: 'pres.storm', call }); for (let i = 0; i < 30 && s.pres!.storm && crewsFree(s.pres!.storm) > 0; i++) { const h = [...s.pres!.storm.hits].sort((a, b) => (b.need - b.crews) - (a.need - a.crews))[0]!; if (h.crews >= h.need) break; s = attempt(s, { type: 'pres.crews', areaId: h.id, crews: h.crews + 1 }); } }
+  p = s.pres!; for (const x of p.mail) if (!x.call) { const a = THEME[x.theme]!.approaches.find((z) => z.id === x.approach)!, like = Object.values(a.likes).reduce((n, z) => n + z, 0); s = attempt(s, { type: 'pres.mail', id: x.id, call: mailOwed(s, x) || like > -0.6 || overrideOdds(s, x) > 0.5 ? 'sign' : 'veto' }); }
+  if (s.pres!.shut !== null) s = attempt(s, { type: 'pres.shut', way: 'deal' }); return s;
+}
+/** Serves as president with care: people first, then votes, then the world, never with force. */
+export function presidentWeek(s: GameState): GameState {
+  let p = pres(s); if (!p) return s;
+  for (const k of POST_US_IDS) { const q = s.pres!.posts[k]; if (q.trouble) s = attempt(s, { type: 'pres.fire', post: k }); if (!s.pres!.posts[k].holder && !s.pres!.posts[k].named) { const a = [...s.pres!.posts[k].slate].sort((x, y) => y.skill - x.skill)[0]; if (a) s = attempt(s, { type: 'pres.name', post: k, id: a.id }); } }
+  if (s.pres!.seat && !s.pres!.seat.named) s = attempt(s, { type: 'pres.judge', id: [...s.pres!.seat.slate].sort((a, b) => apart(a.position, s.player.position) - apart(b.position, s.player.position))[0]!.id }); if (s.pres!.bank.slate.length) s = attempt(s, { type: 'pres.chair', id: [...s.pres!.bank.slate].sort((a, b) => b.skill - a.skill)[0]!.id });
+  if (s.pres!.book?.stage === 'draft') s = attempt(s, { type: 'pres.budget', levels: { health: 0, schools: 1, defense: 0, justice: 0, science: 0 }, tax: 0 });
+  if (p.rhythm !== (s.race ? 'road' : 'hill')) s = attempt(s, { type: 'pres.rhythm', id: s.race ? 'road' : 'hill' });
+  for (let i = 0; i < 6; i++) { const rib = s.pres!.works.built.find((b) => b.open && !b.named), x = homeTip(s); if (rib) s = attempt(s, { type: 'pres.ribbon', id: rib.id, name: 'local' }); else if (x) { const slot = Array.from({ length: SITES }, (_, k) => k).find((k) => !s.pres!.works.built.some((b) => b.areaId === x.areaId && b.slot === k)) ?? 0; if (whyNoWork(s, x.kind, x.areaId) || workCost(s, x.kind) > s.pres!.works.left) break; s = attempt(s, { type: 'pres.build', kind: x.kind, areaId: x.areaId, slot }); } else break; }
+  const live = s.pres!.orders.filter((o) => o.status === 'live' || o.status === 'safe').length, order = US_ORDERS.find((o) => !s.pres!.orders.some((x) => x.id === o.id) && courtRisk(s, o.id) < 0.3 && apart(o.position, s.player.position) < 0.7); if (order && live < Math.min(3, MAX_ORDERS)) s = attempt(s, { type: 'pres.order', id: order.id, on: true });
+  const crisis = () => (s.pres!.world.crisis?.stage === 'open' ? s.pres!.world.crisis : null);
+  for (let i = 0; i < 3 && crisis(); i++) { const c = crisis()!; if (canSettle(c) && (c.heat > 60 || c.will < 25)) { s = attempt(s, { type: 'world.act', way: 'settle', target: null, sure: false }); break; } if (c.proof > 70) { const l = [...suspects(s, c)].sort((a, b) => b.share - a.share)[0]!, was = s; s = attempt(s, { type: 'world.act', way: 'blame', target: l.id, sure: false }); if (s !== was) continue; } const w = waysNow(c).filter((x) => !x.force && x.id !== 'blame' && x.id !== 'sanction' && !whyNoWay(s, c, x)).map((x) => ({ x, v: x.id === 'proof' ? 40 : -effect(s, c, x).will - effect(s, c, x).heat * (c.heat > 60 ? 1.5 : 0.6) })).sort((a, b) => b.v - a.v)[0]; if (!w) break; s = attempt(s, { type: 'world.act', way: w.x.id, target: null, sure: false }); }
+  if (s.pres!.world.mission?.vote === 'none') s = attempt(s, { type: 'world.mission', way: missionCount(s).house > HOUSE_NEEDS ? 'congress' : 'home', sure: false }); if (s.pres!.world.ask) s = attempt(s, { type: 'world.answer', yes: true });
+  if (!whyNoPres(s)) { const best = usThemes.flatMap((t) => t.approaches.map((a) => ({ theme: t.id, approach: a.id, a }))).filter((x) => !s.pres!.laws.some((l) => l.theme === x.theme) && !s.pres!.bills.some((b) => alive(b) && b.theme === x.theme)).map((x) => { const q = askOf({ theme: x.theme, approach: x.approach, extras: ['phase', 'cap'], partner: null, moved: {} }); return { x, n: countPres(s, q, 'house') / HOUSE_NEEDS + countPres(s, q, 'senate') / SENATE_NEEDS + Object.values(x.a.likes).reduce((n, z) => n + z, 0) * 0.08 }; }).sort((a, b) => b.n - a.n)[0]; if (best) s = attempt(s, { type: 'pres.file', theme: best.x.theme, approach: best.x.approach, extras: ['phase', 'cap'] }); }
+  p = s.pres!; const across = p.blocs.find((b) => b.id === (partyOf(s) === 'Democratic' ? 'r-us-mid' : 'd-us-mid'));
+  for (const id of p.bills.filter(alive).map((b) => b.id)) { const bill = () => s.pres!.bills.find((b) => b.id === id)!, k = () => bill().stage as 'house' | 'senate', short = () => countPres(s, askOf(bill()), k()) < (k() === 'house' ? HOUSE_NEEDS : SENATE_NEEDS) * 1.06; if (!bill().partner && across) s = attempt(s, { type: 'pres.share', billId: id, blocId: across.id }); if (short() && s.player.energy > 45) { const a = [...s.pres!.states].filter((x) => !bill().toured.includes(x.id)).sort((x, y) => areaApproval(y) * Math.sqrt(y.pop) - areaApproval(x) * Math.sqrt(x.pop))[0]; if (a) s = attempt(s, { type: 'pres.tour', billId: id, areaId: a.id }); }
+    const near = [...s.pres!.blocs].sort((a, b) => Math.abs(feelPres(s, a, askOf(bill())).yes) - Math.abs(feelPres(s, b, askOf(bill())).yes)); for (const g of near) if (s.player.attention > 0 && short()) s = attempt(s, { type: 'pres.meet', blocId: g.id, on: id, approach: 'persuade' }); }
+  if (s.pres!.book?.stage === 'sent' && s.player.attention > 1) { const g = [...s.pres!.blocs].sort((a, b) => b.seats - a.seats).find((b) => (s.pres!.book!.met[b.id] ?? 0) < 1); if (g) s = attempt(s, { type: 'pres.meet', blocId: g.id, on: 'budget', approach: 'persuade' }); }
+  for (const n of NATIONS) { const x = () => s.pres!.world.nations[n.id]!; if (x().talk && x().talk!.at >= 100) s = attempt(s, { type: 'world.sign', nation: n.id }); else if (x().talk && s.player.attention > 0) s = attempt(s, { type: 'world.press', nation: n.id }); }
+  if (s.player.attention > 0) { const n = NATIONS.find((x) => DEALS_W.some((d) => !whyNoTalks(s, x.id, d))); if (n) s = attempt(s, { type: 'world.talks', nation: n.id, deal: DEALS_W.find((d) => !whyNoTalks(s, n.id, d))! }); }
+  if (s.player.attention > 0) { const n = [...NATIONS].filter((x) => !whyNoCall(s, x.id)).sort((a, b) => b.trade - a.trade)[0]; if (n) s = attempt(s, { type: 'world.call', nation: n.id }); }
+  const cold = [...s.pres!.blocs].sort((a, b) => a.tie * a.seats - b.tie * b.seats)[0]!; if (s.player.attention > 0) s = attempt(s, { type: 'pres.meet', blocId: cold.id, on: null, approach: 'listen' }); return s;
+}
 export function playDays(s: GameState, days: number, opt: NewCareerOptions = {}): GameState {
   const end = s.day + days; let week = -1;
   while (s.day < end) {
-    if (s.office.id === 'president') return s; s = runToday(s);
+    s = runToday(s); if (opt.capitol !== false) s = presToday(s);
     if (s.night && !s.night.finished) { s = electionNight(s); if (opt.stopAtResult) return s; continue; }
     if (s.race?.debates.some((d) => !d.done && s.day >= d.day)) s = attempt(s, { type: 'race.debate', approach: 'policy' });
     const w = Math.floor(s.day / 7);
     if (w !== week) {
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
-      if (s.race?.office === 'president') s = runWeek(s); else if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
+      if (s.race?.office === 'president') s = runWeek(s); else if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (s.office.id === 'president' ? 'president' : opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
-      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); s = congressWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
+      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); s = congressWeek(s); s = presidentWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);

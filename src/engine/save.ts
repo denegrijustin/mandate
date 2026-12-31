@@ -7,7 +7,7 @@ import { THEME } from './content/themes.ts';
 import { ASSIST_IDS, assistAll, FUNDING } from './assist.ts';
 import { hash32 } from './rng.ts';
 import { DATA_VERSION, GAME_VERSION, SCHEMA } from './world.ts';
-import { reconcile } from './core.ts';
+import { interrupt, reconcile } from './core.ts';
 import { emptyField, syncField } from './field.ts';
 import { packaged, emptyMetro, goodLines, goodTowns, HOME, seedMetro } from './metro.ts';
 import { COMPANIES, MEASURE, PRIZE, STYLES } from './content/metro.ts';
@@ -24,7 +24,10 @@ import { STATE_WORK } from './content/works.ts';
 import { CALLS, KINDS as PICKS, POST_IDS, SERVICE_IDS } from './content/governor.ts';
 import { FED_WORK, HOUSE_SEATS, NATIONAL, PANELS, RANKS, RHYTHMS, TELLS, TOPICS, WAYS } from './content/congress.ts';
 import { FED_SITES } from './congress.ts';
-import { isCongress } from './calendar.ts';
+import { isCongress, parts, startDay } from './calendar.ts';
+import { SITES as PRES_SITES, takePres } from './president.ts';
+import { KIND_US, LEVELS, LIBRARIES, LINE_IDS, POST_US_IDS, RHYTHMS_US, STORM_CALLS, TAXES, US_ORDER, VICE } from './content/president.ts';
+import { ASK_W, CRISIS, DEALS_W, NATION_KEYS, STYLES as LEADERS, WAY_W } from './content/world.ts';
 import { wide } from './governor.ts';
 import { NATION_IDS } from './nation.ts';
 import { MAX_OFFICE } from './run.ts';
@@ -65,6 +68,8 @@ export const MIGRATIONS: Record<number, (s: Json) => Json> = {
   10: (s) => ({ ...s, schema: 11, congress: null }),
   // Version 11 had no race for president.
   11: (s) => ({ ...s, schema: 12, run: null, chiefs: [] }),
+  // Version 12 ended at the oath. A president waiting there walks in once the save has been checked.
+  12: (s) => ({ ...s, schema: 13, pres: null }),
 };
 function heldBefore(s: Json): string[] {
   const won = (s.elections as Json[]).filter((e) => e.kind === 'general' && (e.winnerIds as string[])[0] === 'player' && (s.day as number) > (e.day as number) + 75).map((e) => String(e.office)), now = String((s.office as Json).id), started = (s.careerLog as Json[])[0]?.text === 'Began as mayor' ? ['mayor'] : [];
@@ -84,6 +89,7 @@ export function fromText(text: string): { state: GameState; migratedFrom: number
   let st: Json = f.state; const from = Number(st.schema); if (!Number.isInteger(from) || from < 1) throw new SaveError('This save has no valid version.');
   if (from > SCHEMA) throw new SaveError('This save comes from a newer version of the game. Update first.');
   for (let v = from; v < SCHEMA; v++) { const m = MIGRATIONS[v]; if (!m) throw new SaveError(`Saves from version ${v} are no longer supported.`); st = m(st); }
+  if (from < SCHEMA && obj(st.office) && st.office.id === 'president') { const m = st as unknown as GameState; validate(st, true); takePres(m, false); m.office.until = startDay('president', parts(m.day).y + 4); interrupt(m, 'result', 'The doors are open', 'You took the oath and waited very patiently. Name your cabinet and decide how to spend your weeks.', 'pres-cabinet'); }
   validate(st); if (from < SCHEMA) { syncField(st as unknown as GameState); seedMetro(st as unknown as GameState); noteOffice(st as unknown as GameState); const m = st as unknown as GameState; if (!m.night || m.night.finished) dailyGoals(m); } return { state: st as unknown as GameState, migratedFrom: from === SCHEMA ? null : from, label: typeof f.label === 'string' ? f.label.slice(0, 120) : '' };
 }
 /** The town comes from a file, so every field is checked before the map is drawn from it. */
@@ -153,7 +159,7 @@ function checkCapitol(g: GameState) {
   if (!ok) fail();
 }
 /** Every place a save may name: this town's areas and, once you have run statewide, the regions of the state. */
-const spots = (g: GameState) => new Set([...[...g.areas, ...(g.gov?.regions ?? [])].map((a) => a.id), ...(g.run ? NATION_IDS : [])]);
+const spots = (g: GameState) => new Set([...[...g.areas, ...(g.gov?.regions ?? [])].map((a) => a.id), ...(g.run || g.pres ? NATION_IDS : [])]);
 /** The governor's office holds money, votes and named places, so each part is checked against the game's own lists. */
 function checkGov(g: GameState) {
   const v = g.gov as unknown, fail = () => { throw new SaveError('This save has a damaged governor’s office.'); }, map = stateMap(placeOf(g).state); if (v === null) { if (wide(g.office.id) || (g.race && wide(g.race.office)) || g.congress) fail(); return; } if (!obj(v) || !map) return fail();
@@ -177,7 +183,7 @@ function checkGov(g: GameState) {
 function checkRun(g: GameState) {
   const q = g.run as unknown, fail = () => { throw new SaveError('This save has a damaged race for president.'); }, int = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, yes = (x: unknown) => typeof x === 'boolean', list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), party = (x: unknown) => ['Democratic', 'Republican', 'Independent'].includes(x as string), day = (x: unknown) => x === null || int(x), state = (x: unknown) => CODES.includes(x as string), text = (x: unknown, n: number) => x === null || str(x, n);
   const place = (x: unknown) => obj(x) && num(x.tax, -1, 1) && num(x.growth, -1, 1); if (!list(g.chiefs, 60) || !(g.chiefs as unknown as Json[]).every((c) => str(c.name, 80) && int(c.portrait) && party(c.party) && place(c.position) && int(c.term) && int(c.since))) fail();
-  if (q === null) { if (g.race?.office === 'president' || g.office.id === 'president' || g.elected?.office === 'president') fail(); return; } if (!obj(q)) return fail();
+  if (q === null) { if (g.race?.office === 'president' || g.elected?.office === 'president') fail(); return; } if (!obj(q)) return fail();
   const whole = (x: unknown, hi: number) => obj(x) && Object.entries(x).every(([k, v]) => str(k, 40) && int(v) && num(v, 0, hi)), by = (x: unknown, f: (v: unknown) => boolean) => obj(x) && Object.entries(x).every(([k, v]) => state(k) && f(v)), levels = (x: unknown, lo: number) => obj(x) && NATION_IDS.every((k) => num(x[k], lo, 1));
   const person = (c: unknown) => c === null || (obj(c) && str(c.id, 40) && str(c.name, 80) && int(c.portrait) && str(c.bio, 200) && party(c.party) && place(c.position) && num(c.valence, -2, 2) && levels(c.known, 0) && levels(c.persuasion, -1)), mate = (m: unknown) => obj(m) && str(m.id, 40) && typeof m.kind === 'string' && Object.hasOwn(MATES, m.kind) && str(m.name, 80) && int(m.portrait) && state(m.state) && num(m.risk, 0, 1) && int(m.checks) && text(m.found, 200);
   const ok = int(q.year) && (q.year as number) % 4 === 0 && party(q.party) && ['early', 'primaries', 'mate', 'floor', 'general', 'count', 'house', 'won', 'lost'].includes(q.stage as string) && int(q.filed) && person(q.foe) && person(q.beat) && day(q.clinched) && whole(q.delegates, 3000) && obj(q.momentum) && Object.values(q.momentum).every((v) => num(v, -2, 2))
@@ -232,11 +238,33 @@ function checkBackers(g: GameState) {
     && list(b.fallout, 80) && b.fallout.every((f) => str(f.id, 40) && str(f.deal, 40) && day(f.day) && ['found', 'story', 'proof', 'rival', 'leak', 'jobs', 'council', 'ads'].includes(f.kind as string));
   if (!ok) throw new SaveError('This save has damaged company deals.');
 }
-export function validate(s: Json) {
+/** The presidency names people, countries, votes and places on every line. Each must be one the game knows. */
+function checkPres(g: GameState, waiting = false) {
+  const p = g.pres as unknown, fail = () => { throw new SaveError('This save has a damaged presidency.'); }; if (p === null) { if (g.office.id === 'president' && !waiting) fail(); return; } if (!obj(p)) return fail();
+  const int = (x: unknown) => Number.isSafeInteger(x), str = (x: unknown, n: number) => typeof x === 'string' && x.length <= n, num = (x: unknown, lo: number, hi: number) => typeof x === 'number' && x >= lo && x <= hi, yes = (x: unknown) => typeof x === 'boolean', list = (x: unknown, n: number): x is Json[] => Array.isArray(x) && x.length <= n && x.every(obj), known = (o: object, x: unknown) => typeof x === 'string' && Object.hasOwn(o, x), day = (x: unknown) => x === null || int(x), text = (x: unknown, n: number) => x === null || str(x, n), one = (l: readonly unknown[], x: unknown) => l.includes(x), group = (x: unknown) => NATIONAL.includes(x as string), state = (x: unknown) => NATION_IDS.includes(x as string), land = (x: unknown) => NATION_KEYS.includes(x as string), party = (x: unknown) => one(['Democratic', 'Republican'], x), place = (x: unknown) => obj(x) && num(x.tax, -1, 1) && num(x.growth, -1, 1);
+  const idea = (x: Json) => known(THEME, x.theme) && THEME[String(x.theme)]!.level === 'federal' && THEME[String(x.theme)]!.approaches.some((a) => a.id === x.approach), nums = (x: unknown) => obj(x) && Object.entries(x).every(([k, n]) => group(k) && num(n, -3, 20)), tally = (t: unknown) => t === null || (obj(t) && int(t.yes) && int(t.no) && int(t.needed) && yes(t.passed) && list(t.rows, 12) && t.rows.every((r) => group(r.id) && int(r.yes) && int(r.no))), two = (t: unknown) => obj(t) && tally(t.house) && tally(t.senate);
+  const aide = (a: unknown) => obj(a) && str(a.id, 40) && str(a.name, 80) && int(a.portrait) && known(KIND_US, a.kind) && one(['Democratic', 'Republican', 'Independent'], a.party) && num(a.skill, 0, 1) && str(a.bio, 200), judge = (j: Json) => str(j.id, 40) && str(j.name, 80) && int(j.portrait) && int(j.age) && place(j.position) && yes(j.mine) && num(j.skill, 0, 1), named = (x: unknown) => x === null || (obj(x) && str(x.id, 40) && int(x.day)), lines = (x: unknown, ok: (v: unknown) => boolean) => obj(x) && LINE_IDS.every((k) => ok(x[k])), level = (v: unknown) => LEVELS.includes(v as number), mark = (v: unknown) => num(v, 0, 100), levels = ['roads', 'stormwater', 'parks', 'congestion', 'affordability', 'safety'];
+  const v = p.vice, b = p.book, k = p.bank, m = p.majority, s = p.storm, w = p.works, seat = p.seat, x = p.world; if (!obj(v) || !obj(k) || !obj(m) || !obj(w) || !obj(x) || !obj(p.posts) || !obj(x.nations)) return fail(); const posts = p.posts, lands = x.nations, lots = new Set<string>(), c = x.crisis, q = x.mission;
+  const ok = yes(p.seated) && (g.office.id !== 'president' || p.seated === true) && num(p.terms, 0, 9) && day(p.left) && list(p.states, 51) && p.states.length === 51 && p.states.every((a, i) => a.id === NATION_IDS[i] && num(a.pop, 1, 1e9) && num(a.jobs, 0, 1e9) && levels.every((z) => mark(a[z])) && ['approval', 'cohorts'].every((z) => obj(a[z]) && ['families', 'renters', 'trades', 'professionals', 'retirees'].every((h) => num((a[z] as Json)[h], -1, 1))) && place(a.lean))
+    && known(RHYTHMS_US, p.rhythm) && list(p.blocs, 12) && p.blocs.length === NATIONAL.length && p.blocs.every((z, i) => z.id === NATIONAL[i] && int(z.seats) && num(z.house, 0, 435) && num(z.senate, 0, 100) && str(z.leader, 80) && int(z.portrait) && num(z.tie, -1, 1) && yes(z.owed)) && party(m.house) && party(m.senate) && str(v.name, 80) && int(v.portrait) && known(MATES, v.kind) && one(CODES, v.state) && num(v.tie, -1, 1) && known(VICE, v.task)
+    && POST_US_IDS.every((id) => { const z = posts[id]; return obj(z) && (z.holder === null || aide(z.holder)) && list(z.slate, 6) && z.slate.every(aide) && (z.named === null || (named(z.named) && z.slate.some((a) => a.id === (z.named as Json).id))) && text(z.owed, 80) && text(z.trouble, 200); }) && lines(p.marks, mark) && lines(p.levels, level) && one(TAXES, p.tax) && int(p.debt) && int(p.gap) && day(p.shut) && (p.shut === null || b !== null)
+    && (b === null || (obj(b) && int(b.year) && lines(b.levels, level) && one(TAXES, b.tax) && one(['draft', 'sent', 'law', 'stuck'], b.stage) && int(b.day) && nums(b.moved) && nums(b.met) && (b.tally === null || two(b.tally)) && str(b.note, 300))) && str(k.name, 80) && int(k.portrait) && num(k.lean, -1, 1) && mark(k.free) && int(k.until) && list(k.slate, 3) && k.slate.every(aide) && int(k.asked)
+    && list(p.bills, 24) && p.bills.every((z) => str(z.id, 40) && idea(z) && Array.isArray(z.extras) && z.extras.length <= 2 && z.extras.every((e) => known(EXTRAS, e)) && (z.partner === null || group(z.partner)) && int(z.filed) && int(z.day) && one(['house', 'senate', 'law', 'dead'], z.stage) && nums(z.moved) && nums(z.met) && Array.isArray(z.toured) && z.toured.length <= 4 && z.toured.every(state) && two(z.tally) && str(z.note, 300))
+    && int(p.filed) && list(p.mail, 14) && p.mail.every((z) => str(z.id, 40) && idea(z) && group(z.sponsor) && int(z.opened) && int(z.day) && one([null, 'sign', 'veto', 'pass'], z.call) && one([null, 'law', 'stopped', 'override'], z.result) && (z.tally === null || two(z.tally))) && list(p.orders, 40) && p.orders.every((z) => known(US_ORDER, z.id) && int(z.signed) && day(z.ruling) && one(['live', 'safe', 'struck', 'pulled'], z.status)) && list(p.court, 9) && p.court.length > 0 && p.court.every(judge)
+    && (seat === null || (obj(seat) && str(seat.left, 80) && int(seat.opened) && list(seat.slate, 5) && seat.slate.every(judge) && (seat.named === null || (named(seat.named) && seat.slate.some((z) => z.id === (seat.named as Json).id))))) && [p.nextMail, p.nextSeat, p.nextStorm, x.nextCrisis, x.nextAsk, p.vetoes].every(int)
+    && (s === null || (obj(s) && str(s.id, 40) && str(s.kind, 40) && list(s.hits, 4) && s.hits.every((h) => state(h.id) && num(h.need, 1, 99) && int(h.crews) && num(h.crews, 0, 99)) && int(s.crews) && int(s.started) && int(s.ends) && Array.isArray(s.calls) && s.calls.length <= 4 && s.calls.every((z) => known(STORM_CALLS, z)) && one(['response', 'over'], s.stage) && num(s.score, 0, 1)))
+    && list(w.built, 51 * PRES_SITES) && w.built.every((z) => { const lot = `${z.areaId}/${z.slot}`, first = !lots.has(lot); lots.add(lot); return first && str(z.id, 40) && known(FED_WORK, z.kind) && state(z.areaId) && int(z.slot) && num(z.slot, 0, PRES_SITES - 1) && int(z.level) && int(z.started) && int(z.opens) && yes(z.open) && int(z.cost) && text(z.named, 160); }) && int(w.left) && (w.left as number) >= 0
+    && NATION_KEYS.every((id) => { const z = lands[id]; return obj(z) && str(z.leader, 80) && int(z.portrait) && known(LEADERS, z.style) && int(z.since) && num(z.tie, -1, 1) && mark(z.calm) && one([0, 1, 2], z.tariff) && one([0, 1, 2], z.theirs) && yes(z.sanction) && yes(z.aid) && Array.isArray(z.deals) && z.deals.length <= 3 && z.deals.every((e) => one(DEALS_W, e)) && (z.talk === null || (obj(z.talk) && one(DEALS_W, z.talk.deal) && mark(z.talk.at) && int(z.talk.day))) && int(z.met) && int(z.visits); }) && mark(x.standing) && (x.trip === null || (obj(x.trip) && land(x.trip.to) && int(x.trip.back))) && (x.ask === null || (obj(x.ask) && str(x.ask.id, 40) && land(x.ask.nation) && known(ASK_W, x.ask.template) && int(x.ask.opened) && int(x.ask.due)))
+    && (c === null || (obj(c) && str(c.id, 40) && known(CRISIS, c.template) && land(c.nation) && (c.second === null || land(c.second)) && mark(c.heat) && mark(c.will) && int(c.opened) && int(c.next) && [c.used, c.last].every((l) => Array.isArray(l) && l.length <= 400 && l.every((z) => known(WAY_W, z))) && mark(c.proof) && [c.suspect, c.truth, c.blamed].every((z) => z === null || land(z)) && one(['open', 'over'], c.stage) && str(c.result, 400) && one([null, true, false], c.good)))
+    && (q === null || (obj(q) && str(q.id, 40) && land(q.nation) && int(q.since) && one([1, 2, 3], q.size) && mark(q.progress) && int(q.hurt) && int(q.cost) && one(['none', 'asked', 'yes', 'no'], q.vote) && day(q.day))) && list(x.past, 40) && x.past.every((z) => str(z.id, 40) && (z.template === 'mission' || known(CRISIS, z.template)) && land(z.nation) && int(z.day) && yes(z.good) && str(z.text, 400))
+    && list(p.laws, 200) && p.laws.every((z) => idea(z) && int(z.day)) && list(p.deeds, 60) && p.deeds.every((z) => int(z.day) && str(z.text, 300) && one(['good', 'bad', 'plain'], z.tone)) && list(p.log, 14) && p.log.every((z) => str(z.id, 40) && str(z.text, 400) && int(z.day) && (z.areaId === '' || state(z.areaId))) && (p.library === null || known(LIBRARIES, p.library));
+  if (!ok) fail();
+}
+export function validate(s: Json, waiting = false) {
   for (const [k, t] of Object.entries(SHAPE)) { const v = s[k], ok = t === 'array' ? Array.isArray(v) : t === 'object' ? obj(v) : typeof v === t; if (!ok || (t === 'number' && !Number.isFinite(v))) throw new SaveError(`This save is missing or has a bad value for “${k}”.`); }
   if (ASSIST_IDS.some((k) => typeof (s.assist as Json)[k] !== 'boolean') || !Object.hasOwn(FUNDING, s.funding as string)) throw new SaveError('This save has damaged help settings.');
   const g = s as unknown as GameState; checkPlace(s.place); checkAgenda(s.agenda, s.stances); const at = placeOf(g); if (g.areas.length !== at.areas.length || g.areas.some((a, i) => a?.id !== at.areas[i]!.id)) throw new SaveError('This save has the wrong number of areas.');
-  checkGov(g); checkCongress(g); checkRun(g); checkField(s.field as Json, spots(g)); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g); checkStory(g); checkTown(g);
+  checkGov(g); checkCongress(g); checkRun(g); checkField(s.field as Json, spots(g)); checkMetro(g); checkGoals(g); checkCapitol(g); checkBackers(g); checkStory(g); checkTown(g); checkPres(g, waiting);
   if (Object.values(g.finance.balances).some((b) => !Number.isSafeInteger(b))) throw new SaveError('This save has an invalid balance.');
   if (Object.values(reconcile(g)).some((d) => d !== 0)) throw new SaveError('The money in this save does not add up.');
   for (const [id, p] of Object.entries(g.proposals)) if (!obj(p) || p.id !== id || !obj(p.payload)) throw new SaveError('This save has a damaged request.');

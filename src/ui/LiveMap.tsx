@@ -9,6 +9,7 @@ import { Portrait } from '../assets/registry.tsx';
 import { Btn, Section } from './kit.tsx';
 import type { Piece } from './MapView.tsx';
 import { cityName, tripOf } from '../engine/metro.ts';
+import { NATION_US } from '../engine/content/world.ts';
 import '../live.css';
 
 const letter = (u: Unit) => (u.kind === 'you' ? '★' : u.kind === 'aide' ? 'S' : u.id === 'crew-2' ? 'B' : 'A'), first = (n: string) => n.split(' ').map((w) => w[0]).join('').slice(0, 2);
@@ -22,7 +23,7 @@ export function pieces(s: GameState, picked: string | null, pick: (id: string) =
 }
 export function doing(s: GameState, u: Unit): string {
   if (!u.order) return u.kind === 'you' ? (racing(s) ? 'Following your weekly plan' : 'Free') : 'Waiting for orders';
-  if (u.order === 'away') { const t = tripOf(s, u.id); return t ? `In ${cityName(s, t.cityId)}, back in ${Math.max(1, t.until - s.day)}` : 'Out of town'; }
+  if (u.order === 'away') { const t = tripOf(s, u.id), w = u.kind === 'you' ? s.pres?.world.trip : null; if (w) return `In ${NATION_US[w.to]!.the}, home in ${Math.max(1, w.back - s.day)}`; return t ? `In ${cityName(s, t.cityId)}, back in ${Math.max(1, t.until - s.day)}` : 'Out of town'; }
   const where = areaName(s, u.to ?? u.at); if (u.to) return `To ${where}, ${u.arrives! - s.day} day${u.arrives! - s.day === 1 ? '' : 's'}`; if (u.order === 'answer') return `In ${where}`;
   return u.order === 'hold' ? `Holding ${where}` : `${u.order === 'scout' ? 'Scouting' : u.order === 'rally' ? 'On stage' : 'Working'}, ${where}`;
 }
@@ -53,7 +54,7 @@ export function StreetPanel() {
   const s = useGame(); if (!active(s)) return null; const f = foes(s), see = scouting(s), r = s.field.rival, race = racing(s), truce = !race && r && s.day < r.truce, wait = r ? r.asked + DEAL.wait - s.day : 0, courted = !race && r?.courting ? s.council.find((c) => c.id === r.courting) : undefined;
   return <><Section title={f.length > 1 ? 'Your rivals' : 'Your rival'} aside={<SoundToggle />}><ul className="rows">{f.map((x) => <li key={x.id}><Portrait n={x.portrait} name={x.name} /><span className="grow"><span className="row-title">{x.name}</span><span className="row-sub">{x.note || 'Just getting started'}. {see && x.next ? <b>Next: {areaName(s, x.next)}.</b> : see ? '' : 'Scout to see where they go next.'}</span></span></li>)}</ul>
     {truce && <p className="note good">Truce until {fmtDate(r.truce)}.</p>}{courted && <p className="note bad">{r!.name} is courting {courted.name}. <Btn kind="link" onClick={() => open(`member:${courted.id}`)}>Meet with them</Btn></p>}
-    {!race && ['mayor', 'governor', 'us-house', 'us-senate'].includes(s.office.id) && !truce && r && <><Btn disabled={(!!r.asked && wait > 0) || s.player.attention < DEAL.meetings} onClick={() => send({ type: 'field.deal' })}>Offer a truce</Btn><p className="soft small" style={{ marginTop: '.4rem' }}>{r.asked && wait > 0 ? `They will not talk again for ${wait} days.` : `Takes two meetings and shares some credit. About ${pct(Math.round(dealOdds(s) * 20) / 20)} likely. They stand down for two months.`}</p></>}</Section>
+    {!race && ['mayor', 'governor', 'us-house', 'us-senate', 'president'].includes(s.office.id) && !truce && r && <><Btn disabled={(!!r.asked && wait > 0) || s.player.attention < DEAL.meetings} onClick={() => send({ type: 'field.deal' })}>Offer a truce</Btn><p className="soft small" style={{ marginTop: '.4rem' }}>{r.asked && wait > 0 ? `They will not talk again for ${wait} days.` : `Takes two meetings and shares some credit. About ${pct(Math.round(dealOdds(s) * 20) / 20)} likely. They stand down for two months.`}</p></>}</Section>
     <Section title={statewide(s) ? 'On the road' : 'On the street'}>{s.field.log.length ? <ul className="street" aria-live="polite">{s.field.log.slice(0, 6).map((p) => <li key={p.id}><b className={p.tone === 'good' ? 'good' : p.tone === 'bad' ? 'bad' : ''} aria-label={p.tone === 'good' ? 'Gain' : p.tone === 'bad' ? 'Loss' : 'Note'}>{p.tone === 'good' ? '▲' : p.tone === 'bad' ? '▼' : '•'}</b><span className="grow">{p.text}</span><span className="soft small num">{fmtDate(p.day).split(',')[0]}</span></li>)}</ul> : <p className="soft">Quiet so far. Give your teams an order and press play.</p>}</Section></>;
 }
 export const groundText = (n: number) => (n > 0.05 ? `Yours +${Math.round(n * 100)}` : n < -0.05 ? `Theirs +${Math.round(-n * 100)}` : 'Even');

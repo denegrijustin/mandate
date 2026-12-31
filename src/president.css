@@ -1,0 +1,16 @@
+/* The presidency: the world map, the Situation Room and the lists of people to choose from. */
+.map.world { --world-rest: color-mix(in srgb, var(--map-land) 72%, var(--map-line)); } .map.live.world svg { height: clamp(11.5rem, 50vw, 28rem); } .map.world .area:focus-visible { stroke: var(--focus); stroke-width: 4; } .map.world text { paint-order: stroke; stroke: var(--map-halo); }
+.map.world .map-tools { position: static; display: flex; justify-content: flex-end; border-top: 1px solid var(--navy-line); border-radius: 0; background: none; }
+@media (min-width: 860px) { .map.live.world svg { height: min(38dvh, 26rem); } }
+.talk-line { animation: talk 1.6s linear infinite; } @keyframes talk { to { stroke-dashoffset: -16; } }
+.switch.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.lot-head h1, .lot-head h2, .lot-head h3 { margin: 0; } .lot-head p { margin: 0; }
+.marks { list-style: none; margin: .8rem 0; padding: 0; display: grid; gap: .65rem; } .marks li { display: grid; grid-template-columns: 1fr auto; gap: .2rem .6rem; font-size: .92rem; } .marks .meter { grid-column: 1 / -1; }
+.cards { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); } .cards li { border: 1.5px solid var(--paper-line); border-radius: var(--radius); padding: .9rem; display: grid; gap: .45rem; align-content: start; } .cards li.on { border-color: var(--green); } .cards h2 { font-size: 1.1rem; margin: 0; } .cards p { margin: 0; } .cards .btn { justify-self: start; }
+.line { margin-top: 1.1rem; } .line .switch { margin-top: .35rem; }
+.dials { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 1rem 0 .7rem; } .dials > div { display: grid; gap: .25rem; align-content: start; } .dials b { font: 700 2.4rem/1 var(--label); } .dials small { font-size: .8rem; opacity: .85; }
+.choice.force { border-left: 5px solid var(--burgundy); } .choice.gold { border-color: var(--gold); border-width: 2.5px; } .ways { margin-top: .8rem; } .choice small b { display: inline; } .ways .choice small b { display: block; margin-top: .2rem; }
+.crews { list-style: none; margin: 1rem 0; padding: 0; display: grid; gap: .8rem; } .crews li { display: flex; align-items: center; gap: 1rem; } .stepper { display: flex; align-items: center; gap: .3rem; } .stepper button { width: 2.75rem; height: 2.75rem; font: 700 1.4rem/1 var(--label); border: 1.5px solid currentColor; border-radius: var(--radius); background: none; color: inherit; } .stepper button:disabled { opacity: .35; } .stepper b { min-width: 1.8rem; text-align: center; font-size: 1.3rem; }
+.work { display: grid; grid-template-columns: 3.4rem 1fr; gap: .6rem; align-items: center; } .work .works-icon { width: 3.4rem; }
+.split { display: flex; height: 1.4rem; border-radius: 2px; overflow: hidden; margin-bottom: .4rem; }
+@media (prefers-reduced-motion: reduce) { .talk-line { animation: none; } } .calm .talk-line { animation: none; }

@@ -11,6 +11,10 @@ import { company, promiseText } from './backers.ts';
 import { MEASURE } from './content/metro.ts';
 import { subject, THEME } from './content/themes.ts';
 import { POST_IDS } from './content/governor.ts';
+import { alive, askOf, countPres, crewsFree, HOUSE_NEEDS, pres as white, SENATE_NEEDS, whyNoPres, workTip } from './president.ts';
+import { POSTS_US, POST_US_IDS } from './content/president.ts';
+import { canSettle, clockLeft, crisisDef, askText } from './world-stage.ts';
+import { NATION_US } from './content/world.ts';
 import { askPlan, canName, chamberName, chambers, countVotes, crewsLeft, desk, majorityOf, whyNoPlan } from './governor.ts';
 import { billAsk, fedAskText, fedTip, FILE_BY as US_FILE_BY, inWashington, usDesk, usExpected, usNeeded, whyNoBill, whyNoFed, whyNoHold } from './congress.ts';
 import { parts, toDay } from './calendar.ts';
@@ -75,7 +79,25 @@ export function today(s: GameState): TodayItem[] {
     for (const b of u.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && usExpected(s, billAsk(b)) < usNeeded(u) * 1.04) add({ id: b.id, title: `Find votes: ${subject(b.theme)}`, why: `You count about ${Math.round(usExpected(s, billAsk(b)))} of the ${usNeeded(u)} you need.`, link: `us-bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
     if (a && !whyNoFed(s, a.kind, a.areaId)) add({ id: 'us-ask', title: `The ${areaName(s, a.areaId)} region is asking`, why: fedAskText(s, a), link: 'us-works', due: a.due, score: 50 }); else if (t) add({ id: 'us-works', title: t.kind ? 'Start a project at home' : 'Finish a project at home', why: t.text, link: t.link ?? 'us-works', score: 46 });
   }
-  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${pres ? 'state' : g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
+  const o = white(s);
+  if (o) {
+    const w = o.world, x = w.crisis?.stage === 'open' ? w.crisis : null, st = o.storm, empty = POST_US_IDS.filter((k) => !o.posts[k].holder && !o.posts[k].named).length, tip = workTip(s), left = clockLeft(s);
+    if (st?.stage === 'response' && (!st.calls.includes('declare') || crewsFree(st) > 0)) add({ id: 'pres-storm', title: st.calls.includes('declare') ? 'Send your remaining crews' : `Declare an emergency: ${st.kind.toLowerCase()}`, why: 'People are waiting for help.', link: 'pres-storm', due: st.ends, score: 232 });
+    if (x) add({ id: x.id, title: askText(s, crisisDef(x).title, x.nation, x.second), why: canSettle(x) ? 'They are ready to talk terms. You can end this.' : x.last.length ? 'You have acted this week. It moves again on its own clock.' : 'It gets worse each week you do nothing.', link: 'crisis', due: x.next, score: x.last.length && !canSettle(x) ? 78 : 225 });
+    if (o.shut !== null) add({ id: 'pres-shut', title: 'The government is shut down', why: 'Make a deal, or hold your ground.', link: 'pres-book', score: 215 });
+    if (w.mission && left !== null && w.mission.vote === 'none') add({ id: 'mission', title: 'Ask Congress about the mission', why: `${left} days left before the law brings everyone home.`, link: 'mission', due: s.day + left, score: 90 + Math.max(0, 60 - left) });
+    if (empty) add({ id: 'pres-cabinet', title: empty === 6 ? 'Name your cabinet' : `Fill ${empty} cabinet ${empty === 1 ? 'job' : 'jobs'}`, why: 'Empty chairs make everything slower.', link: 'pres-cabinet', score: 82 });
+    for (const k of POST_US_IDS) if (o.posts[k].trouble) add({ id: `pres-${k}`, title: `Trouble: ${o.posts[k].holder!.name}`, why: `The ${POSTS_US[k].name} is on every front page.`, link: `pres-post:${k}`, score: 86 });
+    if (o.seat && !o.seat.named) add({ id: 'pres-court', title: 'Fill a seat on the Supreme Court', why: 'It lasts longer than anything else you do.', link: 'pres-court', score: 84 }); if (o.bank.slate.length) add({ id: 'pres-bank', title: 'Choose who runs the central bank', why: 'Name nobody, and the same person stays.', link: 'pres-bank', due: o.bank.until, score: 76 });
+    if (o.book?.stage === 'draft') add({ id: 'pres-book', title: 'Write the national budget', why: 'Miss the date and last year’s numbers go over again.', link: 'pres-book', due: o.book.day, score: 72 });
+    for (const m of o.mail) if (!m.call) add({ id: m.id, title: `Sign or veto: ${subject(m.theme)}`, why: 'It becomes law without you if you wait.', link: `pres-mail:${m.id}`, due: m.day, score: 80 + Math.max(0, 10 - (m.day - s.day)) });
+    if (w.ask) add({ id: w.ask.id, title: `Answer ${w.nations[w.ask.nation]!.leader}`, why: `${NATION_US[w.ask.nation]!.name} is waiting on the line.`, link: 'world-ask', due: w.ask.due, score: 58 });
+    for (const [id, n] of Object.entries(w.nations)) if (n.talk && n.talk.at >= 100) add({ id: `sign-${id}`, title: `Sign the deal with ${NATION_US[id]!.the}`, why: 'It is finished. Congress still has to agree.', link: `nation:${id}`, score: 66 });
+    if (!whyNoPres(s)) add({ id: 'pres-bill', title: o.filed ? 'Ask Congress for a second law' : 'Ask Congress for a law', why: o.filed ? 'You can ask for two big things a year.' : 'This is what people remember.', link: 'pres-bill:new', due: toDay(parts(s.day).y, 8, 31), score: o.filed ? 34 : 62 });
+    for (const b of o.bills) if (alive(b) && s.player.attention > 0) { const c = b.stage as 'house' | 'senate', need = c === 'house' ? HOUSE_NEEDS : SENATE_NEEDS, n = countPres(s, askOf(b), c); if (n < need * 1.04) add({ id: b.id, title: `Find votes: ${subject(b.theme)}`, why: `You count about ${Math.round(n)} of the ${need} you need in the ${c === 'house' ? 'House' : 'Senate'}.`, link: `pres-bill:${b.id}`, due: b.day, score: 60 + Math.max(0, 20 - (b.day - s.day)) }); }
+    if (tip) add({ id: 'pres-work', title: 'Start a national project', why: `${money(o.works.left)} is waiting to be placed.`, link: 'us-map', score: 44 });
+  } else if (s.pres && !s.pres.library && s.office.id === 'resident') add({ id: 'library', title: 'Choose a place for your library', why: 'Every former president gets one.', link: 'pres-legacy', score: 47 });
+  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${pres || o ? 'state' : g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.
   const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [

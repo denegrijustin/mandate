@@ -1,5 +1,7 @@
 import type { Candidate, Contest, ElectionNight, ElectionRecord, GameState, Party, PrecinctResult, Race, Run, RunGroup, StateTally } from './types.ts';
 import { EngineError } from './types.ts';
+import { pres } from './president.ts';
+import { overallApproval } from './opinion.ts';
 import { ALL_DELEGATES, BALLOT_BY, calendar, CLOSES, CODES, conventionDay, countDay, DEBATE_WAYS, delegatesOf, ELECTORS, FLOOR_ASKS, FOUND, JOBS, MAJORITY, MATES, OPENINGS, RHYTHM, RIVAL_NOW, RIVALS, SCANDAL, SPEECHES, swearIn, TO_WIN, winnerTakesAll, type DebateWay, type Rhythm, type SpeechId } from './content/run.ts';
 import { BACKGROUNDS } from './content/scenario.ts';
 import { codeOf, freshNation, isUs, leanOf, NATION_IDS, nationLean, samePart, stateName, usId } from './nation.ts';
@@ -43,11 +45,11 @@ export const nextRunYear = (day: number) => { let y = parts(day).y; while (y % 4
 export const runOpens = (year: number) => toDay(year - 1, 1, 2);
 export const runCloses = (year: number) => toDay(year - 1, 11, 15);
 /** The sitting president, when the law lets them run again. */
-export function incumbent(s: GameState, year: number) { const p = president(s, toDay(year, 7, 1)); return year + 1 - p.since < 8 ? p : null; }
+export function incumbent(s: GameState, year: number) { const p = president(s, toDay(year, 7, 1)); return s.pres && p.name === s.player.name ? null : year + 1 - p.since < 8 ? p : null; }
 /** How well a state knows you, from the jobs you have held. */
 function fame(s: GameState, code: string): number {
   const h = s.powers.held, o = s.office.id, home = code === homeCode(s), near = samePart(code, homeCode(s)), top = o === 'us-senate' || o === 'governor' ? 0.32 : h.includes('us-senate') || h.includes('governor') ? 0.27 : o === 'us-house' ? 0.2 : h.includes('us-house') ? 0.16 : o === 'mayor' ? 0.12 : h.length ? 0.1 : BACKGROUNDS[s.player.profession].known * 0.15;
-  return clamp(top + nationalName(s) * 0.003 + s.elections.filter((e) => e.playerRan && e.office === 'president').length * 0.15 + (s.run ? 0.12 : 0) + (near ? 0.05 : 0) + (home ? 0.25 + top * 1.1 : 0), 0.05, 0.96);
+  if (pres(s)) return 0.96; return clamp((s.pres ? 0.5 : 0) + top + nationalName(s) * 0.003 + s.elections.filter((e) => e.playerRan && e.office === 'president').length * 0.15 + (s.run ? 0.12 : 0) + (near ? 0.05 : 0) + (home ? 0.25 + top * 1.1 : 0), 0.05, 0.96);
 }
 const all = <T>(f: (id: string, code: string) => T) => Object.fromEntries(NATION_IDS.map((id) => [id, f(id, codeOf(id))])) as Record<string, T>;
 function maker(s: GameState, party: Party, d: (typeof RIVALS)[number]): Candidate {
@@ -65,14 +67,14 @@ function nominee(s: GameState, party: Party, year: number): Candidate {
 }
 export function startRun(s: GameState, year: number): Race {
   const p = s.player.party, own = side(p) !== 0, lvl = DIFF[s.difficulty].rival, n = rungs(s), cal = calendar(year), bg = BACKGROUNDS[s.player.profession];
-  const me: Candidate = { id: 'player', name: s.player.name, portrait: s.player.portrait, isPlayer: true, party: p, position: { ...s.player.position }, priorities: [...s.player.priorities], bio: bg.name, funds: 0, valence: 0.03 + n * 0.024 + nationalName(s) * 0.0008, known: all((_i, c) => fame(s, c)), persuasion: all((_i, c) => (c === homeCode(s) ? 0.16 + n * 0.04 : 0)), endorsements: [], strategy: 'ground', volunteers: 40 + n * 12, lastMove: '', eliminated: false, formerAideId: null };
+  const me: Candidate = { id: 'player', name: s.player.name, portrait: s.player.portrait, isPlayer: true, party: p, position: { ...s.player.position }, priorities: [...s.player.priorities], bio: bg.name, funds: 0, valence: 0.03 + n * 0.024 + nationalName(s) * 0.0008 + record4(s), known: all((_i, c) => fame(s, c)), persuasion: all((_i, c) => (c === homeCode(s) ? 0.16 + n * 0.04 : 0)), endorsements: [], strategy: 'ground', volunteers: 40 + n * 12, lastMove: '', eliminated: false, formerAideId: null };
   const race: Race = { id: newId(s, 'race'), office: 'president', title: placeOf(s).offices.president, year, phase: own ? 'primary' : 'general', primary: own ? cal[0]!.day : null, general: generalDay(year), candidates: [me], areaIds: [...NATION_IDS], nonpartisan: false, debates: [], prep: 0, plan: [], adSpend: { areaId: 'all', weekly: 0 }, polls: [], promises: [...s.player.priorities], log: [{ day: s.day, text: 'You announced you are running for president.' }], orgs: [] };
   s.race = race; const run: Run = { year, party: p, stage: 'early', filed: s.day, foe: null, beat: null, clinched: null, delegates: { player: 0 }, contests: [], momentum: { player: 0 }, gone: [], offices: {}, targets: [], weekly: 0, rhythm: 'road', leaders: {}, ballots: own ? null : Object.fromEntries(CODES.map((c) => [c, c === homeCode(s) ? 0.5 : 0])), mates: [], mate: null, speech: null, scandal: null, debates: [], owed: [], groups: [], dinners: 0, electors: null, winners: {}, popular: {}, winner: null, note: '', calls: {} };
   const again = s.run; s.run = run; const now = incumbent(s, year);
   if (own) {
     const deck = [...RIVALS]; const field: Candidate[] = []; if (now?.party === p) { field.push(sitting(s, maker(s, p, deck.shift()!), now)); deck.length = 3; }
     while (field.length < (now?.party === p ? 3 : lvl < 0.9 ? 3 : 4)) { const d = pick(s.rng, ST, deck); deck.splice(deck.indexOf(d), 1); field.push(maker(s, p, d)); }
-    race.candidates.push(...field); run.foe = nominee(s, p === 'Democratic' ? 'Republican' : 'Democratic', year);
+    if (pres(s)) { field.length = 2; for (const c of field) c.valence -= 0.12; } race.candidates.push(...field); run.foe = nominee(s, p === 'Democratic' ? 'Republican' : 'Democratic', year);
   } else race.candidates.push(nominee(s, 'Democratic', year), nominee(s, 'Republican', year));
   for (const c of race.candidates) { run.delegates[c.id] = 0; run.momentum[c.id] = 0; }
   const days: [number, 'primary' | 'general'][] = [...(own ? ([[toDay(year - 1, 9, 20), 'primary'], [toDay(year - 1, 11, 15), 'primary'], [toDay(year, 1, 18), 'primary'], [cal[4]!.day - 6, 'primary']] as [number, 'primary'][]) : []), [race.general - 41, 'general'], [race.general - 27, 'general'], [race.general - 13, 'general']];
@@ -106,6 +108,8 @@ function weights(s: GameState, r: Race, ids: string[], shock: (id: string, c: Ca
   } return out;
 }
 /** True support today. Only votes, polls and rival campaigns may use it. */
+/** A president runs on the job they have done, for better or worse. */
+const record4 = (s: GameState) => (pres(s) ? 0.1 + clamp(overallApproval(s) * 0.9, -0.3, 0.3) : 0);
 export const support = (s: GameState, ids = NATION_IDS) => weights(s, s.race!, ids, () => 0);
 const memo = new WeakMap<GameState, { mark: string; v: Record<string, Record<string, number>> }>();
 /** The average of public polls in every state. It is wrong by a few points, and wrong in the same direction for a week. */
@@ -179,7 +183,7 @@ export function weeklyRun(s: GameState) {
   if (q.weekly) { const n = Math.min(q.weekly, Math.max(0, s.finance.balances.campaign)); if (n > 0) { post(s, 'campaign', -n, 'Ads'); air(s, me, q.targets.filter((c) => !inPrimary(s) || !voted(s, c)), n, 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.3); } }
   for (const c of live(r)) if (!c.isPlayer) rivalWeek(s, r, q, c);
   // A good night fades. So does a bad one.
-  me.valence -= (me.valence - (0.03 + rungs(s) * 0.024)) * 0.035;
+  me.valence -= (me.valence - (0.03 + rungs(s) * 0.024 + record4(s))) * (pres(s) ? 0.07 : 0.035);
   for (const c of r.candidates) { for (const id of NATION_IDS) c.persuasion[id] = c.persuasion[id]! * 0.99; q.momentum[c.id] = (q.momentum[c.id] ?? 0) * 0.84; }
 }
 function rivalWeek(s: GameState, r: Race, q: Run, c: Candidate) {
@@ -293,7 +297,7 @@ function toFall(s: GameState, r: Race, q: Run) {
 // ---- The running mate and the convention
 function chooseMates(s: GameState, q: Run) {
   q.stage = 'mate'; const r = s.race!, foe = topFoe(r), home = homeCode(s), near = [...NATION_IDS].map(codeOf).filter((c) => c !== home && c !== 'DC').sort((a, b) => Math.abs(lead(s, usId(a))) - ELECTORS[a]! / 90 - (Math.abs(lead(s, usId(b))) - ELECTORS[b]! / 90)).slice(0, 5); const ran = q.gone.map((g) => r.candidates.find((c) => c.id === g.id)!).filter((c) => c && c.bio !== RIVAL_NOW).sort((a, b) => b.valence - a.valence)[0];
-  q.mates = Object.keys(MATES).filter((k) => k !== 'runner' || ran).map((kind) => { const code = kind === 'neighbor' ? pick(s.rng, ST, near) : kind === 'runner' ? codeOf(leaderIn(ran!.persuasion)[0]![0]) : pick(s.rng, ST, CODES.filter((c) => c !== home && c !== 'DC')); return { id: newId(s, 'mate'), kind, name: kind === 'runner' ? ran!.name : personName(s), portrait: kind === 'runner' ? ran!.portrait : int(s.rng, ST, 0, 11), state: code, risk: clamp(MATES[kind]!.risk + normal(s.rng, ST, 0, 0.25), 0, 1), checks: 0, found: null }; });
+  q.mates = Object.keys(MATES).filter((k) => k !== 'runner' || ran).map((kind) => { const code = kind === 'neighbor' ? pick(s.rng, ST, near) : kind === 'runner' ? codeOf(leaderIn(ran!.persuasion)[0]![0]) : pick(s.rng, ST, CODES.filter((c) => c !== home && c !== 'DC')); return { id: newId(s, 'mate'), kind, name: kind === 'runner' ? ran!.name : personName(s), portrait: kind === 'runner' ? ran!.portrait : int(s.rng, ST, 0, 11), state: code, risk: clamp(MATES[kind]!.risk + normal(s.rng, ST, 0, 0.25), 0, 1), checks: 0, found: null }; }); const v = pres(s)?.vice; if (v) q.mates = [{ id: newId(s, 'mate'), kind: v.kind, name: v.name, portrait: v.portrait, state: v.state, risk: 0.08, checks: 1, found: 'Four years down the hall from you. You already know about the singing.' }, ...q.mates.filter((m) => m.kind !== v.kind).slice(0, 3)];
   if (q.ballots) interrupt(s, 'result', 'Time to choose a running mate', `${foe ? `${foe.name} has one already. ` : ''}Pick before ${fmtDate(conventionDay(q.year))}.`, 'run-mate');
 }
 export function checkMate(s: GameState, id: string): string { const { q } = need(s), m = q.mates.find((x) => x.id === id); if (!m) return no('That person is not on your list.', 'not-found'); if (q.mate) no('You have already chosen.'); if (m.checks) no('Your researchers have finished with them.', 'limit'); spend(s, 1); m.checks = 1; const l = m.risk < 0.3 ? FOUND.clean : m.risk < 0.6 ? FOUND.some : FOUND.bad; m.found = pick(s.rng, ST, l); return `${m.name}: ${m.found}`; }
@@ -367,4 +371,4 @@ export function speakRun(s: GameState): string {
   const won = q.electors && (q.electors.player ?? 0) >= TO_WIN; n.speech = won ? 'victory' : 'concession'; learn(s, won ? 'speaking' : 'trust', won ? 3 : 5); return won ? 'You spoke to the people who voted against you first. It was quiet, and then it was not.' : q.stage === 'house' ? 'You told them to go home and sleep. This will take a while.' : 'You called the winner, then you thanked everyone in the kitchen. People will remember how you did it.';
 }
 /** A rough chance before you file, 0 to 1. */
-export const runOutlook = (s: GameState) => clamp(0.07 + rungs(s) * 0.075 + nationalName(s) * 0.0018 + (side(s.player.party) ? 0 : -0.07) + (side(s.player.party) * mood(s, nextRunYear(s.day))) * 0.5 + (0.95 - DIFF[s.difficulty].rival) * 0.4 - (incumbent(s, nextRunYear(s.day))?.party === s.player.party ? 0.08 : 0), 0.03, 0.6);
+export const runOutlook = (s: GameState) => clamp(0.07 + (pres(s) ? 0.12 + overallApproval(s) : 0) + rungs(s) * 0.075 + nationalName(s) * 0.0018 + (side(s.player.party) ? 0 : -0.07) + (side(s.player.party) * mood(s, nextRunYear(s.day))) * 0.5 + (0.95 - DIFF[s.difficulty].rival) * 0.4 - (incumbent(s, nextRunYear(s.day))?.party === s.player.party ? 0.08 : 0), 0.03, 0.6);

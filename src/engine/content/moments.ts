@@ -18,7 +18,7 @@ export interface MomentOption {
   good: Fx; goodText: string; bad?: Fx; badText?: string;
 }
 export interface MomentTemplate {
-  id: string; /** The last four are a race across the state, the governor's office, Congress and a race for president. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state' | 'us' | 'us-race'; title: string; text: string; days: number; tone: 'chance' | 'threat';
+  id: string; /** The last five are a race across the state, the governor's office, Congress, a race for president and the presidency. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state' | 'us' | 'us-race' | 'pres'; title: string; text: string; days: number; tone: 'chance' | 'threat';
   options: MomentOption[]; lapse: Fx; lapseText: string;
 }
 export const MOMENTS: MomentTemplate[] = [
@@ -269,5 +269,47 @@ export const MOMENTS: MomentTemplate[] = [
     { id: 'go', label: 'Sit in the stands on Saturday', detail: 'In the right hat, in the loud section.', go: true, test: 'charisma', ease: 0.15, good: { ground: 0.18, known: 0.07, like: 0.05 }, goodText: 'They booed for one quarter. Then you did the wave.', bad: { ground: -0.06 }, badText: 'They lost. It is your fault.' },
     { id: 'joke', label: 'Admit you know nothing about sports', detail: 'A risk in an election year.', test: 'trust', ease: 0.05, good: { standing: 0.02 }, goodText: 'Millions of people exhaled.', bad: { ground: -0.09 }, badText: '{area} does not joke about this.' }],
     lapse: { ground: -0.15 }, lapseText: 'A song about the hat is number one in {area}.' },
+  { id: 'pr-factory', when: 'pres', title: 'A factory in {area} is closing on Friday', text: 'Nine hundred people. The notice was taped to the inside of the break room fridge.', days: 3, tone: 'threat', options: [
+    { id: 'go', label: 'Fly out and walk the floor', detail: 'The plane can be ready in an hour.', go: true, test: 'trust', ease: 0.15, good: { here: 0.06, ground: 0.18 }, goodText: 'You promised one buyer by spring. Someone wrote the date on the fridge.', bad: { here: 0.01, ground: 0.04 }, badText: 'They listened politely. Politely was the worst part.' },
+    { id: 'call', label: 'Call the owner yourself', detail: 'People do pick up for this number.', test: 'negotiation', ease: 0.05, good: { here: 0.05, city: 0.006 }, goodText: 'Friday became next year. Next year is a long time.', bad: { here: -0.02 }, badText: 'The owner put you on speaker with eleven lawyers.' }],
+    lapse: { here: -0.06, ground: -0.12 }, lapseText: 'The gates in {area} closed on Friday. The fridge was on the news.' },
+  { id: 'pr-game', when: 'pres', title: '{area} wants you to throw the first pitch', text: 'Forty thousand people, one mound, and a very long sixty feet.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Throw it', detail: 'You have been practicing in the hallway.', go: true, test: 'charisma', ease: 0.1, good: { here: 0.045, city: 0.012, ground: 0.12 }, goodText: 'A strike. Ambassadors have sent notes.', bad: { city: -0.004, ground: 0.05 }, badText: 'It bounced twice. The mascot tried to help.' },
+    { id: 'vet', label: 'Send a nurse from the local hospital', detail: 'Clap from the desk.', good: { here: 0.03 }, goodText: 'The nurse threw a curveball. Nobody missed you.' }],
+    lapse: { here: -0.02 }, lapseText: 'The seat behind home plate in {area} stayed empty, with your name on it.' },
+  { id: 'pr-bridge', when: 'pres', title: 'A highway bridge fell in {area}', text: 'It went at 4 AM, so there was one truck on it. The driver is fine and is doing every interview.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Go and stand at the edge', detail: 'With the driver and the governor.', go: true, test: 'crisis', ease: 0.2, good: { here: 0.06, city: 0.008, ground: 0.14 }, goodText: 'You said ninety days. The driver said, “I will be counting.”', bad: { here: 0.01 }, badText: 'The governor talked for forty minutes. You held the umbrella.' },
+    { id: 'order', label: 'Send engineers tonight', detail: 'Paperwork can follow them down.', test: 'administration', ease: 0.2, good: { here: 0.045 }, goodText: 'A temporary bridge opened in eleven days.', bad: { here: -0.015 }, badText: 'The engineers were very good. They were sent to the wrong river.' }],
+    lapse: { here: -0.07, city: -0.01 }, lapseText: 'Your statement on {area} arrived after the driver’s book deal.' },
+  { id: 'pr-leak', when: 'pres', title: 'Someone in the West Wing is talking', text: 'The story has your exact words about {area} in it. You said them to six people and a dog.', days: 2, tone: 'threat', options: [
+    { id: 'own', label: 'Say it again, on the record', detail: 'You did mean it.', test: 'trust', ease: 0.05, good: { city: 0.012, here: -0.01 }, goodText: 'It is hard to leak something you said into a microphone.', bad: { city: -0.01, here: -0.03 }, badText: 'It sounded worse with the lights on.' },
+    { id: 'hunt', label: 'Find out who it was', detail: 'Six people. One dog.', good: { city: -0.004, council: 0.01 }, goodText: 'It was the deputy to a deputy. The dog has been cleared.' },
+    { id: 'go', label: 'Fly to {area} and apologize', detail: 'Bring something baked.', go: true, good: { here: 0.04, ground: 0.12 }, goodText: 'They took the pie, and after a while they took the apology.' }],
+    lapse: { city: -0.014, here: -0.04 }, lapseText: 'The next leak was about how you were handling the first leak.' },
+  { id: 'pr-school', when: 'pres', title: 'A third grade class in {area} fixed your budget', text: 'They sent it in crayon. It adds up, which has made some people here nervous.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Go to their classroom', detail: 'Sit in a very small chair.', go: true, test: 'charisma', ease: 0.25, good: { here: 0.05, city: 0.008, ground: 0.12 }, goodText: 'They asked why you had not tried this. It was a fair question.', bad: { here: 0.02 }, badText: 'A child asked how old you were and then said, “Oh.”' },
+    { id: 'frame', label: 'Hang it in the West Wing', detail: 'Where Congress has to walk past it.', good: { city: 0.006, council: 0.012 }, goodText: 'Two committee chairs have taken pictures of it. One took notes.' }],
+    lapse: { here: -0.02 }, lapseText: 'They wrote back to say they understood you were busy.' },
+  { id: 'pr-union', when: 'pres', title: 'Dockworkers in {area} are ready to strike', text: 'Ships are lined up past the lighthouse. Somewhere out there is every toy in America.', days: 3, tone: 'threat', options: [
+    { id: 'room', label: 'Lock both sides in one room', detail: 'With bad coffee and one key.', test: 'negotiation', ease: 0.1, good: { here: 0.04, city: 0.014 }, goodText: 'They settled at 5 AM. Both sides blame the coffee.', bad: { city: -0.012 }, badText: 'They agreed on one thing, and it was you.' },
+    { id: 'go', label: 'Stand with the workers', detail: 'On the pier, in the wind.', go: true, good: { here: 0.05, ground: 0.15, city: -0.004 }, goodText: 'They gave you a jacket. The owners noticed the jacket.' },
+    { id: 'court', label: 'Ask a judge to delay the strike', detail: 'Eighty days of quiet.', good: { here: -0.05, city: 0.008 }, goodText: 'The toys arrived. The pier has a sign about you.' }],
+    lapse: { here: -0.04, city: -0.016 }, lapseText: 'The port in {area} closed. Shelves noticed within a week.' },
+  { id: 'pr-water', when: 'pres', title: 'The tap water in {area} runs brown', text: 'The governor says it is safe. The governor is drinking from a bottle.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Go and ask for a glass', detail: 'Your doctor has concerns.', go: true, test: 'crisis', ease: 0.15, good: { here: 0.065, ground: 0.16, city: 0.006 }, goodText: 'You held the glass up to the cameras. New pipes were ordered by dinner.', bad: { here: 0.01 }, badText: 'You took a sip. Your doctor had been right.' },
+    { id: 'truck', label: 'Send water trucks and testers', detail: 'Forty trucks by morning.', good: { here: 0.045 }, goodText: 'The trucks came. So did the results, and they were not good.' }],
+    lapse: { here: -0.08, city: -0.012 }, lapseText: 'A jar of water from {area} was held up in Congress. It moved.' },
+  { id: 'pr-band', when: 'pres', title: 'A high school band from {area} is stuck in Washington', text: 'Their bus broke down on your street. There are eighty of them, and they brought everything.', days: 2, tone: 'chance', options: [
+    { id: 'lawn', label: 'Invite them onto the lawn', detail: 'The tubas will need a path.', test: 'charisma', ease: 0.3, good: { here: 0.05, city: 0.009, energy: 5 }, goodText: 'They played for an hour. A visiting prime minister danced.', bad: { here: 0.02 }, badText: 'The sprinklers came on during the solo.' },
+    { id: 'bus', label: 'Send them a bus', detail: 'And sandwiches.', good: { here: 0.025 }, goodText: 'They waved. The drummer waved twice.' }],
+    lapse: { here: -0.03 }, lapseText: 'They played in the street, very well, facing the house.' },
+  { id: 'pr-rival', when: 'pres', title: '{rival} is filling an arena in {area}', text: 'The sign says “Not You.” They sold hats.', days: 3, tone: 'threat', options: [
+    { id: 'go', label: 'Hold your own event across the street', detail: 'Free parking. No hats.', go: true, test: 'speaking', ease: 0.05, good: { here: 0.04, ground: 0.18, city: 0.006 }, goodText: 'Half of their crowd came over at the break, for the parking.', bad: { ground: 0.03, city: -0.008 }, badText: 'You could hear their crowd from your stage.' },
+    { id: 'hat', label: 'Wear the hat', detail: 'At the morning briefing. Say nothing.', test: 'charisma', ease: 0.05, good: { city: 0.012 }, goodText: 'It is hard to sell the hat now.', bad: { city: -0.012 }, badText: 'It did not fit, and that became the story.' }],
+    lapse: { here: -0.05, ground: -0.18 }, lapseText: 'The hats from {area} are everywhere now, including one on your own staff.' },
+  { id: 'pr-rocket', when: 'pres', title: 'A launch from {area} is go for Thursday', text: 'Four people are going a very long way. They would like to hear from you before they do.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Watch from the beach', detail: 'With their families.', go: true, good: { here: 0.04, city: 0.01, ground: 0.12 }, goodText: 'Nobody said a word until it was a star. Then everybody did.' },
+    { id: 'call', label: 'Call them on the pad', detail: 'You have ninety seconds.', test: 'speaking', ease: 0.15, good: { city: 0.013 }, goodText: 'You told them the whole country was holding its breath. It was.', bad: { city: 0.002 }, badText: 'There was an echo. You said goodbye to yourself.' }],
+    lapse: { city: -0.004 }, lapseText: 'They went without a call. They waved anyway.' },
 ];
 export const MOMENT: Record<string, MomentTemplate> = Object.assign(Object.create(null), Object.fromEntries(MOMENTS.map((m) => [m.id, m])));

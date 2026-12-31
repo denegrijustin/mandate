@@ -66,7 +66,7 @@ export const mood = (s: GameState, year: number) => swing(s.seed, year, presiden
 export function moodText(s: GameState, year: number): string { const m = mood(s, year), who = m > 0 ? 'Democrats' : 'Republicans', a = Math.abs(m); return a < 0.03 ? 'The country is evenly split this year.' : `${a > 0.11 ? 'A strong' : a > 0.065 ? 'A clear' : 'A light'} national wind helps ${who} this year.`; }
 
 // ---- The two chambers
-function fillSeats(s: GameState, k: 'house' | 'senate', dem: number, total: number): Record<string, number> {
+export function fillSeats(s: GameState, k: 'house' | 'senate', dem: number, total: number): Record<string, number> {
   const out: Record<string, number> = {}; for (const [party, n] of [['Democratic', dem], ['Republican', total - dem]] as const) {
     const raw = NATION.filter((b) => b.party === party).map((b) => ({ id: b.id, v: b.share * (0.85 + roll(s.rng, ST) * 0.3) })), sum = raw.reduce((a, r) => a + r.v, 0), seats = raw.map((r) => ({ id: r.id, v: (r.v / sum) * n, k: Math.max(k === 'senate' ? 1 : 2, Math.floor((r.v / sum) * n)) })); let left = n - seats.reduce((a, r) => a + r.k, 0);
     for (const r of [...seats].sort((a, b) => b.v - b.k - (a.v - a.k))) if (left > 0) { r.k++; left--; } while (left < 0) { [...seats].sort((a, b) => b.k - a.k)[0]!.k--; left++; } for (const r of seats) out[r.id] = r.k;
@@ -185,7 +185,7 @@ const HOME: Partial<Record<IssueId, { key: Exclude<StateMark, 'jobs'>; by: numbe
 function felt(s: GameState, theme: string, k: number, causeId: string) { const t = THEME[theme]!, h = HOME[t.issue]; if (h) { for (const r of districtNow(s)) s.pendingEffects.push({ day: s.day + 150, type: 'area', key: h.key, areaId: r.id, amount: h.by * k, label: `The law on ${subject(t.id)}`, causeId }); } else if (t.issue === 'growth') s.economy.growth += 0.0025 * k; else s.economy.confidence = clamp(s.economy.confidence + 4 * k, 0, 100); }
 function becomeLaw(s: GameState, b: UsBill, how: string) {
   const c = s.congress!, a = approachOf(b.theme, b.approach)!, t = THEME[b.theme]!, k = strength(b.extras, b.partner), ev = record(s, { kind: 'law', title: `Your bill is now the law of the land. ${billName(b)}`, detail: `${how} ${a.upside} ${a.downside}`, importance: 3 }); b.stage = 'law'; b.note = how; c.laws.push({ theme: b.theme, approach: b.approach, day: s.day, mine: true });
-  shiftOpinion(s, null, 0.04 * k, `You passed a national law on ${subject(t.id)}`, ev.id); shiftOpinion(s, null, 0.055 * k, `The new law: ${a.label.toLowerCase()}`, ev.id, a.likes); settleStance(s, b.theme, b.approach, ev.id); felt(s, b.theme, k, ev.id); if (t.issue === 'taxes' && a.position.tax > 0.4) c.taxed++;
+  shiftOpinion(s, null, 0.04 * k, `You passed a national law on ${subject(t.id)}`, ev.id); shiftOpinion(s, null, 0.055 * k, `The new law: ${a.label.replace(/^./, (z) => z.toLowerCase())}`, ev.id, a.likes); settleStance(s, b.theme, b.approach, ev.id); felt(s, b.theme, k, ev.id); if (t.issue === 'taxes' && a.position.tax > 0.4) c.taxed++;
   up(c, 'name', 9 * k); up(c, 'party', (b.partner ? 2 : 5)); learn(s, 'negotiation', 3); learn(s, 'administration', 1.5); note(s, 'good', `Signed into law: ${billName(b)}`); news(s, 'prairie', `${s.player.name}’s bill becomes national law`, `${a.detail} ${a.downside}`, ev.id); s.careerLog.push({ day: s.day, text: `Passed a national law on ${subject(t.id)}` }); interrupt(s, 'result', 'Your bill is the law of the land', `${billName(b)}. ${how}`, `us-bill:${b.id}`);
 }
 function stepBill(s: GameState, b: UsBill) {

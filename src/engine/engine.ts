@@ -24,6 +24,8 @@ import * as C from './capitol.ts';
 import * as G from './governor.ts';
 import * as R from './run.ts';
 import * as U from './congress.ts';
+import * as O from './president.ts';
+import * as W from './world-stage.ts';
 import { checkGoals, goalKind, swapGoal } from './goals.ts';
 import { usePower } from './powers.ts';
 import * as B from './backers.ts';
@@ -44,9 +46,8 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
   switch (c.type) {
     case 'time.advance': {
       if (!Number.isInteger(c.days) || c.days < 1 || c.days > 366) throw new EngineError('invalid', 'Pick between 1 and 366 days.');
-      if (s.office.id === 'president') throw new EngineError('unavailable', 'You are president. The White House opens in the next release, and this career will be waiting there.');
       if (s.night && !s.night.finished) throw new EngineError('invalid', 'Finish election night first.'); if (s.challenge?.result) throw new EngineError('unavailable', 'This challenge is over.');
-      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; if (s.challenge?.result || (s.office.id as string) === 'president') break; }
+      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; if (s.challenge?.result) break; }
       return '';
     }
     case 'interrupt.clear': s.interrupts = s.interrupts.filter((i) => i.id !== c.id); return '';
@@ -172,6 +173,40 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'gov.build': return buildWork(s, c.kind, c.areaId, c.slot);
     case 'gov.ribbon': return nameWork(s, c.id, c.name);
     case 'gov.more': return moreWorks(s);
+    case 'pres.rhythm': return O.setPresRhythm(s, c.id);
+    case 'pres.vice': return O.setVice(s, c.task);
+    case 'pres.name': return O.nameUs(s, c.post, c.id);
+    case 'pres.fire': return O.fireUs(s, c.post);
+    case 'pres.stand': return O.standBy(s, c.post);
+    case 'pres.file': return O.filePres(s, c.theme, c.approach, c.extras);
+    case 'pres.amend': return O.amendPres(s, c.billId, c.extras);
+    case 'pres.share': return O.sharePres(s, c.billId, c.blocId);
+    case 'pres.tour': return O.tourPres(s, c.billId, c.areaId);
+    case 'pres.drop': return O.dropPres(s, c.billId);
+    case 'pres.meet': return O.meetPres(s, c.blocId, c.on, c.approach);
+    case 'pres.mail': return O.answerMail(s, c.id, c.call);
+    case 'pres.order': return O.orderUs(s, c.id, c.on);
+    case 'pres.budget': return O.sendBook(s, c.levels, c.tax);
+    case 'pres.shut': return O.endShut(s, c.way);
+    case 'pres.judge': return O.nameJudge(s, c.id);
+    case 'pres.bank': return O.bankTalk(s, c.way);
+    case 'pres.chair': return O.nameChair(s, c.id);
+    case 'pres.crews': return O.crewsTo(s, c.areaId, c.crews);
+    case 'pres.storm': return O.stormCall(s, c.call);
+    case 'pres.build': return O.buildUs(s, c.kind, c.areaId, c.slot);
+    case 'pres.ribbon': return O.ribbonUs(s, c.id, c.name);
+    case 'pres.library': return O.chooseLibrary(s, c.id);
+    case 'world.call': return W.callLeader(s, c.nation);
+    case 'world.visit': return W.visit(s, c.nation);
+    case 'world.talks': return W.openTalks(s, c.nation, c.deal);
+    case 'world.press': return W.pressTalks(s, c.nation);
+    case 'world.sign': return W.signDeal(s, c.nation);
+    case 'world.tariff': return W.setTariff(s, c.nation, c.level);
+    case 'world.sanction': return W.setSanction(s, c.nation, c.on);
+    case 'world.aid': return W.setAid(s, c.nation, c.on);
+    case 'world.answer': return W.answerAsk(s, c.yes);
+    case 'world.act': return W.actCrisis(s, c.way, c.target, c.sure);
+    case 'world.mission': return W.runMission(s, c.way, c.sure);
     case 'us.panel': return U.choosePanel(s, c.id);
     case 'us.rhythm': return U.setRhythm(s, c.id);
     case 'us.file': return U.fileUs(s, c.theme, c.approach, c.extras);

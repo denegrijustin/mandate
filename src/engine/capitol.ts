@@ -86,7 +86,7 @@ function rollCall(s: GameState, x: Parameters<typeof view>[2], mine: boolean): T
 const billOf = (s: GameState, id: string): Bill => { const b = bench(s)?.bills.find((x) => x.id === id); if (!b) throw new EngineError('not-found', 'That bill is no longer active.'); return b; };
 const seated = (s: GameState): Capitol => { const c = bench(s); if (!c) throw new EngineError('unauthorized', 'You need a seat in the legislature for that.'); return c; };
 export const clean = (x: unknown): ExtraId[] => { if (!Array.isArray(x) || x.length > 2 || new Set(x).size !== x.length || x.some((e) => typeof e !== 'string' || !Object.hasOwn(EXTRAS, e))) throw new EngineError('invalid', 'Pick up to two changes to the bill.'); return x as ExtraId[]; };
-export const billName = (b: Pick<Bill, 'theme' | 'approach'>) => `${THEME[b.theme]!.name}: ${approachOf(b.theme, b.approach)!.label.toLowerCase()}`;
+export const billName = (b: Pick<Bill, 'theme' | 'approach'>) => `${THEME[b.theme]!.name}: ${approachOf(b.theme, b.approach)!.label.replace(/^./, (z) => z.toLowerCase())}`;
 /** How much of the full effect is left after changes that win votes. */
 export const strength = (extras: ExtraId[], partner: string | null) => Math.round((1 - extras.length * 0.15 - (partner ? 0.1 : 0)) * 100) / 100;
 
@@ -141,7 +141,7 @@ const HOME_KEY: Partial<Record<IssueId, { key: 'roads' | 'stormwater' | 'parks' 
 const worst = (s: GameState, key: NonNullable<(typeof HOME_KEY)['roads']>['key']) => [...s.areas].sort((a, b) => (key === 'congestion' ? b[key] - a[key] : a[key] - b[key]));
 function becomeLaw(s: GameState, b: Bill, how: string) {
   const c = s.capitol!, a = approachOf(b.theme, b.approach)!, t = THEME[b.theme]!, k = strength(b.extras, b.partner), ev = record(s, { kind: 'law', title: `Your bill is now law. ${billName(b)}`, detail: `${how} ${a.upside} ${a.downside}`, importance: 3 }); b.stage = 'law'; b.note = how; c.laws.push({ theme: b.theme, approach: b.approach, day: s.day, chamber: c.chamber });
-  shiftOpinion(s, null, 0.03 * k, `You passed a law on ${t.name.toLowerCase()}`, ev.id); shiftOpinion(s, null, 0.05 * k, `The new law: ${a.label.toLowerCase()}`, ev.id, a.likes); settleStance(s, b.theme, b.approach, ev.id);
+  shiftOpinion(s, null, 0.03 * k, `You passed a law on ${t.name.toLowerCase()}`, ev.id); shiftOpinion(s, null, 0.05 * k, `The new law: ${a.label.replace(/^./, (z) => z.toLowerCase())}`, ev.id, a.likes); settleStance(s, b.theme, b.approach, ev.id);
   const h = HOME_KEY[t.issue]; if (h) for (const x of worst(s, h.key).slice(0, 2)) s.pendingEffects.push({ day: s.day + 180, type: 'area', key: h.key, areaId: x.id, amount: h.by * k, label: `Your law on ${t.name.toLowerCase()}`, causeId: ev.id }); else if (t.issue === 'growth') s.economy.growth += 0.002 * k; else s.economy.confidence = clamp(s.economy.confidence + 3 * k, 0, 100);
   learn(s, 'negotiation', 2.5); learn(s, 'administration', 1.5); note(s, 'good', `Signed into law: ${billName(b)}`); news(s, 'prairie', `${s.player.name}’s bill becomes law`, `${a.detail} ${a.downside}`, ev.id); s.careerLog.push({ day: s.day, text: `Passed a state law on ${t.name.toLowerCase()}` }); interrupt(s, 'result', 'Your bill is now law', `${billName(b)}. ${how}`, `bill:${b.id}`);
 }

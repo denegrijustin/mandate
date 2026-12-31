@@ -16,7 +16,7 @@ import { forget } from './clock.ts';
 export type Tab = 'office' | 'map' | 'government' | 'politics' | 'world';
 export interface Toast { id: number; text: string; bad: boolean }
 export interface Prefs { contrast: boolean; motion: boolean; text: number; sound: boolean }
-export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; mapView: 'auto' | 'town' | 'state' | 'city' | 'metro' | 'capitol' | 'nation'; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
+export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; mapView: 'auto' | 'town' | 'state' | 'city' | 'metro' | 'capitol' | 'nation' | 'country'; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
 const PREF = 'mandate-prefs';
 function prefs(): Prefs { try { return { contrast: false, motion: false, text: 1, sound: true, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { contrast: false, motion: false, text: 1, sound: true }; } }
 let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, mapView: 'auto', prefs: prefs(), updateReady: false, fresh: false };
@@ -69,6 +69,8 @@ export function open(link: string) {
   const tabs: Record<string, Tab> = { map: 'map', economy: 'world', race: 'politics', government: 'government' };
   if (link === 'metro') { set({ tab: 'map', mapView: 'metro', stack: [] }); return; }
   if (link === 'state-works' || link === 'us-works') { set({ tab: 'map', mapView: 'state', stack: [] }); return; }
+  if (link === 'us-map') { set({ tab: 'map', mapView: 'country', stack: [] }); return; }
+  if (link === 'world') { set({ tab: 'world', stack: [] }); return; }
   if (link === 'town') { set({ tab: 'map', mapView: 'town', stack: [] }); return; }
   if (link === 'statehouse') { set({ tab: 'map', mapView: 'capitol', stack: [] }); return; }
   if (tabs[link]) { set({ tab: tabs[link], stack: [] }); return; }
@@ -77,7 +79,7 @@ export function open(link: string) {
 export const back = () => set({ stack: app.stack.slice(0, -1) });
 export const closeAll = () => set({ stack: [] });
 export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), link] });
-export function start(game: GameState) { if (game.day === game.startDay) forget(game); set({ fresh: false, game, tab: 'office', mapView: bench(game) && inSession(game) ? 'capitol' : game.town && !racing(game) && !wide(game.office.id) ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
+export function start(game: GameState) { if (game.day === game.startDay) forget(game); set({ fresh: false, game, tab: 'office', mapView: bench(game) && inSession(game) ? 'capitol' : game.town && !racing(game) && !wide(game.office.id) && game.office.id !== 'president' ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
 /** A career from before the metro existed gets its real neighbors the first time it opens. If they cannot load, the city map works as before. */
 async function meetNeighbors(g: GameState) { if (!g.place || g.metro.towns.length) return; const id = g.place.id; try { const near = await metroById(id); if (near && app.game?.place?.id === id && !app.game.metro.towns.length) send({ type: 'metro.survey', ...near }, true); } catch { /* Tried again next time. */ } }
 /** Starts a day's challenge from its first morning. The current career is saved first and is not touched. */

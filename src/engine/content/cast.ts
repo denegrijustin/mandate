@@ -29,6 +29,7 @@ export interface SceneTemplate { id: string; who: CastRole; title: string; text:
 
 const fired = (c: Ctx) => c.open?.podium === 'memo';
 const trail = (c: Ctx) => c.racing && c.s.race?.office === 'president' && !!c.s.run;
+const white = (c: Ctx) => c.s.office.id === 'president' && c.s.pres?.seated === true && !c.racing;
 const office = (c: Ctx) => c.tier > 0 && !c.racing;
 export const SCENES: SceneTemplate[] = [
   // The first weeks.
@@ -268,6 +269,34 @@ export const SCENES: SceneTemplate[] = [
       { id: 'no', label: '“I wanted the room to stay open.”', detail: 'That is true too.', fx: { reporter: 0.09, people: 0.008 }, text: '{reporter} writes it down, then looks out of the window for a while. “It is still open, you know. I checked.”', mem: 'You said you only wanted that room to stay open.' },
       { id: 'sleep', label: 'Pretend to be asleep', detail: 'It is one in the morning.', fx: { reporter: -0.08, energy: 5 }, text: 'The story says you were asleep. It says it in quotation marks.', mem: 'You pretended to be asleep on the plane.' }],
     lapse: { reporter: -0.05 }, lapseText: '{reporter} ran the story without an answer.', lapseMem: 'You never did answer my one question.' },
+  { id: 'w-first', who: 'aide', title: 'The first night', rank: 94, when: (c) => white(c) && c.inOffice < 0.25 && c.near('aide'),
+    text: 'The last guest has gone home and nobody can find the light switches. {aide} is sitting on the floor of the Oval Office with their shoes off and the green folder open. It has one page left. “I kept this one blank. I did not want to jinx it.” The pen is out. “So. What goes on it?”',
+    options: [
+      { id: 'people', label: '“The names of the people who got us here.”', detail: 'It will take both sides.', fx: { aide: 0.16, stress: -4 }, text: 'You write until two. {aide} remembers the woman with the folding chairs. You had forgotten the woman with the folding chairs.', mem: 'We wrote down every name, that first night.' },
+      { id: 'one', label: '“One thing. The one we cannot leave without.”', detail: 'Then you have to do it.', fx: { aide: 0.1, people: 0.008 }, text: 'You write it down and {aide} reads it twice. “All right,” they say. “Four years. That is not very long.”', mem: 'You wrote down one thing. I still have the page.' },
+      { id: 'sleep', label: '“Go home. Tomorrow is already here.”', detail: 'It is ten past one.', fx: { aide: -0.03, energy: 8 }, text: '{aide} closes the folder and leaves the page blank. They find the light switch on the way out.', mem: 'The page stayed blank that first night.' }],
+    lapse: { aide: -0.06 }, lapseText: '{aide} put the blank page in the desk and went home.', lapseMem: 'I left you a blank page and you never asked about it.' },
+  { id: 'w-rival', who: 'rival', title: 'The visitor’s badge', rank: 80, when: (c) => white(c) && c.inOffice > 0.6 && c.near('rival'),
+    text: '{rival} is in the Roosevelt Room with a paper badge that says VISITOR. The silver pen is clicking slowly. “I had a speech ready for this room, {friend}. I wrote it when I was eleven.” They look at the ceiling. “It turns out that I would rather tell you what you are getting wrong. Somebody should, and they are all scared of you now.”',
+    options: [
+      { id: 'listen', label: '“Sit down. Start with the worst one.”', detail: 'There is a list. It is laminated.', fx: { rival: 0.17, people: 0.01 }, text: 'It takes two hours. Eleven things. Seven of them are right, and one of them is about your handwriting.', mem: 'You sat there and let me tell the president off.' },
+      { id: 'job', label: '“Then come and work here.”', detail: 'You both know it is a terrible idea.', test: 'trust', ease: 0.05, fx: { rival: 0.2, stress: 3 }, text: 'They laugh, and then they stop. “Ask me again in a year.” They keep the badge.', mem: 'You offered me a desk in that house.', bad: { rival: 0.05 }, badText: '“So I would have to call you that? In front of people? No.” But they keep the badge.', badMem: 'You offered me a desk. I would have had to call you by your title.' },
+      { id: 'speech', label: '“Give the speech. Nobody is looking.”', detail: 'The room is empty.', fx: { rival: 0.13, aide: 0.03 }, text: 'They stand up straight and do all of it, from memory. It is good. It really is good. You clap, and neither of you ever mentions it again.', mem: 'I gave my speech in that room. You were the only one there.' }],
+    lapse: { rival: -0.08 }, lapseText: '{rival} waited forty minutes and mailed the badge back to you.', lapseMem: 'I had a badge and an appointment. You had something better.' },
+  { id: 'w-reporter', who: 'reporter', title: 'Off the record', rank: 78, when: (c) => white(c) && c.inOffice > 1.4 && c.near('reporter'),
+    text: '{reporter} closes the notebook, which you have never seen happen. “This one is not for the paper. People keep asking me what you were like before. I tell them about the community center.” A pause. “I do not know what to tell them about now. What should I say?”',
+    options: [
+      { id: 'tired', label: '“Say that I am tired, and still trying.”', detail: 'You had not said it out loud before.', fx: { reporter: 0.17, stress: -5 }, text: '{reporter} nods for a while. The notebook stays shut. The next morning there is a coffee on your desk with no note.', mem: 'You told me you were tired. I never printed it.' },
+      { id: 'write', label: '“Write what you see.”', detail: 'You mean it.', test: 'trust', ease: 0.1, fx: { reporter: 0.12, people: 0.014 }, text: 'It runs on Sunday. It is not all kind, and it is all true. People read it to each other.', mem: 'You told me to write what I saw. So I did.', bad: { reporter: 0.12, people: -0.01 }, badText: 'It runs on Sunday. It is all true. You wish some of it were not.', badMem: 'You told me to write what I saw, and it hurt you.' },
+      { id: 'joke', label: '“Say I got taller.”', detail: 'Change the subject.', fx: { reporter: -0.02, energy: 3 }, text: '{reporter} laughs and opens the notebook again. You can hear the page number being written.', mem: 'I asked you a real question and you told me a joke.' }],
+    lapse: { reporter: -0.06 }, lapseText: '{reporter} stopped asking, and went back to the briefing room.', lapseMem: 'I asked you what to tell people. I am still waiting.' },
+  { id: 'w-bench', who: 'aide', title: 'The last bench in Washington', rank: 82, when: (c) => white(c) && c.inOffice > 2.8 && c.near('aide'),
+    text: 'It is snowing on the South Lawn. {aide} has brushed off half of a bench. “I did some math. If you count the drive home from the community center as day one, we have been doing this for a very long time.” They hold out a paper cup. “Was it worth it? You can lie. I will know, but you can.”',
+    options: [
+      { id: 'yes', label: '“Every folding chair.”', detail: 'You do not have to think about it.', fx: { aide: 0.16, stress: -6 }, text: '{aide} laughs until the snow falls off the back of the bench. “I hated those chairs,” they say.', mem: 'You said it was worth every folding chair.' },
+      { id: 'cost', label: '“I missed a lot of dinners.”', detail: 'So did they.', fx: { aide: 0.13, energy: 4 }, text: 'You sit there and count the ones you remember. It gets dark. Neither of you goes in for the call.', mem: 'We counted the dinners we missed. In the snow.' },
+      { id: 'more', label: '“Ask me when it is finished.”', detail: 'There is still a year.', fx: { aide: 0.05, people: 0.006 }, text: '“It is never finished,” says {aide}. “That is how you can tell it was real.” They leave you the cup.', mem: 'You said to ask you when it was finished. I am going to.' }],
+    lapse: { aide: -0.05 }, lapseText: '{aide} drank both cups and came inside.', lapseMem: 'I saved you half of a bench in the snow.' },
   { id: 'r-green', who: 'rival', title: 'The green room', rank: 60, when: (c) => c.s.congress?.seated === true && c.inOffice > 0.4 && c.years > 1 && c.near('rival'),
     text: 'A television studio, seven in the morning. {rival} is in the other makeup chair with a paper collar on. “They called me to say something mean about you. National television, {friend}. Do you know how long I have waited for this?” The pen clicks. “What would you like me to say?”',
     options: [

@@ -11,6 +11,7 @@ export const newId = (s: GameState, prefix: string) => `${prefix}-${s.nextId++}`
 export const round = (x: number, step = 1) => Math.round(x / step) * step;
 export const money = (x: Money) => {
   const a = Math.abs(x), sign = x < 0 ? '−' : '';
+  if (a >= 1e12) return `${sign}$${(a / 1e12).toFixed(2)} trillion`;
   if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)} billion`;
   if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)} million`;
   return `${sign}$${Math.round(a).toLocaleString('en-US')}`;
@@ -49,7 +50,7 @@ export function reconcile(s: GameState): Record<AccountId, Money> {
   return sum;
 }
 export function shiftOpinion(s: GameState, areaId: string | null, delta: number, label: string, causeId: string | null = null, cohorts?: Partial<Record<CohortId, number>>) {
-  if (areaId && isUs(areaId)) return; // Other states never approve of you, they only vote.
+  if (areaId && isUs(areaId) && !white(s)) return; // Other states never approve of you, they only vote.
   if (s.office.id === 'resident') delta *= 0.4;
   const list = areaId ? [area(s, areaId)] : turf(s);
   // What your own town hears about you travels, faintly, once you run statewide.
@@ -63,14 +64,14 @@ export function shiftOpinion(s: GameState, areaId: string | null, delta: number,
   if (s.opinionShifts.length > 400) s.opinionShifts.splice(0, 100);
 }
 export const totalPop = (s: GameState) => s.areas.reduce((n, a) => n + a.pop, 0);
-const desk = (s: GameState) => s.office.id === 'governor' && !!s.gov?.seated;
-/** The people you answer to: neighborhoods for a city or statehouse office, regions of the state for a governor or a member of Congress. */
-export const turf = (s: GameState): AreaState[] => (desk(s) ? s.gov!.regions : (s.office.id === 'us-house' || s.office.id === 'us-senate') && s.congress?.seated && s.gov ? s.gov.regions.filter((r) => s.congress!.district.includes(r.id)) : s.areas);
+const desk = (s: GameState) => s.office.id === 'governor' && !!s.gov?.seated, white = (s: GameState) => s.office.id === 'president' && !!s.pres?.seated;
+/** The people you answer to: neighborhoods for a city or statehouse office, regions of the state for a governor or a member of Congress, and every state for a president. */
+export const turf = (s: GameState): AreaState[] => (white(s) ? s.pres!.states : desk(s) ? s.gov!.regions : (s.office.id === 'us-house' || s.office.id === 'us-senate') && s.congress?.seated && s.gov ? s.gov.regions.filter((r) => s.congress!.district.includes(r.id)) : s.areas);
 /** Statewide regions, also before you have ever run. */
 export const regionsNow = (s: GameState): AreaState[] => s.gov?.regions ?? freshRegions(placeOf(s).state);
-export const popShare = (s: GameState, id: string) => { const list = s.areas.some((a) => a.id === id) ? s.areas : regionsNow(s); return area(s, id).pop / list.reduce((n, a) => n + a.pop, 0); };
+export const popShare = (s: GameState, id: string) => { const list = s.areas.some((a) => a.id === id) ? s.areas : isUs(id) ? freshNation() : regionsNow(s); return area(s, id).pop / list.reduce((n, a) => n + a.pop, 0); };
 export const area = (s: GameState, id: string) => {
-  const a = s.areas.find((x) => x.id === id) ?? (id.startsWith('rg-') ? regionsNow(s) : isUs(id) ? freshNation() : []).find((x) => x.id === id);
+  const a = s.areas.find((x) => x.id === id) ?? (id.startsWith('rg-') ? regionsNow(s) : isUs(id) ? (white(s) ? s.pres!.states : freshNation()) : []).find((x) => x.id === id);
   if (!a) throw new EngineError('not-found', 'That area is not on the map.');
   return a;
 };

@@ -53,7 +53,7 @@ const any = (art: string): Pick[] => [['*', art]];
 export const SPOTS: Record<string, Pick[]> = {
   mayor: [['KS/Olathe', 'office.mayor'], ['*', 'any.mayor']], campaign: [['KS/Olathe', 'office.campaign'], ['*', 'any.campaign']], home: [['KS/Olathe', 'office.home'], ['*', 'any.home']], council: [['KS/Olathe', 'council'], ['*', 'any.council']],
   canvass: [['KS/Olathe', 'canvass'], ['DC/Washington', 'capitol-hill'], ['MT', 'orchard'], ['*', 'neighborhood']], debate: [['MT', 'tv-debate'], ['*', 'debate']], night: any('election-night'), storm: any('storm'), neighborhood: any('neighborhood'), transit: any('transit'),
-  statehouse: [['MT', 'statehouse']], capitol: [['MT', 'capitol'], ['*', 'any.campaign']], news: any('press-club'), inauguration: any('inauguration'),
+  statehouse: [['MT', 'statehouse']], capitol: [['MT', 'capitol'], ['*', 'any.campaign']], news: any('press-club'), inauguration: any('inauguration'), oval: any('oval-office'), situation: any('situation-room'), dinner: any('state-dinner'), rose: any('rose-garden'), hill: any('house-floor'),
   // Subjects people raise, by theme ID.
   'street-repair': any('canvass'), 'safe-streets': any('crossing'), 'property-tax': [['KS/Olathe', 'office.mayor'], ['*', 'any.mayor']], 'parks-libraries': any('neighborhood'), traffic: any('crossing'), buses: any('transit'), rent: any('housing'), zoning: any('housing'), homelessness: any('storm'), flooding: any('storm'), 'budget-gap': [['KS/Olathe', 'council'], ['*', 'any.council']], jobs: any('union-hall'), downtown: any('neighborhood'),
   'utility-bills': any('dam'), 'data-centers': any('dam'), schools: any('debate'), water: any('stockyard'), wildfire: any('air-base'),

@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.14.0, the presidency
+
+- **Serve as president.** A career that wins the election now walks into the White House, and one that was already waiting at the oath continues from there. You can also start a new career in the Oval Office
+- **Three gauges to hold together.** The country, Congress and the world. Pick a weekly rhythm between them
+- **Name a cabinet.** Six jobs, three people for each, and the Senate votes on every one. Jobs you promised during the campaign come due
+- **Ask for two big laws a year.** Count votes in both chambers, trade, share the credit or take it to the states. Congress sends you its own bills too. Sign, veto, or let them pass, and see whether two thirds overrule you
+- **Write the national budget** and live with the debt. If it fails, the government shuts down and somebody has to blink
+- **Act alone when you must.** Twelve executive orders, each one heard by a Supreme Court whose seats open while you serve
+- **A world that answers.** Eighteen real countries on a map, led by invented people. Call, visit, trade, sign pacts, set tariffs, freeze money or send aid. Each one reaches prices and jobs in particular states
+- **The Situation Room.** Crises get worse on their own. Talk, trade, wait or send force. Force always asks you twice, and troops abroad need Congress within 60 days
+- **Storms the size of a country.** Send crews state by state and decide what to say
+- **Build on the national map,** cut the ribbon and name it after somebody
+- **Run again, once.** Two terms is the limit. Then the verdict on your time in office, and a place for your library
+- Seven new monthly goals, three new abilities, seven new decisions, ten new moments and four new scenes for the people who follow you
+- A crisis in the White House to try under Load or import
+- Saves from earlier versions open as before. New saves are version 13
+
 ## 0.13.0, the run for president
 
 - Run for president of the United States. Climb there through city hall, the statehouse, the governor's office and Congress, or skip straight to it. Every step you climbed makes you better known, and the game says what a skip costs. You must be 35

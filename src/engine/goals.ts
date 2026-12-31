@@ -10,6 +10,9 @@ import { BLOC } from './content/capitol.ts';
 import { whyNotFile } from './capitol.ts';
 import { POST_IDS } from './content/governor.ts';
 import { desk } from './governor.ts';
+import { alive, pres, whyNoPres, workTip } from './president.ts';
+import { POST_US_IDS } from './content/president.ts';
+import { NATION_KEYS, NATION_US } from './content/world.ts';
 import { fedTip, groupName, usDesk, whyNoBill } from './congress.ts';
 import { rolesFor } from './content/roles.ts';
 
@@ -26,7 +29,7 @@ interface Template {
   /** Where things stand. Null when the person or place is gone. */ now: (s: GameState, g: Goal) => number | null;
   title: (s: GameState, g: Goal) => string; how: (s: GameState, g: Goal) => string; show: (n: number, g: Goal) => string; link: string | ((g: Goal) => string);
 }
-const STATE: GoalKind[] = ['state-house', 'state-senate'], US: GoalKind[] = ['us-house', 'us-senate'], ALL: GoalKind[] = ['race', 'mayor', 'council', 'governor', ...STATE, ...US];
+const STATE: GoalKind[] = ['state-house', 'state-senate'], US: GoalKind[] = ['us-house', 'us-senate'], ALL: GoalKind[] = ['race', 'mayor', 'council', 'governor', 'president', ...STATE, ...US];
 const count = (n: number) => `${Math.round(n)}`;
 const side = (n: number) => { const v = Math.round(n * 100); return v > 5 ? `yours +${v}` : v < -5 ? `theirs +${-v}` : 'even'; };
 /** IDs rise by one, so anything numbered from `mark` on happened under the current goals. */
@@ -39,14 +42,15 @@ const seated = (s: GameState) => POST_IDS.filter((k) => s.gov?.posts[k].holder).
 const filled = (s: GameState) => mine(s).filter((r) => s.seats[r.id]?.personId).length;
 
 const floors = (s: GameState) => Object.values(s.run?.offices ?? {}).reduce((a, b) => a + b, 0), friends = (s: GameState) => Object.values(s.run?.leaders ?? {}).filter((l) => l.by === 'player').length;
+const chairs = (s: GameState) => POST_US_IDS.filter((k) => s.pres?.posts[k].holder).length, pacts = (s: GameState) => Object.values(s.pres?.world.nations ?? {}).reduce((n, x) => n + x.deals.length, 0);
 export const TEMPLATES: Template[] = [
   { id: 'gain', kinds: ALL, clout: 1, street: true, link: 'map',
     offer: (s, used) => { const list = fieldAreas(s).filter((id) => ground(s, id) < 0.5 && !used.includes(id)).sort((a, b) => weight(area(s, b), ground(s, b)) - weight(area(s, a), ground(s, a))).slice(0, 4); if (!list.length) return null; const ref = pick(s.rng, 'goals', list), start = ground(s, ref); return { ref, start, target: clamp(Math.round((start + 0.14) * 20) / 20, -0.7, 0.6) }; },
     now: (s, g) => (fieldAreas(s).includes(g.ref!) || s.areas.some((a) => a.id === g.ref) ? ground(s, g.ref!) : null), title: (s, g) => `Gain ground in ${areaName(s, g.ref!)}`, how: (_s, g) => `Send a team there and keep them at it. The goal is ${side(g.target)}.`, show: side },
   { id: 'lead', kinds: ALL, clout: 2, street: true, link: 'map',
     offer: (s) => { const n = held(s), all = fieldAreas(s).length; return n < all ? { start: n, target: Math.min(all, n + (all > 4 ? 2 : 1)) } : null; },
-    now: held, title: (s, g) => `Lead the street in ${g.target} ${s.race?.office === 'president' ? 'states' : 'areas'}`, how: () => 'Spread your teams out. A place counts once it leans your way on the map.', show: count },
-  { id: 'scout', kinds: ['race', 'mayor', 'council', 'governor', ...US], clout: 1, link: 'map',
+    now: held, title: (s, g) => `Lead the street in ${g.target} ${s.race?.office === 'president' || s.office.id === 'president' ? 'states' : 'areas'}`, how: () => 'Spread your teams out. A place counts once it leans your way on the map.', show: count },
+  { id: 'scout', kinds: ['race', 'mayor', 'council', 'governor', 'president', ...US], clout: 1, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => (s.field.scouted >= s.goals.opened + 21 ? 1 : 0), title: () => 'Find out where rivals go next', how: () => 'Give a team the scouting order. It takes three days.', show: count },
   { id: 'money', kinds: ['race'], clout: 1, link: 'race',
     offer: (s) => ({ start: 0, target: Math.max(500, Math.round(campCash(s, s.race?.office === 'president' ? 6_000 * (s.race.phase === 'general' ? 2.4 : 1) : 9_000) / 500) * 500) }), now: (s) => entries(s, (_l, a, n) => a === 'campaign' && n > 0).sum, title: (_s, g) => `Raise ${money(g.target)}`, how: (s) => (s.race?.office === 'president' ? 'Host a donor dinner, plan a week with donors, or hire a fundraiser.' : 'Put calls to donors in your week, or hire a fundraiser.'), show: money },
@@ -60,7 +64,7 @@ export const TEMPLATES: Template[] = [
     offer: (s) => { if (s.race!.office !== 'president') return null; const n = friends(s); return { start: n, target: n + 1 }; }, now: (s) => (s.run ? friends(s) : null), title: () => 'Win over a state leader', how: () => 'Pick a state and ask for a meeting. Two or three usually do it, unless a rival gets there first.', show: count },
   { id: 'moment', kinds: ['race'], clout: 2, link: 'map',
     offer: () => ({ start: 0, target: 1 }), now: (s) => s.field.moments.filter((m) => m.status === 'won' && since(s, m.id)).length, title: () => 'Turn a sudden moment your way', how: () => 'When something breaks on the map, answer it and have it go well. A team nearby helps your odds.', show: count },
-  { id: 'crowds', kinds: ['race', 'mayor', 'governor', ...US], clout: 1, link: 'map',
+  { id: 'crowds', kinds: ['race', 'mayor', 'governor', 'president', ...US], clout: 1, link: 'map',
     offer: () => ({ start: 0, target: 2 }), now: (s) => entries(s, (l) => l === 'Rally' || l === 'Town hall').n, title: (s) => (racing(s) ? 'Hold two rallies' : 'Hold two town halls'), how: () => 'Send yourself to an area on the map and draw a crowd.', show: count },
   { id: 'friend', kinds: ['mayor'], clout: 1, link: (g) => `member:${g.ref}`,
     offer: (s) => { const l = s.council.filter((m) => m.relationship < 0.4); if (!l.length) return null; const m = pick(s.rng, 'goals', l); return { ref: m.id, start: m.relationship, target: m.relationship + 0.15 }; },
@@ -102,6 +106,20 @@ export const TEMPLATES: Template[] = [
   { id: 'us-group', kinds: US, clout: 1, link: (g) => `us-bloc:${g.ref}`,
     offer: (s) => { const l = [...(usDesk(s)?.blocs ?? [])].filter((b) => b.tie < 0.4).sort((a, b) => b.seats - a.seats).slice(0, 6); if (!l.length) return null; const b = pick(s.rng, 'goals', l); return { ref: b.id, start: b.tie, target: b.tie + 0.12 }; },
     now: (s, g) => s.congress?.blocs.find((b) => b.id === g.ref)?.tie ?? null, title: (_s, g) => `Build trust with the ${BLOC[g.ref!] ? groupName({ id: g.ref! }) : 'group'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
+  { id: 'pr-cabinet', kinds: ['president'], clout: 2, link: 'pres-cabinet',
+    offer: (s) => { const n = chairs(s), open = POST_US_IDS.length - n; return open ? { start: n, target: n + Math.min(2, open) } : null; }, now: chairs, title: (_s, g) => (g.target - g.start > 1 ? 'Get two cabinet picks confirmed' : 'Fill the last cabinet job'), how: () => 'Name someone. The Senate votes about two and a half weeks later.', show: count },
+  { id: 'pr-bill', kinds: ['president'], clout: 1, link: 'government',
+    offer: (s) => (whyNoPres(s) ? null : { start: s.pres!.filed, target: s.pres!.filed + 1 }), now: (s) => s.pres?.filed ?? null, title: () => 'Ask Congress for a law', how: () => 'You can ask for two big things a year. Pick one you can count votes for.', show: count },
+  { id: 'pr-tour', kinds: ['president'], clout: 2, link: 'government',
+    offer: (s) => { const b = pres(s)?.bills.find((x) => alive(x) && x.toured.length < 3 && x.day > s.goals.until - 12); return b ? { ref: b.id, start: b.toured.length, target: b.toured.length + 1 } : null; }, now: (s, g) => s.pres?.bills.find((b) => b.id === g.ref)?.toured.length ?? null, title: () => 'Take your bill to another state', how: () => 'Open the bill and pick a state. Members hear about it from home.', show: count },
+  { id: 'pr-work', kinds: ['president'], clout: 2, link: 'map',
+    offer: (s) => (workTip(s) ? { start: s.pres!.works.built.length, target: s.pres!.works.built.length + 1 } : null), now: (s) => s.pres?.works.built.length ?? null, title: () => 'Start a national project', how: () => 'Pick a state on the map and choose what to build there.', show: count },
+  { id: 'pr-leader', kinds: ['president'], clout: 1, link: (g) => `nation:${g.ref}`,
+    offer: (s) => { const w = pres(s)?.world, l = NATION_KEYS.filter((k) => w && w.nations[k]!.tie < 0.45 && w.nations[k]!.tie > -0.3); if (!l.length) return null; const id = pick(s.rng, 'goals', l), t = w!.nations[id]!.tie; return { ref: id, start: t, target: t + 0.08 }; }, now: (s, g) => s.pres?.world.nations[g.ref!]?.tie ?? null, title: (s, g) => `Win over ${s.pres?.world.nations[g.ref!]?.leader ?? 'a leader'} of ${NATION_US[g.ref!]?.the ?? 'a country'}`, how: () => 'Call twice, or go there once.', show: () => '' },
+  { id: 'pr-talks', kinds: ['president'], clout: 2, link: 'world',
+    offer: (s) => { const n = pacts(s); return { start: n, target: n + 1 }; }, now: pacts, title: () => 'Sign a deal abroad', how: () => 'Open talks with a country that wants what you want, press them each week, then sign.', show: count },
+  { id: 'pr-group', kinds: ['president'], clout: 1, link: (g) => `pres-bloc:${g.ref}`,
+    offer: (s) => { const l = [...(pres(s)?.blocs ?? [])].filter((b) => b.tie < 0.4).sort((a, b) => b.seats - a.seats).slice(0, 6); if (!l.length) return null; const b = pick(s.rng, 'goals', l); return { ref: b.id, start: b.tie, target: b.tie + 0.12 }; }, now: (s, g) => s.pres?.blocs.find((b) => b.id === g.ref)?.tie ?? null, title: (_s, g) => `Build trust with the ${BLOC[g.ref!] ? groupName({ id: g.ref! }) : 'group'}`, how: () => 'Two meetings spent listening usually do it.', show: () => '' },
 ];
 export const GOAL: Record<string, Template> = Object.assign(Object.create(null), Object.fromEntries(TEMPLATES.map((t) => [t.id, t])));
 /** Areas where many people live and a rival has the upper hand come first. */
