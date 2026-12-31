@@ -7,6 +7,8 @@ import { money } from './core.ts';
 import { active, momentView, openMoment } from './field.ts';
 import { canAct } from './metro.ts';
 import { MEASURE } from './content/metro.ts';
+import { THEME } from './content/themes.ts';
+import { bargain, bench, expected, FILE_BY, inSession, needed, whyNotFile } from './capitol.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
 export interface TodayItem { id: string; title: string; why: string; link: string; due: number | null; auto: number | null; score: number }
@@ -22,6 +24,14 @@ export function today(s: GameState): TodayItem[] {
     for (const p of g.prizes) if (p.status === 'open' && !p.passed && !p.offer && !p.proposalId) add({ id: p.id, title: `Make a pitch to ${p.name}`, why: `About ${p.jobs.toLocaleString('en-US')} jobs. Your neighbors are bidding.`, link: `prize:${p.id}`, due: p.closes, score: 52 + Math.max(0, 40 - (p.closes - s.day)) });
     if (t && t.vote === null && !s.assist.metro) add({ id: 'region', title: `Regional vote: ${MEASURE[t.measure]!.name.toLowerCase()}`, why: 'Say how you will vote, and talk to other mayors.', link: 'region', due: t.day, score: 50 + Math.max(0, 30 - (t.day - s.day)) });
     if (st?.stage === 'talks' && !st.terms && !st.authorized) add({ id: 'stadium', title: `The ${st.team} want a new home`, why: 'Bid for them, back a neighbor or stay out.', link: 'stadium', due: st.decides, score: 48 + Math.max(0, 40 - (st.decides - s.day)) });
+  }
+  const c = bench(s);
+  if (c) {
+    if (inSession(s) && !c.committee) add({ id: 'committee', title: 'Pick your committee', why: 'Bills on its subjects get a friendlier hearing.', link: 'capitol', due: c.opens + 14, score: 70 });
+    if (!whyNotFile(s)) add({ id: 'file', title: c.filed ? 'File a second bill' : 'File a bill', why: c.filed ? 'You can carry two this session.' : 'This is how you leave a mark.', link: 'bill:new', due: c.opens + FILE_BY, score: c.filed ? 36 : 64 });
+    for (const v of c.votes) if (!v.tally && v.aye === null) add({ id: v.id, title: `${v.owed ? 'You promised this vote' : 'Decide your vote'}: ${THEME[v.theme]!.name.toLowerCase()}`, why: 'Missing it costs you at home.', link: `floor:${v.id}`, due: v.day, score: 62 + Math.max(0, 20 - (v.day - s.day)) });
+    for (const b of c.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && expected(s, bargain(b), true) < needed(s) * 1.04) add({ id: b.id, title: `Find votes: ${THEME[b.theme]!.name.toLowerCase()}`, why: `You count about ${Math.round(expected(s, bargain(b), true))} of the ${needed(s)} you need.`, link: `bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
+    if (c.budget && c.budget.won === null && !c.budget.ask) add({ id: 'state-budget', title: 'Ask for something for home', why: 'The state budget is being written.', link: 'state-budget', due: c.budget.day, score: 66 });
   }
   const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: 'Send them to a neighborhood on the map.', link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });

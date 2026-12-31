@@ -1,3 +1,6 @@
+import { isState } from './calendar.ts';
+import { inSession } from './capitol.ts';
+import { isQuiet } from './pace.ts';
 import { bond, cityName } from './metro.ts';
 import type { Candidate, Field, GameState, Moment, OrderType, Party, Unit } from './types.ts';
 import { EngineError } from './types.ts';
@@ -61,7 +64,7 @@ export function syncField(s: GameState) {
   if (staff.some((r) => s.seats[r]?.personId)) want.push({ id: 'aide', kind: 'aide', name: race ? 'Field staff' : 'Your aides' });
   const big = [...places].sort((a, b) => area(s, b).pop - area(s, a).pop);
   f.units = want.map((w, i) => { const old = f.units.find((u) => u.id === w.id), at = old && places.includes(old.at) ? old.at : big[i % big.length]!; return old ? { ...old, ...w, at, ...(old.to && !places.includes(old.to) ? { to: null, order: null, until: null, arrives: null } : {}) } : { ...w, at, to: null, left: null, arrives: null, order: null, until: null, mine: false }; });
-  if (race) { const lead = s.race!.candidates.filter((c) => !c.isPlayer && !c.eliminated).sort((a, b) => b.valence - a.valence || (a.id < b.id ? -1 : 1))[0]; for (const c of s.race!.candidates) if (!c.isPlayer && !c.at) { c.at = pick(s.rng, 'field', s.race!.areaIds); c.next = pick(s.rng, 'field', s.race!.areaIds); } if (lead && s.race!.office !== 'state-house') f.rival = shadow(f.rival, lead); }
+  if (race) { const lead = s.race!.candidates.filter((c) => !c.isPlayer && !c.eliminated).sort((a, b) => b.valence - a.valence || (a.id < b.id ? -1 : 1))[0]; for (const c of s.race!.candidates) if (!c.isPlayer && !c.at) { c.at = pick(s.rng, 'field', s.race!.areaIds); c.next = pick(s.rng, 'field', s.race!.areaIds); } if (lead && (!isState(s.race!.office) || lead.name === f.rival?.name)) f.rival = shadow(f.rival, lead); }
   else if (!f.rival || f.rival.name === s.mayorName) f.rival = { id: 'rival', name: personName(s), portrait: int(s.rng, 'field', 0, 11), party: s.player.party === 'Republican' ? 'Democratic' : 'Republican', bio: pick(s.rng, 'field', ['former council member', 'radio host', 'restaurant owner', 'retired judge']), at: big[1 % big.length]!, next: big[2 % big.length]!, note: 'Looking for an opening', truce: 0, asked: 0, courting: null, courtedOn: 0 };
 }
 const shadow = (old: Field['rival'], c: Candidate): Field['rival'] => ({ id: 'rival', name: c.name, portrait: c.portrait, party: c.party as Party, bio: c.bio, at: c.at!, next: c.next ?? c.at!, note: c.lastMove, truce: old?.name === c.name ? old.truce : 0, asked: 0, courting: null, courtedOn: old?.courtedOn ?? 0 });
@@ -148,7 +151,7 @@ function openNew(s: GameState) {
   const f = s.field; if (f.moments.some((m) => m.status === 'open' || m.status === 'going')) return;
   const race = racing(s), storm = !race && s.office.id === 'mayor' ? s.storms.find((x) => x.stage === 'response') : undefined, gap = storm ? 2 : race ? 6 : 16, start = Math.max(f.lastMoment, race || s.office.id === 'resident' ? 0 : s.office.since);
   if (s.day - start < gap || (race && s.race!.general - s.day < 4)) return; if (roll(s.rng, 'moments') > (storm ? 0.5 : race ? 0.16 : 0.055)) return;
-  const kind = storm ? 'storm' : race ? 'race' : 'office'; if (kind === 'office' && s.office.id === 'state-house') return;
+  const kind = storm ? 'storm' : race ? 'race' : 'office'; if (kind === 'office' && (inSession(s) || (isQuiet(s) && roll(s.rng, 'moments') < 0.5))) return;
   const used = f.moments.map((m) => m.template), foe = [...foes(s)].sort((a, b) => (a.id < b.id ? -1 : 1)); if (!foe.length) return;
   const list = MOMENTS.filter((t) => (t.when === kind || (t.when === 'metro' && kind === 'office' && s.office.id === 'mayor' && s.metro.cities.length > 0)) && !used.slice(0, storm ? 1 : 5).includes(t.id) && (s.office.id === 'mayor' || !race || kind === 'race')); if (!list.length) return;
   const t: MomentTemplate = pick(s.rng, 'moments', list), rival = race ? s.field.rival?.name ?? foe[0]!.name : foe[0]!.name, places = storm ? storm.areas.map((a) => a.id) : race ? s.race!.areaIds : s.areas.map((a) => a.id), areaId = pick(s.rng, 'moments', places.length ? places : s.areas.map((a) => a.id));
@@ -170,7 +173,7 @@ export function weeklyField(s: GameState) {
   if (!active(s)) return; if (!racing(s)) rivalWeek(s); if (s.assist.field) fieldHelp(s);
 }
 function rivalWeek(s: GameState) {
-  const f = s.field, r = f.rival; if (!r || s.office.id === 'state-house') return; const lvl = DIFF[s.difficulty].rival; if (s.day < r.truce) { r.note = 'Keeping to your truce'; return; }
+  const f = s.field, r = f.rival; if (!r) return; const lvl = DIFF[s.difficulty].rival * (isState(s.office.id) ? 0.6 : 1); if (s.day < r.truce) { r.note = 'Keeping to your truce'; return; }
   r.at = r.next; const cut = block(s, r.at); foeWork(s, r.name, r.at, 0.1 * lvl); shiftOpinion(s, r.at, -0.009 * lvl * cut, `${r.name} campaigning against you`); r.note = cut < 1 ? `Met your team in ${areaName(s, r.at)}` : `Worked ${areaName(s, r.at)}`;
   // They go where many people live, where you are weak, and where nobody has worked the street lately.
   const v = (id: string) => area(s, id).pop * (0.7 - areaApproval(area(s, id)) + Math.max(0, 1 + ground(s, id)) * 0.35) * (0.75 + peek(s.seed, `rival/${id}/${s.day}`) * 0.5); r.next = s.areas.map((a) => a.id).filter((id) => id !== r.at).sort((a, b) => v(b) - v(a))[0]!;

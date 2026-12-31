@@ -8,6 +8,8 @@ import { rolesFor } from './content/roles.ts';
 import { projectedRevenue, spending, debtService } from './budget.ts';
 import { leaning } from './council.ts';
 import { MEASURE } from './content/metro.ts';
+import { THEME } from './content/themes.ts';
+import { bargain, bench, billName, expected, FILE_BY, inSession, live, needed, otherName } from './capitol.ts';
 
 export interface BriefItem { text: string; link?: string; tone?: 'good' | 'bad' | 'plain' }
 export interface Briefing { by: string; acting: boolean; since: string; changed: BriefItem[]; matters: BriefItem[]; sign: BriefItem[]; wait: BriefItem[]; nothing: BriefItem[]; away: string | null }
@@ -28,6 +30,9 @@ export function briefing(s: GameState): Briefing {
     matters.push({ text: `About ${pct(ap.approve)} approve of your work and ${pct(ap.disapprove)} disapprove, give or take ${pct(ap.margin)}.${past && now && Math.abs(now.value - past.value) > 0.015 ? ` That is ${now.value > past.value ? 'up' : 'down'} since your last briefing.` : ''}`, link: 'opinion', tone: ap.approve > ap.disapprove ? 'good' : 'bad' });
     const weak = [...s.areas].sort((a, b) => a.stormwater - b.stormwater)[0]!; if (s.readiness < 50 && nearSeason(s)) matters.push({ text: `Storm season is close. Readiness is ${Math.round(s.readiness)} of 100 and drains are weakest in ${areaName(s, weak.id)}.`, link: 'map', tone: 'bad' });
     const vac = rolesFor('mayor', false).filter((r) => !s.seats[r.id]?.personId); if (vac.length) matters.push({ text: `${vac.length} of your positions ${vac.length === 1 ? 'is' : 'are'} vacant: ${vac.slice(0, 3).map((r) => r.title.toLowerCase()).join(', ')}${vac.length > 3 ? ' and others' : ''}.`, link: 'team', tone: 'bad' });
+  } else if (bench(s) && !s.race) {
+    const c = bench(s)!, b = c.bills.filter(live); matters.push({ text: inSession(s) ? `The session runs until ${fmtDate(c.closes)}. ${b.length ? `You carry ${b.length} ${b.length === 1 ? 'bill' : 'bills'}.` : c.filed ? 'Your bills are settled.' : 'You have filed no bills.'}` : `The next session opens ${fmtDate(c.opens)}. This is the season to build trust with groups.`, link: 'government' }); for (const x of b.slice(0, 2)) if (x.stage === 'floor') matters.push({ text: `${billName(x)}. You count about ${Math.round(expected(s, bargain(x), true))} yes votes. You need ${needed(s)}.`, link: `bill:${x.id}` });
+    matters.push({ text: `About ${pct(ap.approve)} at home approve of your work and ${pct(ap.disapprove)} disapprove, give or take ${pct(ap.margin)}. ${s.mayorName} is mayor.`, link: 'opinion', tone: ap.approve > ap.disapprove ? 'good' : 'bad' });
   } else if (s.race) { const r = s.race, next = r.phase === 'primary' ? r.primary! : r.general, p = r.polls.at(-1); matters.push({ text: `${next - s.day} days until the ${r.phase === 'primary' ? 'primary. The top two advance' : 'general election'}.`, link: 'race' }); matters.push({ text: `The campaign has ${money(s.finance.balances.campaign)} and ${r.candidates[0]!.volunteers} volunteers.`, link: 'race' }); matters.push({ text: p ? `Your last poll had you at ${pct(p.shares.player ?? 0)}, give or take ${pct(p.margin)}.` : 'You have no poll yet. You are guessing where you stand.', link: 'race' }); }
   else matters.push({ text: 'You are a private citizen. Your next move is up to you.', link: 'career' });
   const urgent = box.filter((p) => p.urgent || (p.due ?? 1e9) - s.day <= 14), later = box.filter((p) => !urgent.includes(p));
@@ -66,6 +71,7 @@ export function important(s: GameState): { date: number; text: string }[] {
   for (const p of Object.values(s.proposals)) if (p.status === 'external' && p.external) out.push({ date: p.external.day, text: `Council vote: ${p.title}` });
   if (s.office.id === 'mayor') { if (s.metro.table) out.push({ date: s.metro.table.day, text: `Regional vote: ${MEASURE[s.metro.table.measure]!.name}` }); for (const p of s.metro.prizes) if (p.status === 'open' && !p.passed) out.push({ date: p.closes, text: `${p.name} chooses a city` }); if (s.metro.stadium?.stage === 'talks') out.push({ date: s.metro.stadium.decides, text: `The ${s.metro.stadium.team} choose a home` }); }
   if (s.office.id === 'mayor') out.push({ date: s.day <= toDay(y, 7, 1) ? toDay(y, 7, 1) : toDay(y + 1, 7, 1), text: 'City budget arrives' });
+  const c = bench(s); if (c) { if (s.day < c.opens) out.push({ date: c.opens, text: 'The session opens' }); else { if (c.filed < 2 && s.day <= c.opens + FILE_BY) out.push({ date: c.opens + FILE_BY, text: 'Last day to file a bill' }); out.push({ date: c.closes, text: 'The session closes' }); } for (const b of c.bills) if (live(b)) out.push({ date: b.day, text: `${b.stage === 'floor' ? 'Floor vote' : b.stage === 'committee' ? 'Committee vote' : b.stage === 'other' ? `The ${otherName(s)} decides` : 'The governor decides'}: ${THEME[b.theme]!.name}` }); for (const v of c.votes) if (!v.tally) out.push({ date: v.day, text: `Floor vote: ${THEME[v.theme]!.name}` }); if (c.budget && c.budget.won === null) out.push({ date: c.budget.day, text: 'The state budget is settled' }); }
   if (s.elected) out.push({ date: s.elected.start, text: 'You take office' }); else if (s.office.until) out.push({ date: s.office.until, text: 'Your term ends' });
   return out.filter((x) => x.date >= s.day).sort((a, b) => a.date - b.date);
 }

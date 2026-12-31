@@ -8,7 +8,8 @@ export type CohortId = 'families' | 'renters' | 'trades' | 'professionals' | 're
 export type IssueId = 'roads' | 'housing' | 'safety' | 'taxes' | 'growth' | 'parks' | 'storm' | 'transit';
 export type SkillId = 'charisma' | 'trust' | 'negotiation' | 'administration' | 'crisis' | 'economics' | 'speaking' | 'endurance';
 export type TraitId = 'competence' | 'integrity' | 'loyalty' | 'leadership' | 'communication' | 'experience' | 'crisis';
-export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house';
+export type OfficeId = 'resident' | 'mayor' | 'council' | 'state-house' | 'state-senate';
+export type StateOffice = 'state-house' | 'state-senate';
 export type Party = 'Democratic' | 'Republican' | 'Libertarian' | 'Independent';
 export type Difficulty = 'civic' | 'politician' | 'statesman' | 'realism';
 /** Tasks the player lets the game handle. The last four are standing approvals for real decisions. No preset turns them on. */
@@ -169,8 +170,25 @@ export type GoalKind = 'race' | Exclude<OfficeId, 'resident'>;
 export interface Goal { id: string; template: string; /** The area, person, city or employer it is about. */ ref: string | null; start: number; target: number; status: 'open' | 'met' }
 /** This month's goals. `mark` is the next ID when they were set, so anything numbered from there on is new. */
 export interface Goals { kind: GoalKind | null; opened: Day; until: Day; mark: number; items: Goal[]; swapped: boolean; last: string[]; met: number; sweeps: number }
-export type PowerId = 'push' | 'donors' | 'answer' | 'open-door' | 'colleague' | 'address' | 'fix-week' | 'favor' | 'convene' | 'grant';
+export type PowerId = 'work-floor' | 'line' | 'push' | 'donors' | 'answer' | 'open-door' | 'colleague' | 'address' | 'fix-week' | 'favor' | 'convene' | 'grant';
 export interface Powers { clout: number; held: (Exclude<OfficeId, 'resident'> | 'chair')[]; used: Partial<Record<PowerId, Day>> }
+/** The statehouse. Lawmakers act in groups, so you bargain with a dozen of them and never with 125 people. */
+export type CommitteeId = 'money' | 'schools' | 'safety' | 'roads' | 'homes';
+export type ExtraId = 'phase' | 'sunset' | 'towns' | 'cap';
+export type AskId = 'roads' | 'schools' | 'drains' | 'safety' | 'buses' | 'cash';
+export type PressId = 'quiet' | 'trade' | 'public';
+export interface Bloc { id: string; seats: number; leader: string; portrait: number; /** How they feel about you, -1 to 1. */ tie: number; /** You promised to vote for the next bill they bring. */ owed: boolean }
+export interface Tally { yes: number; no: number; needed: number; passed: boolean; rows: { id: string; yes: number; no: number }[] }
+/** A bill that carries your name. `moved` is what your bargaining has added with each group. */
+export interface Bill { id: string; theme: string; approach: string; extras: ExtraId[]; /** A group from the other party that shares the credit. */ partner: string | null; filed: Day; stage: 'committee' | 'floor' | 'other' | 'governor' | 'law' | 'dead'; day: Day; moved: Record<string, number>; met: Record<string, number>; push: { other: number; governor: number }; tally: Tally | null; note: string }
+/** Someone else's bill, up for a vote. `aye` is null until you decide. */
+export interface FloorVote { id: string; theme: string; approach: string; sponsor: string; opened: Day; day: Day; aye: boolean | null; owed: boolean; tally: Tally | null }
+export interface StateBudget { year: number; day: Day; ask: AskId | null; press: PressId | null; areaId: string | null; won: boolean | null; paid: boolean; note: string }
+export interface Law { theme: string; approach: string; day: Day; chamber: StateOffice }
+export interface Capitol {
+  chamber: StateOffice; /** False once you leave. The record stays. */ seated: boolean; majority: 'Democratic' | 'Republican'; blocs: Bloc[]; governor: { name: string; portrait: number; party: 'Democratic' | 'Republican'; position: Position; tie: number };
+  opens: Day; closes: Day; committee: CommitteeId | null; terms: number; filed: number; bills: Bill[]; votes: FloorVote[]; nextVote: Day; budget: StateBudget | null; laws: Law[]; /** Days served in each chamber, for term limits. */ served: Record<StateOffice, number>; heir: string | null; log: Pulse[];
+}
 export type ChallengeKind = 'primary' | 'hundred';
 export type TwistId = 'broke' | 'tough' | 'late' | 'tired' | 'cold' | 'doubt' | 'storm' | 'rival';
 export interface Challenge { date: string; kind: ChallengeKind; twist: TwistId; end: Day; result: { score: number; parts: { label: string; points: number; of: number }[] } | null }
@@ -187,7 +205,8 @@ export interface GameState {
   race: Race | null; elected: { office: OfficeId; start: Day; areaIds: string[] } | null; incoming: { name: string; start: Day } | null; innerCircle: { personId: string; from: string }[]; night: ElectionNight | null; elections: ElectionRecord[];
   opinionShifts: OpinionShift[]; approvalHistory: { day: Day; value: number }[]; promises: PromiseRecord[]; cooldowns: Record<string, Day>;
   history: HistoryEvent[]; news: NewsItem[]; interrupts: Interrupt[]; pendingEffects: Pending[]; world: { region: { city: string; note: string; day: Day }[] };
-  careerLog: { day: Day; text: string }[]; retired: boolean; field: Field; metro: Metro; goals: Goals; powers: Powers; /** Set only in a daily challenge. */ challenge: Challenge | null;
+  careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
+  /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; field: Field; metro: Metro; goals: Goals; powers: Powers; /** Set only in a daily challenge. */ challenge: Challenge | null;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -244,6 +263,17 @@ export type Command =
   | { type: 'race.debate'; approach: 'policy' | 'contrast' | 'personal' }
   | { type: 'race.stance'; theme: string; approach: string | null }
   | { type: 'race.withdraw' }
+  | { type: 'pace.set'; quiet: boolean }
+  | { type: 'pace.read' }
+  | { type: 'capitol.committee'; id: CommitteeId }
+  | { type: 'capitol.file'; theme: string; approach: string; extras: ExtraId[] }
+  | { type: 'capitol.amend'; billId: string; extras: ExtraId[] }
+  | { type: 'capitol.share'; billId: string; blocId: string }
+  | { type: 'capitol.meet'; blocId: string; billId: string | null; approach: 'listen' | 'persuade' | 'trade' }
+  | { type: 'capitol.push'; billId: string; to: 'other' | 'governor' }
+  | { type: 'capitol.drop'; billId: string }
+  | { type: 'capitol.vote'; voteId: string; aye: boolean }
+  | { type: 'capitol.ask'; ask: AskId; press: PressId }
   | { type: 'night.advance'; minutes: number }
   | { type: 'night.speech' }
   | { type: 'career.pursue'; pursuit: PursuitId | null }

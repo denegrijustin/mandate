@@ -1,8 +1,10 @@
 import type { GameState, PursuitId } from './types.ts';
 import { payCash, placeOf } from './place.ts';
-import { generalDay, parts, termStart } from './calendar.ts';
+import { generalDay, isState, parts, termStart } from './calendar.ts';
+import { chamber, dailyCapitol } from './capitol.ts';
+import { isQuiet, isSeason } from './pace.ts';
 import { clamp, normal, pick, roll } from './rng.ts';
-import { interrupt, learn, news, post, record, shiftOpinion, staffEffect } from './core.ts';
+import { holder, interrupt, learn, news, post, record, shiftOpinion, staffEffect } from './core.ts';
 import { dailyProposals } from './proposals.ts';
 import { dailyRace, weeklyRace } from './campaign.ts';
 import { certify, finishNight, openNight } from './election.ts';
@@ -11,7 +13,7 @@ import { monthlyProjects } from './projects.ts';
 import { dailyHazard, dailyRecovery, monthlyReadiness } from './storm.ts';
 import { dailyEffects, weeklyEvents } from './events.ts';
 import { makePromises, monthlyAreas, settlePromises, weeklyOpinion } from './opinion.ts';
-import { weeklyRoutine } from './routine.ts';
+import { seasonRoutine, weeklyRoutine } from './routine.ts';
 import { endOfficeStaff, inviteInnerCircle, openSeats, weeklyStaff } from './staffing.ts';
 import { makeMember } from './world.ts';
 import { personName } from './people.ts';
@@ -38,7 +40,7 @@ export function tick(s: GameState) {
   certify(s); changeOffice(s);
   if (s.incoming && s.day >= s.incoming.start) { s.mayorName = s.incoming.name; s.incoming = null; }
   if (dow === 1) campaignHelp(s);
-  dailyEffects(s); dailyField(s); dailyMetro(s); dailyRace(s); dailyProposals(s); dailyHazard(s); dailyTwist(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
+  dailyEffects(s); dailyField(s); dailyMetro(s); dailyCapitol(s); dailyRace(s); dailyProposals(s); dailyHazard(s); dailyTwist(s); stormHelp(s); dailyRecovery(s); settlePromises(s);
   if (dow === 1) {
     s.player.attention = 4 + (s.office.id === 'mayor' ? 1 : 0) + (staffEffect(s, 'chief-of-staff') > 0 ? 1 : 0);
     weeklyRace(s); weeklyField(s); weeklyMetro(s); weeklyStaff(s); weeklyOpinion(s); weeklyEvents(s); weeklyRoutine(s); weeklyHelp(s);
@@ -46,6 +48,7 @@ export function tick(s: GameState) {
     s.player.stress = clamp(s.player.stress + (s.office.id === 'mayor' ? 0.5 : -1.2) + (s.race ? 0.8 : 0) - staffEffect(s, 'chief-of-staff') * 0.6 - (s.player.stress - 30) * 0.02, 0, 100);
   }
   if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); monthlyMetro(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
+  if (isSeason(m, d)) { if (isQuiet(s)) seasonRoutine(s); if (s.pace.held.length && s.office.id !== 'resident') s.interrupts.push({ id: `int-${s.nextId++}`, day: s.day, level: 'result', title: 'Season review', detail: `${s.pace.held.length} smaller ${s.pace.held.length === 1 ? 'thing' : 'things'} happened while you worked. None needed you right away.`, link: 'review' }); }
   standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
 }
 function openRace(s: GameState, y: number) {
@@ -58,15 +61,17 @@ function changeOffice(s: GameState) {
   const o = s.office;
   if (s.elected && s.day >= s.elected.start) {
     const { office } = s.elected, same = office === o.id; s.elected = null;
+    // Someone who worked for you may be the one who takes over.
+    const aide = !same && o.id === 'mayor' && !s.incoming ? ['chief-of-staff', 'communications', 'budget-adviser'].map((r) => holder(s, r)).find((p) => !!p && p.relationship > 0 && roll(s.rng, 'world') < 0.5) ?? null : null;
     if (!same && o.id === 'mayor') leaveMayor(s);
     if (office === 'council' && !same) s.council.splice(s.council.findIndex((c) => c.ward === null && c.nextElection % 4 === 1), 1);
     if (o.id === 'council' && !same) s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
-    const fresh = !s.powers.held.includes(office as 'mayor'); s.office = { id: office, since: s.day, until: office === 'state-house' ? termStart(parts(s.day).y + placeOf(s).info.every) : termStart(parts(s.day).y + 4) }; s.pursuit = null;
+    const fresh = !s.powers.held.includes(office as 'mayor'); s.office = { id: office, since: s.day, until: termStart(parts(s.day).y + (isState(office) ? chamber(s, office)?.every ?? 2 : 4)) }; s.pursuit = null;
     record(s, { kind: 'career', title: `You take office: ${placeOf(s).offices[office]}`, importance: 3 }); s.careerLog.push({ day: s.day, text: `Sworn in: ${placeOf(s).offices[office]}` });
     makePromises(s, s.player.priorities, s.office.until! - 30);
-    if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
+    if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = aide?.name ?? personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.${aide ? ' They used to work for you.' : ''}`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
     if (office === 'mayor') { if (!same) takeOffice(s); s.mayorName = s.player.name; }
-    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, `${office === 'mayor' ? 'Your transition briefing is ready.' : 'Votes on your calendar will appear in your inbox.'}${fresh ? ` New abilities: ${teaches(office as 'mayor').join(', ')}.` : ''}`, 'briefing');
+    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, `${office === 'mayor' ? 'Your transition briefing is ready.' : isState(office) ? `Your desk is in ${placeOf(s).info.capital} now. ${s.mayorName} runs the city.` : 'Votes on your calendar will appear in your inbox.'}${fresh ? ` New abilities: ${teaches(office as 'mayor').join(', ')}.` : ''}`, 'briefing');
   } else if (o.until !== null && s.day >= o.until) {
     if (o.id === 'mayor') leaveMayor(s); if (o.id === 'council') s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
     s.careerLog.push({ day: s.day, text: `Left office: ${placeOf(s).offices[o.id]}` }); record(s, { kind: 'career', title: `Your term ends: ${placeOf(s).offices[o.id]}`, importance: 3 });
@@ -101,7 +106,7 @@ function region(s: GameState) {
   }
 }
 function career(s: GameState) {
-  if (s.office.id === 'mayor') post(s, 'personal', payCash(s, 1_900), 'Mayor’s pay (estimate)'); else if (s.office.id === 'council') post(s, 'personal', payCash(s, 1_300), 'Council pay (estimate)'); else if (s.office.id === 'state-house') post(s, 'personal', 2_400, 'Legislative pay (estimate)');
+  if (s.office.id === 'mayor') post(s, 'personal', payCash(s, 1_900), 'Mayor’s pay (estimate)'); else if (s.office.id === 'council') post(s, 'personal', payCash(s, 1_300), 'Council pay (estimate)'); else if (isState(s.office.id)) post(s, 'personal', 2_400, 'Legislative pay (estimate)');
   const p = s.pursuit; if (!p || s.office.id !== 'resident') return;
   if (PURSUITS[p].pay) post(s, 'personal', PURSUITS[p].pay, PURSUITS[p].name);
   if (p === 'nonprofit') { learn(s, 'trust', 0.7); learn(s, 'charisma', 0.4); shiftOpinion(s, null, 0.006, 'Your nonprofit work'); }

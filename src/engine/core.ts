@@ -2,6 +2,7 @@ import type { AccountId, CohortId, GameState, HistoryEvent, Interrupt, Money, Tr
 import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, peekNormal } from './rng.ts';
+import { canWait, HOLD } from './pace.ts';
 import type { OUTLETS } from './content/names.ts';
 
 export const newId = (s: GameState, prefix: string) => `${prefix}-${s.nextId++}`;
@@ -26,6 +27,7 @@ export function news(s: GameState, outlet: keyof typeof OUTLETS, headline: strin
 }
 export function interrupt(s: GameState, level: Interrupt['level'], title: string, detail: string, link: string | null = null) {
   if (s.interrupts.some((i) => i.title === title && i.link === link)) return;
+  if (canWait(s, level, title, link)) { if (!s.pace.held.some((i) => i.title === title && i.link === link)) s.pace.held.push({ id: newId(s, 'int'), day: s.day, level, title, detail, link }); if (s.pace.held.length > HOLD) s.pace.held.shift(); return; }
   s.interrupts.push({ id: newId(s, 'int'), day: s.day, level, title, detail, link });
   if (s.interrupts.length > 40) s.interrupts.splice(0, s.interrupts.length - 40);
 }

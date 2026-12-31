@@ -1,6 +1,8 @@
 /** Dates are whole days since 1970-01-01 in the America/Chicago civil calendar. No clock or time zone
  *  is read from the device, so a save replays the same way everywhere. */
 export type Day = number;
+/** Offices in the state legislature. */
+export const isState = (office: string): office is 'state-house' | 'state-senate' => office === 'state-house' || office === 'state-senate';
 export const toDay = (y: number, m: number, d: number): Day => Math.round(Date.UTC(y, m - 1, d) / 86400000);
 export function parts(day: Day) {
   const t = new Date(day * 86400000);

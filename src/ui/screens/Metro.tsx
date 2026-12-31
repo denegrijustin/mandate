@@ -5,7 +5,8 @@ import { money, pct } from '../../engine/core.ts';
 import { areaName, placeOf } from '../../engine/place.ts';
 import { openMoment } from '../../engine/field.ts';
 import { MEASURE, PRIZE, STYLES, WANTS } from '../../engine/content/metro.ts';
-import { activeCompact, canAct, chairName, chairSupport, chance, city, cityName, courting, envoys, HOME, metroName, metroPop, myMarks, myShare, offerCap, openMeasures, partners, stance, standings, tally, TASKS, tieWord, totalWeight, tripDays, tripOf, weightOf } from '../../engine/metro.ts';
+import { bench } from '../../engine/capitol.ts';
+import { hasMetro, activeCompact, canAct, chairName, chairSupport, chance, city, cityName, courting, envoys, HOME, metroName, metroPop, myMarks, myShare, offerCap, openMeasures, partners, stance, standings, tally, TASKS, tieWord, totalWeight, tripDays, tripOf, weightOf } from '../../engine/metro.ts';
 import { authorityCap, cityBill, publicBill, stadiumProblem } from '../../engine/stadium.ts';
 import { isOpen } from '../../engine/proposals.ts';
 import type { GameState, Offer, Prize, StadiumTerms, TripTask, WantId } from '../../engine/types.ts';
@@ -20,8 +21,11 @@ export const odds = (p: number) => (p >= 0.8 ? 'Very good' : p >= 0.6 ? 'Good' :
 /** Signs a request that was just made, so an offer takes one press. The council still votes. */
 function sign(id: string | null | undefined): boolean { const p = id ? getApp().game!.proposals[id] : undefined; return !!p && isOpen(p) && send({ type: 'proposal.approve', id: p.id, rev: p.rev }); }
 
-export function ViewSwitch({ view }: { view: 'city' | 'metro' }) {
-  return <div className="switch" role="group" aria-label="Which map">{(['city', 'metro'] as const).map((k) => <button type="button" key={k} aria-pressed={view === k} onClick={() => set({ mapView: k })}>{k === 'city' ? 'City' : 'Metro'}</button>)}</div>;
+/** Which maps this career has: the town always, neighbors where they are known, the statehouse while you serve there. */
+export const views = (s: GameState) => (['city', ...(hasMetro(s) ? ['metro'] : []), ...(bench(s) ? ['capitol'] : [])] as ('city' | 'metro' | 'capitol')[]);
+export function ViewSwitch({ view }: { view: 'city' | 'metro' | 'capitol' }) {
+  const s = useGame(), list = views(s); if (list.length < 2) return null;
+  return <div className="switch" role="group" aria-label="Which map">{list.map((k) => <button type="button" key={k} aria-pressed={view === k} onClick={() => set({ mapView: k })}>{k === 'city' ? 'City' : k === 'metro' ? 'Metro' : 'Statehouse'}</button>)}</div>;
 }
 type Layer = 'tie' | 'jobs' | 'pop' | WantId;
 const SIDE = ['var(--app-strongDis)', 'var(--app-weakDis)', 'var(--app-undecided)', 'var(--app-weakApp)', 'var(--app-strongApp)'], SEQ = [1, 2, 3, 4, 5].map((n) => `var(--seq-${n})`);

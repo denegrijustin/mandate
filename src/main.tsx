@@ -1,9 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { runClock } from './app/clock.ts';
 import { App } from './App.tsx';
 import { closeAll, getApp, open, saveNow, set } from './app/store.ts';
 
+runClock(() => getApp().game);
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
 /** `#open=<address>` opens a screen by its address, for screenshots and visual previews. It can only show screens, never act. */
 addEventListener('hashchange', () => { const m = /^#open=(.*)$/.exec(location.hash); if (m && getApp().game) { closeAll(); if (m[1]) open(decodeURIComponent(m[1])); } });
