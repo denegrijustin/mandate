@@ -12,7 +12,7 @@ export function isQuiet(s: GameState): boolean {
 export function canWait(s: GameState, level: Interrupt['level'], title: string, link: string | null): boolean {
   if (!isQuiet(s)) return false; const to = link?.split(':')[0] ?? '';
   if (level === 'auto') return true;
-  if (level === 'notice') return !['proposal', 'prize', 'member', 'moment', 'vote', 'bill', 'budget', 'career'].includes(to);
+  if (level === 'notice') return !['proposal', 'prize', 'member', 'moment', 'vote', 'bill', 'budget', 'career', 'floor', 'state-budget', 'offer', 'deal', 'company', 'backers'].includes(to);
   if (level === 'result') return title.startsWith('Passed') && ['proposal', 'region'].includes(to);
   if (level === 'urgent') return title.endsWith(' resigned');
   return level === 'expiring' && s.proposals[link?.slice(9) ?? '']?.kind === 'appointment';

@@ -17,6 +17,7 @@ import { emptyField, fieldHelp, syncField } from './field.ts';
 import { emptyMetro, goodLines, goodTowns, seedMetro } from './metro.ts';
 import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
 import { dailyGoals, emptyGoals } from './goals.ts';
+import { emptyBackers } from './backers.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
 export const SCHEMA = 9, GAME_VERSION = '0.7.0', DATA_VERSION = 'us-2027.1';
 
@@ -59,7 +60,7 @@ export function createCareer(o: NewCareer): GameState {
     office: { id: 'resident', since: day, until: null }, pursuit: null, place: o.place ? structuredClone(o.place) : null, agenda: o.agenda ? structuredClone(o.agenda) : null, stances: {}, areas, people: {}, seats: {}, council: [], mayorName: '', managerName: '', clerkName: '', proposals: {}, policies: [], audit: [],
     finance: { balances: { ...start }, opening: { ...start }, ledger: [], debts: [], budget: { fy: y.y, mill: MILL_2026, depts }, adopted: null, revenueBase: { ...at.revenue }, years: [], ytd: { revenue: 0, expense: 0, debtService: 0 } },
     economy: { growth: 0.021, inflation: 0.026, interest: 0.041, unemployment: 0.036, salesIndex: 1, valueIndex: 1, costIndex: 1, confidence: 55, history: [] },
-    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? `Filed to run: ${at.offices[office]}` : office === 'mayor' ? 'Began as mayor' : `Began in office: ${at.offices[office]}` }], origin: { office, start: o.start }, pace: emptyPace(), capitol: null, retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), challenge: null,
+    projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? `Filed to run: ${at.offices[office]}` : office === 'mayor' ? 'Began as mayor' : `Began in office: ${at.offices[office]}` }], origin: { office, start: o.start }, pace: emptyPace(), capitol: null, retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), backers: emptyBackers(), challenge: null,
   };
   s.managerName = personName(s); s.clerkName = personName(s); s.mayorName = personName(s);
   // Half the council is chosen with the mayor and half two years later.

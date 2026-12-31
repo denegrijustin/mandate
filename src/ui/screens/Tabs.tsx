@@ -23,6 +23,7 @@ import { active, ground, openMoment } from '../../engine/field.ts';
 import { TodayPanel } from './Today.tsx';
 import { GoalsPanel } from './Goals.tsx';
 import { DailyNote } from './Daily.tsx';
+import { BackersPanel } from './Backers.tsx';
 import { RacePanel } from './Race.tsx';
 import { CapitolPanel, CapitolScreen } from './Capitol.tsx';
 import { bench, myChamber } from '../../engine/capitol.ts';
@@ -92,7 +93,7 @@ export function Politics() {
       {!running && s.agenda && <Section title="What people are asking for"><p>The issues people raise here{s.agenda.surfaced.some((x) => s.agenda!.items.find((y) => y.theme === x)?.level === 'state') ? ', across the state' : ''}, and where you stand.</p><Btn onClick={() => open('issues')} style={{ marginTop: '.6rem' }}>See the issues</Btn></Section>}
       <Section title="Past elections">{s.elections.length ? <ul className="rows">{[...s.elections].reverse().map((e, i) => <Go key={i} to={`election:${s.elections.length - 1 - i}`} title={`${e.title}, ${e.kind}`} sub={`${fmtDate(e.day)}. ${e.totals[0]!.name} finished first.`} right={e.playerRan ? <span className={`tag ${e.winnerIds.includes('player') ? 'good' : 'bad'}`}>{e.winnerIds.includes('player') ? (e.kind === 'primary' ? 'You advanced' : 'You won') : 'You lost'}</span> : undefined} />)}</ul> : <p className="soft">No elections yet.</p>}</Section></div>
       <div>{s.office.id !== 'resident' && <Section title="How you are doing" aside={<Btn kind="link" onClick={() => open('opinion')}>Details</Btn>}><p style={{ fontFamily: 'var(--serif)', fontSize: '1.7rem' }}>{pct(ap.approve)} approve</p><p className="soft">{pct(ap.disapprove)} disapprove, give or take {pct(ap.margin)}. This is a staff estimate.</p><div style={{ margin: '.7rem 0' }}><ApprovalBar g={ap} legend /></div></Section>}
-        {!!s.promises.length && <Section title="Promises"><ul>{s.promises.map((p) => <li key={p.id} style={{ padding: '.5rem 0' }}><div style={{ display: 'flex', gap: '.5rem' }}><span className="grow">{p.text}</span><span className={`tag ${p.status === 'kept' ? 'good' : p.status === 'broken' ? 'bad' : ''}`}>{p.status === 'open' ? `${Math.max(0, Math.round(promiseProgress(s, p) * 100))}%` : p.status === 'kept' ? 'Kept' : 'Broken'}</span></div>{p.status === 'open' && <Meter value={promiseProgress(s, p)} label={p.text} />}</li>)}</ul></Section>}
+        <BackersPanel />{!!s.promises.length && <Section title="Promises to voters"><ul>{s.promises.map((p) => <li key={p.id} style={{ padding: '.5rem 0' }}><div style={{ display: 'flex', gap: '.5rem' }}><span className="grow">{p.text}</span><span className={`tag ${p.status === 'kept' ? 'good' : p.status === 'broken' ? 'bad' : ''}`}>{p.status === 'open' ? `${Math.max(0, Math.round(promiseProgress(s, p) * 100))}%` : p.status === 'kept' ? 'Kept' : 'Broken'}</span></div>{p.status === 'open' && <Meter value={promiseProgress(s, p)} label={p.text} />}</li>)}</ul></Section>}
         <Section title="Your career" aside={<Btn kind="link" onClick={() => open('career')}>Open</Btn>}><ul className="rows">{s.careerLog.slice(-5).reverse().map((c, i) => <li key={i}><span className="grow">{c.text}</span><span className="soft num">{fmtDate(c.day)}</span></li>)}</ul></Section></div></div></main>;
 }
 export function World() {

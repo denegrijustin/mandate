@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.5.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, and 5, goals and the daily challenge.
+Version 0.6.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, and 6, company money.
 
 ## Section 03 of the brief
 
@@ -95,6 +95,21 @@ Known gaps
 - There is no shared scoreboard. That would need a server that receives scores
 - The same date gives the same town only while two players run the same version of the game
 - Someone who edits their device can replay a first try
+
+## Milestone 6, company money
+
+| Item | State |
+|---|---|
+| Local companies in all 50 states and DC | Works. Names are invented. Industries follow real regions, drawn as rough boxes |
+| Offers, secret or open, pushing and refusing | Works in every race |
+| Promises that come due, kept, stalled or broken | Works in every office. Outside the mayor's office the effect on an area is smaller |
+| Double-cross and what follows | Works. A rival's money waits for your next race |
+
+Known gaps
+
+- Real local projects are not looked up. The stadium, developments and top issues come from the game's own town
+- A stadium promise needs a metro of about 900,000 people or more
+- Contribution limits are not modeled
 
 ## Next
 
