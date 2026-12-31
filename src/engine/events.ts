@@ -1,5 +1,6 @@
 import type { GameState, IssueId, Payload, Proposal } from './types.ts';
-import { isHigh, isState } from './calendar.ts';
+import { FED_YEAR, president, usDesk, up, yearMoney } from './congress.ts';
+import { isCongress, isHigh, isState } from './calendar.ts';
 import { isQuiet } from './pace.ts';
 import { areaName, cash, heads, payCash, placeOf } from './place.ts';
 import { EVENTS, type Condition, type Effect, type EventTemplate } from './content/events.ts';
@@ -25,17 +26,17 @@ export const templateOf = (id: string, s: GameState): EventTemplate | undefined 
 const WORST: Partial<Record<IssueId, EventTemplate['areaBy']>> = { roads: { metric: 'roads', order: 'lowest' }, housing: { metric: 'affordability', order: 'lowest' }, safety: { metric: 'safety', order: 'lowest' }, parks: { metric: 'parks', order: 'lowest' }, storm: { metric: 'stormwater', order: 'lowest' }, transit: { metric: 'congestion', order: 'highest' }, growth: { metric: 'affordability', order: 'highest' }, taxes: { metric: 'parks', order: 'lowest' } };
 /** A decision built from what people are raising. The same three answers appear on the campaign trail and in office. */
 export function themeTemplate(s: GameState, id: string): EventTemplate | undefined {
-  const t = Object.hasOwn(THEME, id) ? THEME[id] : undefined; if (!t) return undefined; const x = itemOf(s, id), at = placeOf(s), office = s.office.id, mayor = office === 'mayor', local = t.level === 'local', floor = t.level === 'state' && isState(office);
+  const t = Object.hasOwn(THEME, id) ? THEME[id] : undefined; if (!t) return undefined; const x = itemOf(s, id), at = placeOf(s), office = s.office.id, mayor = office === 'mayor', local = t.level === 'local', floor = (t.level === 'state' && isState(office)) || (t.level === 'federal' && isCongress(office));
   const lead = floor ? 'Floor vote' : local ? (mayor ? 'Residents want action' : 'Council vote') : t.level === 'state' ? `${at.stateName} debate` : 'National debate', where = x?.live && x.sources[0] ? `When your career began, headlines here included “${x.sources[0].title}” (${x.sources[0].site}). ` : '';
   const reach = local ? 1 : floor ? 1 : 0.6, options = t.approaches.map((a) => { const said = s.stances[id] === a.id, fx: Effect[] = [{ type: 'opinion', delta: 0.045 * reach, on: 'city', cohorts: a.likes }]; if (local) fx.push(...a.effects.map((e) => (e.type === 'area' && !mayor ? { ...e, delta: e.delta * 0.5 } : e))); else if (floor) fx.push({ type: 'opinion', delta: 0.02, on: 'city', cohorts: a.likes, delay: 120 });
     return { id: a.id, label: `${a.label}${said ? ' (your position)' : ''}`, detail: a.detail, ...(local && mayor && a.cost ? { general: a.cost } : {}), stance: a.position, effects: fx, upside: a.upside, downside: a.downside }; });
-  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house', 'state-senate', 'governor'], title: `${lead}: ${t.name.toLowerCase()}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
+  return localize(s, { id: `issue:${id}`, version: 1, offices: ['mayor', 'council', 'state-house', 'state-senate', 'governor', 'us-house', 'us-senate'], title: `${lead}: ${t.name.toLowerCase()}`, text: `${t.ask} ${local ? t.can : floor ? '' : 'You do not decide this, but people want to know where you stand.'}`.trim(), issue: t.issue, when: [], ...(local ? { areaBy: WORST[t.issue]! } : {}), weight: 2, cooldown: local ? 400 : 330, days: 28, urgent: false, options, ifNothing: 'People notice that you did not answer.', lapse: [{ type: 'opinion', delta: -0.03, on: 'city' }], evidence: `${where}${t.limit}`, dissent: options[2]!.downside, testSeed: `thm-${id}` }, `${office}/${s.stances[id] ?? ''}`);
 }
 const option = (s: GameState, pay: Decision) => templateOf(pay.templateId, s)?.options.find((o) => o.id === pay.choice);
 export const decisionCost = (s: GameState, pay: Decision) => ({ office: option(s, pay)?.office ?? 0, general: option(s, pay)?.general ?? 0 });
 /** General fund spending always needs a council vote. */
 export const decisionNeedsCouncil = (s: GameState, pay: Decision) => decisionCost(s, pay).general > 0;
-export const eventText = (s: GameState, t: string, areaId: string | null) => t.replaceAll('{area}', areaId ? areaName(s, areaId) : s.office.id === 'governor' ? 'the state' : 'the city').replaceAll('{mayor}', s.mayorName);
+export const eventText = (s: GameState, t: string, areaId: string | null) => t.replaceAll('{area}', areaId ? areaName(s, areaId) : s.office.id === 'governor' || isCongress(s.office.id) ? 'the state' : 'the city').replaceAll('{mayor}', s.mayorName).replace(/^\{governor\}/, s.capitol ? 'Governor {governor}' : 'The governor').replaceAll('{governor}', s.capitol ? s.capitol.governor.name : 'the governor').replaceAll('{president}', president(s, s.day).name.split(' ').at(-1)!);
 
 function metric(s: GameState, c: Condition, areaId: string | null): number {
   switch (c.metric) {
@@ -58,8 +59,8 @@ function pickArea(s: GameState, t: EventTemplate): string | null {
 export function weeklyEvents(s: GameState) {
   if (s.office.id === 'resident') return;
   if (Object.values(s.proposals).filter((p) => p.kind === 'decision' && ['pending', 'deferred'].includes(p.status)).length >= 3) return;
-  if (roll(s.rng, 'events') > (s.office.id === 'mayor' ? (isQuiet(s) ? 0.2 : 0.3) : isState(s.office.id) ? 0.05 : s.office.id === 'governor' ? 0.1 : 0.16)) return;
-  const asked = (s.agenda?.items ?? []).filter((x) => s.agenda!.surfaced.includes(x.theme) && !(isHigh(s.office.id) && x.level !== 'federal')).map((x) => ({ ...themeTemplate(s, x.theme)!, weight: x.weight * (x.level === 'local' ? 3 : 1.2) }));
+  if (roll(s.rng, 'events') > (s.office.id === 'mayor' ? (isQuiet(s) ? 0.2 : 0.3) : isState(s.office.id) ? 0.05 : s.office.id === 'governor' ? 0.1 : isCongress(s.office.id) ? 0.085 : 0.16)) return;
+  const asked = (s.agenda?.items ?? []).filter((x) => s.agenda!.surfaced.includes(x.theme) && !(isHigh(s.office.id) && x.level !== 'federal') && !isCongress(s.office.id)).map((x) => ({ ...themeTemplate(s, x.theme)!, weight: x.weight * (x.level === 'local' ? 3 : 1.2) }));
   const live = [...EVENTS, ...asked].filter((t) => !t.onlyFollowUp && (t.id !== 'siren' || placeOf(s).info.storm === 'thunder') && t.offices.includes(s.office.id) && (s.cooldowns[`event/${t.id}`] ?? 0) <= s.day).map((t) => ({ t, areaId: pickArea(s, t) })).filter(({ t, areaId }) => t.when.every((c) => (c.op === '<' ? metric(s, c, areaId) < c.value : metric(s, c, areaId) > c.value)));
   const total = live.reduce((n, x) => n + x.t.weight, 0); if (!total) return;
   let r = roll(s.rng, 'events') * total;
@@ -74,6 +75,7 @@ function apply(s: GameState, e: Effect, areaId: string | null, label: string, ca
   if (e.type === 'event') { s.pendingEffects.push({ day: s.day + e.delay, type: 'event', areaId, amount: 0, label: e.id, causeId }); return; }
   if (e.type === 'council') { for (const m of s.council) m.relationship = clamp(m.relationship + e.delta, -1, 1); return; }
   if (e.type === 'state') { const g = s.gov; if (!g?.seated) return; if (e.key === 'reserve') g.reserve = Math.max(0, g.reserve + Math.round((stateMoney(s) * e.delta) / 1e8) * 1e6); else if (e.key === 'ready') g.ready = clamp(g.ready + e.delta, 0, 100); else if (e.key === 'ties') for (const b of g.blocs) b.tie = clamp(b.tie + e.delta, -1, 1); else g.marks[e.key] = clamp(g.marks[e.key] + e.delta, 0, 100); return; }
+  if (e.type === 'us') { const c = usDesk(s); if (!c) return; if (e.key === 'ties') for (const b of c.blocs) b.tie = clamp(b.tie + e.delta, -1, 1); else if (e.key === 'president') c.president.tie = clamp(c.president.tie + e.delta, -1, 1); else if (e.key === 'money') c.works.left = Math.max(0, c.works.left + Math.round(((yearMoney(s) / FED_YEAR) * e.delta) / 1e5) * 1e5); else up(c, e.key, e.delta); return; }
   // Results vary by up to a quarter either way, so forecasts are never a promise.
   const amount = e.delta * (0.75 + roll(s.rng, 'events') * 0.5);
   if (e.delay) { s.pendingEffects.push({ day: s.day + e.delay, type: e.type, areaId: e.type === 'opinion' && e.on === 'city' ? null : areaId, amount, label, causeId, ...(e.type === 'area' ? { key: e.key } : { cohorts: e.cohorts }) }); return; }
@@ -89,7 +91,7 @@ export function executeDecision(s: GameState, p: Proposal, pay: Decision) {
   if (o.office) post(s, 'office', -o.office, p.title, p.id);
   if (o.general) { post(s, 'general', -o.general, p.title, p.id); s.finance.ytd.expense += o.general; }
   const ev = record(s, { kind: 'decision', title: `${p.title}: ${plain(o.label)}`, detail: o.detail, causes: [p.causeId], areaIds: p.areaIds, money: -(o.office ?? 0) - (o.general ?? 0), importance: 2 });
-  for (const e of o.effects) apply(s, e, pay.areaId, `${plain(o.label)} (${pay.areaId ? areaName(s, pay.areaId) : s.office.id === 'governor' ? 'statewide' : 'citywide'})`, ev.id);
+  for (const e of o.effects) apply(s, e, pay.areaId, `${plain(o.label)} (${pay.areaId ? areaName(s, pay.areaId) : s.office.id === 'governor' ? 'statewide' : isCongress(s.office.id) ? 'at home' : 'citywide'})`, ev.id);
   if (t.id.startsWith('issue:')) settleStance(s, t.id.slice(6), o.id, ev.id);
   if (t.id === 'siren') s.readiness = clamp(s.readiness + (o.id === 'network' ? 9 : 3), 0, 100);
   news(s, t.issue === 'growth' ? 'watch' : 'ledger', headline(s, plain(o.label), pay.areaId), `${o.detail} ${o.general ? `Cost: ${money(o.general)}. ` : ''}${o.downside}`, ev.id, p.areaIds);

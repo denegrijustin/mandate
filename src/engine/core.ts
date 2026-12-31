@@ -51,7 +51,7 @@ export function shiftOpinion(s: GameState, areaId: string | null, delta: number,
   if (s.office.id === 'resident') delta *= 0.4;
   const list = areaId ? [area(s, areaId)] : turf(s);
   // What your own town hears about you travels, faintly, once you run statewide.
-  if (!areaId && !desk(s) && s.race?.office === 'governor' && s.gov) for (const a of s.gov.regions) for (const k of Object.keys(a.approval) as CohortId[]) a.approval[k] = clamp(a.approval[k] + delta * 0.25 * (cohorts ? (cohorts[k] ?? 0) : 1), -1, 1);
+  if (!areaId && s.gov && ['governor', 'us-house', 'us-senate'].includes(s.race?.office ?? '')) for (const a of s.gov.regions) if (!list.includes(a)) for (const k of Object.keys(a.approval) as CohortId[]) a.approval[k] = clamp(a.approval[k] + delta * 0.25 * (cohorts ? (cohorts[k] ?? 0) : 1), -1, 1);
   for (const a of list) for (const k of Object.keys(a.approval) as CohortId[]) {
     const m = cohorts ? (cohorts[k] ?? 0) : 1;
     a.approval[k] = clamp(a.approval[k] + delta * m, -1, 1);
@@ -62,8 +62,8 @@ export function shiftOpinion(s: GameState, areaId: string | null, delta: number,
 }
 export const totalPop = (s: GameState) => s.areas.reduce((n, a) => n + a.pop, 0);
 const desk = (s: GameState) => s.office.id === 'governor' && !!s.gov?.seated;
-/** The people you answer to: neighborhoods for a city office, regions of the state for a governor. */
-export const turf = (s: GameState): AreaState[] => (desk(s) ? s.gov!.regions : s.areas);
+/** The people you answer to: neighborhoods for a city or statehouse office, regions of the state for a governor or a member of Congress. */
+export const turf = (s: GameState): AreaState[] => (desk(s) ? s.gov!.regions : (s.office.id === 'us-house' || s.office.id === 'us-senate') && s.congress?.seated && s.gov ? s.gov.regions.filter((r) => s.congress!.district.includes(r.id)) : s.areas);
 /** Statewide regions, also before you have ever run. */
 export const regionsNow = (s: GameState): AreaState[] => s.gov?.regions ?? freshRegions(placeOf(s).state);
 export const popShare = (s: GameState, id: string) => { const list = s.areas.some((a) => a.id === id) ? s.areas : regionsNow(s); return area(s, id).pop / list.reduce((n, a) => n + a.pop, 0); };

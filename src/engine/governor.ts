@@ -4,7 +4,7 @@ import { BLOC, EXTRAS } from './content/capitol.ts';
 import { CALLS, govInfo, KINDS, POSTS, POST_IDS, SERVICES, SERVICE_IDS, TAX_STEP } from './content/governor.ts';
 import { THEME } from './content/themes.ts';
 import { COHORTS } from './content/scenario.ts';
-import { fmtDate, parts, termStart, toDay } from './calendar.ts';
+import { fmtDate, isCongress, parts, termStart, toDay } from './calendar.ts';
 import { clamp, int, normal, pick, roll } from './rng.ts';
 import { areaName, placeOf } from './place.ts';
 import { interrupt, learn, money, newId, news, post, record, shiftOpinion, skill } from './core.ts';
@@ -21,7 +21,8 @@ import { dailyWorks, leaveWorks, newWorks, worksRun } from './works.ts';
  *  Dates, hearings and money are simplified and the same in every state. */
 export const PLAN_BY = 60, TOURS = 4, TRADE = 0.26, ANSWER = 10;
 const ST = 'governor';
-export const wide = (office: string): office is 'governor' => office === 'governor';
+/** Offices fought over on the map of the state: governor, and both chambers of Congress. */
+export const wide = (office: string): office is 'governor' | 'us-house' | 'us-senate' => office === 'governor' || isCongress(office);
 export const desk = (s: GameState): Governorship | null => (s.office.id === 'governor' && s.gov?.seated ? s.gov : null);
 export const inGovSession = (s: GameState) => { const g = desk(s); return !!g && s.day >= g.opens && s.day <= g.closes; };
 export const other = (p: 'Democratic' | 'Republican') => (p === 'Democratic' ? 'Republican' : 'Democratic');
@@ -38,7 +39,7 @@ const session = (y: number) => ({ opens: termStart(y), closes: toDay(y, 5, 10) }
 // ---- The state itself
 /** Opens the statewide map the first time you run. Your own region starts out knowing what your town thinks of you. */
 export function openState(s: GameState): Governorship {
-  if (s.gov) return s.gov; const p = placeOf(s), m = stateMap(p.state); if (!m) throw new EngineError('invalid', 'This place has no governor.');
+  if (s.gov) return s.gov; const p = placeOf(s), m = stateMap(p.state); if (!m) throw new EngineError('invalid', 'This place has no map of the state.');
   const regions = structuredClone(freshRegions(p.state)), home = regions.find((r) => r.id === homeRegion(p.state, p.county))!, town = s.areas.reduce((n, a) => n + a.pop, 0), known = s.office.id !== 'resident' || s.powers.held.length > 0;
   if (known) for (const k of Object.keys(home.approval) as CohortId[]) { const v = s.areas.reduce((n, a) => n + a.approval[k] * a.pop, 0) / town, state = s.powers.held.some((x) => x.startsWith('state')); home.approval[k] = clamp(v * (0.35 + 0.65 * Math.min(1, (town / home.pop) * 3)), -1, 1); for (const r of regions) if (r !== home) r.approval[k] = clamp(v * (state ? 0.6 : 0.3), -1, 1); }
   const mark = () => Math.round(clamp(normal(s.rng, ST, 50, 5), 36, 64)), d = session(parts(s.day).y + 1);

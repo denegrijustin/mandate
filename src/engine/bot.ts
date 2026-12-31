@@ -13,6 +13,9 @@ import { fieldAreas, ground, momentView, openMoment, racing } from './field.ts';
 import { readyPowers, targets } from './powers.ts';
 import { bargain, bench, expected, inSession, live, needed, stateThemes, view, whyNotFile } from './capitol.ts';
 import { THEME } from './content/themes.ts';
+import { partyOf } from './capitol.ts';
+import { billAsk, fedSites, fedTip, feelUs, homeFeel, partyLine, usDesk, usExpected, usLive, usNeeded, usThemes, whyNoBill, whyNoHold } from './congress.ts';
+import { TELLS } from './content/congress.ts';
 import { area } from './core.ts';
 import { askBook, askPlan, badBook, canName, chambers, countVotes, crewsLeft, desk, feel, majorityOf, overrideLikely, planCost, rebuildCost, whyNoPlan } from './governor.ts';
 import { POST_IDS } from './content/governor.ts';
@@ -100,6 +103,19 @@ export function dealWeek(s: GameState, how: 'keep' | 'cross'): GameState {
   return s;
 }
 export function electionNight(s: GameState): GameState { while (s.night && !s.night.finished) s = must(s, { type: 'night.advance', minutes: 60 }); return attempt(s, { type: 'night.speech' }); }
+/** Serves in Congress with care: a committee, two bills with a partner across the aisle, every vote, hearings, and projects at home. */
+export function congressWeek(s: GameState): GameState {
+  let c = usDesk(s); if (!c) return s; if (!c.panel) s = attempt(s, { type: 'us.panel', id: 'money' }); const race = !!s.race, want = race || c.touch < 45 ? 'home' : c.touch > 62 ? 'washington' : c.rhythm; if (want !== c.rhythm) s = attempt(s, { type: 'us.rhythm', id: want });
+  for (let i = 0; i < 6; i++) { const x = fedTip(s), rib = s.congress!.works.built.find((b) => b.open && !b.named); if (rib) s = attempt(s, { type: 'us.ribbon', id: rib.id, name: 'local' }); else if (x?.kind && x.areaId) s = attempt(s, { type: 'us.build', kind: x.kind, areaId: x.areaId, slot: fedSites(s.congress!, x.areaId)[0]! }); else break; }
+  while (s.congress!.hearing) { const h = s.congress!.hearing, r = h.rounds.find((x) => x.way === null)!, was = s; s = attempt(s, { type: 'us.ask', way: TELLS[r.tell]!.way }); if (s === was) break; }
+  if (s.congress!.spending?.stage === 'open' && !s.congress!.spending.press) s = attempt(s, { type: 'us.spend', press: 'public' }); if (s.congress!.spending?.stage === 'shut') s = attempt(s, { type: 'us.stand', stand: 'deal' });
+  for (const v of s.congress!.votes.filter((x) => !x.tally && x.aye === null)) { const home = homeFeel(s, v.theme, v.approach), line = partyLine(s, v); if (!whyNoHold(s, v) && home > -0.05) s = attempt(s, { type: 'us.hold', voteId: v.id }); if (s.congress!.votes.find((x) => x.id === v.id)!.held !== 'won') s = attempt(s, { type: 'us.vote', voteId: v.id, aye: v.owed || home + (line === null ? 0 : line ? 0.12 : -0.12) > 0 }); s = attempt(s, { type: 'us.there', voteId: v.id }); }
+  if (!whyNoBill(s)) { const best = usThemes.flatMap((t) => t.approaches.map((a) => ({ theme: t.id, approach: a.id }))).filter((x) => !s.congress!.laws.some((l) => l.theme === x.theme && l.approach === x.approach) && !s.congress!.bills.some((b) => usLive(b) && b.theme === x.theme)).map((x) => ({ x, n: usExpected(s, x) / usNeeded(s.congress!) + homeFeel(s, x.theme, x.approach) * 0.4 })).sort((a, b) => b.n - a.n)[0]; if (best) s = attempt(s, { type: 'us.file', ...best.x, extras: ['phase', 'cap'] }); }
+  c = s.congress!; const across = c.blocs.find((b) => b.id === (partyOf(s) === 'Democratic' ? 'r-us-mid' : 'd-us-mid'));
+  for (const id of c.bills.filter((x) => x.stage === 'committee' || x.stage === 'floor').map((x) => x.id)) { const bill = () => s.congress!.bills.find((x) => x.id === id)!, short = () => usExpected(s, billAsk(bill())) < usNeeded(s.congress!) * 1.05; if (!bill().partner && across) s = attempt(s, { type: 'us.share', billId: id, blocId: across.id }); const near = [...c.blocs].sort((x, y) => Math.abs(feelUs(s, x, billAsk(bill())).yes) - Math.abs(feelUs(s, y, billAsk(bill())).yes)); for (const g of near) if (s.player.attention > 1 && short()) s = attempt(s, { type: 'us.meet', blocId: g.id, billId: id, approach: 'persuade' }); if (short() && bill().stage === 'floor' && near[0]) s = attempt(s, { type: 'us.meet', blocId: near[0].id, billId: id, approach: 'trade' }); }
+  for (const b of s.congress!.bills.filter((x) => x.stage === 'other' || x.stage === 'president')) for (let i = 0; i < 3 && s.player.attention > 0; i++) s = attempt(s, { type: 'us.push', billId: b.id, to: b.stage === 'other' ? 'other' : 'president' });
+  if (s.player.attention > 1) s = attempt(s, { type: 'us.party' }); const cold = [...s.congress!.blocs].sort((a, b) => a.tie * a.seats - b.tie * b.seats)[0]!; if (s.player.attention > 1) s = attempt(s, { type: 'us.meet', blocId: cold.id, billId: null, approach: 'listen' }); return s;
+}
 export function playDays(s: GameState, days: number, opt: NewCareerOptions = {}): GameState {
   const end = s.day + days; let week = -1;
   while (s.day < end) {
@@ -110,7 +126,7 @@ export function playDays(s: GameState, days: number, opt: NewCareerOptions = {})
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
       if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
-      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
+      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); s = congressWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);

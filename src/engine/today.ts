@@ -12,6 +12,9 @@ import { MEASURE } from './content/metro.ts';
 import { THEME } from './content/themes.ts';
 import { POST_IDS } from './content/governor.ts';
 import { askPlan, canName, chamberName, chambers, countVotes, crewsLeft, desk, majorityOf, whyNoPlan } from './governor.ts';
+import { billAsk, fedAskText, fedTip, FILE_BY as US_FILE_BY, inWashington, usDesk, usExpected, usNeeded, whyNoBill, whyNoFed, whyNoHold } from './congress.ts';
+import { parts, toDay } from './calendar.ts';
+import { areaName } from './place.ts';
 import { bargain, bench, expected, FILE_BY, inSession, needed, whyNotFile } from './capitol.ts';
 
 /** One thing worth doing now. `auto` is the day the game will settle it if the player leaves it alone. */
@@ -48,7 +51,19 @@ export function today(s: GameState): TodayItem[] {
     for (const b of g.desk) if (!b.result) add({ id: b.id, title: `${b.owed ? 'You promised to sign' : 'Sign or veto'}: ${THEME[b.theme]!.name.toLowerCase()}`, why: 'It becomes law without you if you wait.', link: `desk:${b.id}`, due: b.day, score: 74 + Math.max(0, 10 - (b.day - s.day)) });
     if (g.plan?.stage === 'talks' && s.player.attention > 0) { const c = chambers(g).find((x) => countVotes(s, askPlan(g.plan!), x) < majorityOf(g, x) * 1.04); if (c) add({ id: 'plan-votes', title: 'Find votes for your big plan', why: `You count about ${Math.round(countVotes(s, askPlan(g.plan), c))} of the ${majorityOf(g, c)} you need in the ${chamberName(s, c)}.`, link: 'plan', due: g.plan.day, score: 60 + Math.max(0, 20 - (g.plan.day - s.day)) }); }
   }
-  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${g ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
+  const u = usDesk(s);
+  if (u) {
+    const h = u.hearing, sp = u.spending, a = u.works.ask, t = fedTip(s);
+    if (sp?.stage === 'shut' && !sp.stand) add({ id: 'us-shut', title: 'The government is shut down', why: 'Work on a deal, or stand with your side.', link: 'us-spend', score: 210 });
+    if (!u.panel) add({ id: 'us-panel', title: 'Pick your committee', why: 'It decides your hearings and which bills come easier.', link: 'us-panel', due: s.office.since + 21, score: 76 });
+    if (h) add({ id: h.id, title: 'Question a witness', why: 'Three questions, on camera.', link: 'hearing', due: h.day, score: 73 });
+    if (sp?.stage === 'open' && !sp.press) add({ id: 'us-spend', title: 'Ask for projects back home', why: 'The yearly spending bill is being written.', link: 'us-spend', due: sp.day, score: 66 });
+    for (const v of u.votes) if (!v.tally && v.aye === null) add({ id: v.id, title: `${v.owed ? 'You promised this vote' : 'Decide your vote'}: ${THEME[v.theme]!.name.toLowerCase()}`, why: whyNoHold(s, v) ? 'Missing it costs you at home.' : 'It is close. They need you, and they know it.', link: `us-vote:${v.id}`, due: v.day, score: 64 + Math.max(0, 20 - (v.day - s.day)) });
+    if (!whyNoBill(s) && inWashington(s.day)) add({ id: 'us-bill', title: u.filed ? 'File a second bill' : 'File a bill in Congress', why: u.filed ? 'You can carry two a year.' : 'This is how a national law gets your name on it.', link: 'us-bill:new', due: toDay(parts(s.day).y, 1, 3) + US_FILE_BY, score: u.filed ? 34 : 60 });
+    for (const b of u.bills) if (['committee', 'floor'].includes(b.stage) && s.player.attention > 0 && usExpected(s, billAsk(b)) < usNeeded(u) * 1.04) add({ id: b.id, title: `Find votes: ${THEME[b.theme]!.name.toLowerCase()}`, why: `You count about ${Math.round(usExpected(s, billAsk(b)))} of the ${usNeeded(u)} you need.`, link: `us-bill:${b.id}`, due: b.day, score: 58 + Math.max(0, 20 - (b.day - s.day)) });
+    if (a && !whyNoFed(s, a.kind, a.areaId)) add({ id: 'us-ask', title: `The ${areaName(s, a.areaId)} region is asking`, why: fedAskText(s, a), link: 'us-works', due: a.due, score: 50 }); else if (t) add({ id: 'us-works', title: t.kind ? 'Start a project at home' : 'Finish a project at home', why: t.text, link: t.link ?? 'us-works', score: 46 });
+  }
+  const idle = active(s) && !s.assist.field ? s.field.units.filter((u) => !u.order && u.kind !== 'you').length : 0; if (idle) add({ id: 'teams', title: `${idle === 1 ? 'A team is' : `${idle} teams are`} waiting for orders`, why: `Send them to a ${g || u ? 'region' : 'neighborhood'} on the map.`, link: 'map', score: 42 });
   for (const st of s.storms) if (s.office.id === 'mayor' && st.stage === 'response' && st.actions.length < 4) add({ id: st.id, title: `Lead the response: ${st.kind.toLowerCase()}`, why: `${4 - st.actions.length} first steps are still open to you.`, link: `storm:${st.id}`, due: st.day + 9, score: 200 });
   // Hires and small spending can be reviewed together, so each kind takes one line.
   const open = inbox(s).filter((p) => p.status !== 'deferred' && (s.alerts.auto || !coveredBy(s, p))), groups: [string, Proposal[], (n: number) => string][] = [
