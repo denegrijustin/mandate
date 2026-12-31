@@ -1,6 +1,6 @@
 # Tracker
 
-Version 0.9.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, and 9, the opening night and the cast. Milestone 8, governor, is being built separately.
+Version 0.10.0. Milestones 1, municipal foundation, 2, start anywhere, 3, the live map, 4, metro government, 5, goals and the daily challenge, 6, company money, 7, state office and quieter years, and 9, the opening night and the cast. Milestone 8, governor, is being built separately.
 
 ## Section 03 of the brief
 
@@ -151,3 +151,11 @@ JD's direction, December 30, 2026: a great first ten minutes, and people you car
 | Effects on play | Works. Rival pressure, who runs against you, energy and stress, standing and street support |
 
 Not done: portraits are still code-drawn placeholders, no scene has its own picture, and no person has yet played the opening and said whether it is fun. After about year 20 there are one or two scenes a year at most.
+
+## Milestone 10, the town you build
+
+Asked for by JD: as fun as possible, in the style of Tropico, still driven by the political career.
+
+- Done: town model, 15 buildings, 12 orders, 6 groups, requests, campaign promises, ribbon cuttings, residents, the aide's advice, a ready-made town
+- Not done: buildings and orders that only governor, Congress or the presidency open; a state or national model; music; finished art
+- Unknown: whether a person finds it fun, and how it feels on a real iPhone

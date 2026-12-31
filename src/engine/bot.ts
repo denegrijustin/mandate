@@ -6,8 +6,9 @@ import { templateOf } from './events.ts';
 import { openings } from './campaign.ts';
 import { quote } from './projects.ts';
 import { canAct, chance, offerCap, openMeasures, stance } from './metro.ts';
-import type { Offer } from './types.ts';
-import { fieldAreas, ground, momentView, openMoment } from './field.ts';
+import type { Offer, OrderId } from './types.ts';
+import { freeSlots, tip, whyNotAdd } from './town.ts';
+import { fieldAreas, ground, momentView, openMoment, racing } from './field.ts';
 import { readyPowers, targets } from './powers.ts';
 import { bargain, bench, expected, inSession, live, needed, stateThemes, view, whyNotFile } from './capitol.ts';
 import { THEME } from './content/themes.ts';
@@ -69,6 +70,12 @@ export function capitolWeek(s: GameState): GameState {
   for (const b of s.capitol!.bills.filter((x) => x.stage === 'other' || x.stage === 'governor')) for (let i = 0; i < 3 && s.player.attention > 0; i++) s = attempt(s, { type: 'capitol.push', billId: b.id, to: b.stage === 'other' ? 'other' : 'governor' });
   const cold = [...s.capitol!.blocs].sort((x, y) => x.tie * x.seats - y.tie * y.seats); for (const g of cold.slice(0, 2)) if (!inSession(s) && s.player.attention > 2) s = attempt(s, { type: 'capitol.meet', blocId: g.id, billId: null, approach: 'listen' }); return s;
 }
+/** Builds, signs and answers the way someone following the aide's advice would. */
+export function townWeek(s: GameState): GameState {
+  for (let i = 0; i < 6; i++) { const t = s.town, x = tip(s); if (!t) return s; if (t.ask && t.ask.want !== 'build' && !t.ask.promised) { const n = s; s = attempt(s, { type: 'town.order', order: t.ask.ref as OrderId, on: t.ask.want === 'sign' }); if (s === n) s = attempt(s, { type: 'town.answer', promise: false }); continue; }
+    const rib = t.built.find((b) => b.open && !b.named); if (rib) { s = attempt(s, { type: 'town.name', id: rib.id, name: 'local' }); continue; } if (!x?.kind || !x.areaId) break; const was = s; s = racing(s) && s.office.id === 'resident' ? attempt(s, { type: 'town.pledge', kind: x.kind, areaId: x.areaId }) : attempt(s, { type: 'town.build', kind: x.kind, areaId: x.areaId, slot: freeSlots(s, x.areaId)[0] ?? 0 }); if (s === was) break; }
+  const big = s.town?.built.find((b) => !whyNotAdd(s, b)); return big && s.town!.built.length > 12 ? attempt(s, { type: 'town.add', id: big.id }) : s;
+}
 export function dealWeek(s: GameState, how: 'keep' | 'cross'): GameState {
   for (const o of s.backers.offers) s = attempt(s, { type: 'backer.accept', id: o.id, style: 'quiet' });
   for (const p of Object.values(s.proposals)) if (isOpen(p) && p.payload.kind === 'decision' && p.payload.templateId.startsWith('deal:')) { s = attempt(s, { type: 'proposal.modify', id: p.id, payload: { ...p.payload, choice: how } }); s = attempt(s, { type: 'proposal.approve', id: p.id, rev: s.proposals[p.id]!.rev }); }
@@ -85,7 +92,7 @@ export function playDays(s: GameState, days: number, opt: NewCareerOptions = {})
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
       if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
-      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) s = capitolWeek(s); if (opt.deals) s = dealWeek(s, opt.deals);
+      if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) s = capitolWeek(s); if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);

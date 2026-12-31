@@ -11,6 +11,7 @@ import { openSeats } from './staffing.ts';
 import { personName } from './people.ts';
 import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
 import { block, campaignStop, foeWork, ground, rivalRuns, youAreBusy } from './field.ts';
+import { hometown } from './town.ts';
 import { castRuns } from './cast.ts';
 import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
@@ -62,7 +63,7 @@ export function startRace(s: GameState, office: OfficeId, year: number): Race {
   const house = isState(office), upper = office === 'state-senate', proven = isState(s.office.id) || s.powers.held.some((x) => isState(x)), areaIds = office === 'state-house' ? placeOf(s).district : s.areas.map((a) => a.id), bg = BACKGROUNDS[s.player.profession], sitting = s.office.id !== 'resident', past = s.elections.filter((e) => e.playerRan && e.kind === 'general').length;
   const me: Candidate = {
     id: 'player', name: s.player.name, portrait: s.player.portrait, isPlayer: true, party: s.player.party, position: { ...s.player.position }, priorities: [...s.player.priorities], bio: bg.name, funds: 0, valence: 0,
-    known: Object.fromEntries(areaIds.map((a) => [a, clamp((s.office.id === 'mayor' ? 0.82 : isState(s.office.id) ? 0.76 : s.office.id === 'council' ? 0.45 : bg.known) * (upper && !proven && s.office.id !== 'mayor' ? 0.85 : 1) + past * 0.09 + (s.pursuit === 'commentator' ? 0.08 : 0), 0, 0.92)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, 0])), endorsements: [], strategy: 'ground', volunteers: bg.org === 'neighbors' ? 22 : 10 + past * 4, lastMove: '', eliminated: false, formerAideId: null,
+    known: Object.fromEntries(areaIds.map((a) => [a, clamp((s.office.id === 'mayor' ? 0.82 : isState(s.office.id) ? 0.76 : s.office.id === 'council' ? 0.45 : bg.known) * (upper && !proven && s.office.id !== 'mayor' ? 0.85 : 1) + past * 0.09 + (s.pursuit === 'commentator' ? 0.08 : 0), 0, 0.92)])), persuasion: Object.fromEntries(areaIds.map((a) => [a, hometown(s)])), endorsements: [], strategy: 'ground', volunteers: bg.org === 'neighbors' ? 22 : 10 + past * 4, lastMove: '', eliminated: false, formerAideId: null,
   };
   const count = house ? 1 : s.office.id === office ? 2 : 3, rivals = Array.from({ length: count }, (_, i) => rival(s, i, areaIds, house ? (s.player.party === 'Democratic' ? 'Republican' : 'Democratic') : null));
   // A dismissed aide with ambition may come back as an opponent.

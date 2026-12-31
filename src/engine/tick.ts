@@ -24,6 +24,7 @@ import { dailyMetro, hasMetro, leaveMetro, monthlyMetro, weeklyMetro } from './m
 
 import { dailyBackers } from './backers.ts';
 import { dailyCast } from './cast.ts';
+import { dailyTown } from './town.ts';
 import { dailyGoals } from './goals.ts';
 import { noteOffice, teaches } from './powers.ts';
 import { dailyTwist, settleDaily } from './daily.ts';
@@ -51,7 +52,7 @@ export function tick(s: GameState) {
   }
   if (d === 1) { if (m === 1) yearEnd(s); monthlyEconomy(s); monthlyFinance(s); monthlyAreas(s); monthlyReadiness(s); monthlyProjects(s); monthlyMetro(s); region(s); career(s); surface(s); if (m === 7 && s.office.id === 'mayor') openBudget(s); if (m === 1) councilTerms(s, y); }
   if (isSeason(m, d)) { if (isQuiet(s)) seasonRoutine(s); if (s.pace.held.length && s.office.id !== 'resident') s.interrupts.push({ id: `int-${s.nextId++}`, day: s.day, level: 'result', title: 'Season review', detail: `${s.pace.held.length} smaller ${s.pace.held.length === 1 ? 'thing' : 'things'} happened while you worked. None needed you right away.`, link: 'review' }); }
-  dailyCast(s); standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
+  dailyCast(s); dailyTown(s); standingHelp(s); openRace(s, y); noteOffice(s); dailyGoals(s); settleDaily(s);
 }
 function openRace(s: GameState, y: number) {
   const r = s.race;
@@ -73,7 +74,7 @@ function changeOffice(s: GameState) {
     makePromises(s, s.player.priorities, s.office.until! - 30);
     if (!same && o.id === 'mayor' && !s.incoming) { s.mayorName = aide?.name ?? personName(s); const ev = record(s, { kind: 'council', title: `The council appoints ${s.mayorName} as mayor`, detail: `You left for another office, so the council filled the rest of your term.${aide ? ' They used to work for you.' : ''}`, importance: 2 }); news(s, 'ledger', ev.title, ev.detail, ev.id); }
     if (office === 'mayor') { if (!same) takeOffice(s); s.mayorName = s.player.name; }
-    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, `${office === 'mayor' ? 'Your transition briefing is ready.' : isState(office) ? `Your desk is in ${placeOf(s).info.capital} now. ${s.mayorName} runs the city.` : 'Votes on your calendar will appear in your inbox.'}${fresh ? ` New abilities: ${teaches(office as 'mayor').join(', ')}.` : ''}`, 'briefing');
+    interrupt(s, 'result', `You are sworn in: ${placeOf(s).offices[office]}`, `${office === 'mayor' ? 'Your transition briefing is ready.' : isState(office) ? `Your desk is in ${placeOf(s).info.capital} now. ${s.mayorName} runs the city.` : 'Votes on your calendar will appear in your inbox.'}${fresh ? ` New abilities: ${teaches(office as 'mayor').join(', ')}.` : ''}${fresh && s.town ? office === 'mayor' ? ' You can build on the town map.' : isState(office) ? ' New things to build are open back home.' : '' : ''}`, 'briefing');
   } else if (o.until !== null && s.day >= o.until) {
     if (o.id === 'mayor') leaveMayor(s); if (o.id === 'council') s.council.push(makeMember(s, 'At large', null, parts(s.day).y + 3));
     s.careerLog.push({ day: s.day, text: `Left office: ${placeOf(s).offices[o.id]}` }); record(s, { kind: 'career', title: `Your term ends: ${placeOf(s).offices[o.id]}`, importance: 3 });

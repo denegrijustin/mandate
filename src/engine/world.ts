@@ -18,9 +18,10 @@ import { emptyMetro, goodLines, goodTowns, seedMetro } from './metro.ts';
 import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
 import { dailyGoals, emptyGoals } from './goals.ts';
 import { emptyBackers } from './backers.ts';
+import { newTown } from './town.ts';
 import { applyOpening, newStory } from './cast.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
-export const SCHEMA = 9, GAME_VERSION = '0.9.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 9, GAME_VERSION = '0.10.0', DATA_VERSION = 'us-2027.1';
 
 export type StartOffice = GameState['origin']['office'];
 /** When a career that begins with this office starts, and the election it follows or runs in. */
@@ -64,7 +65,7 @@ export function createCareer(o: NewCareer): GameState {
     economy: { growth: 0.021, inflation: 0.026, interest: 0.041, unemployment: 0.036, salesIndex: 1, valueIndex: 1, costIndex: 1, confidence: 55, history: [] },
     projects: {}, storms: [], readiness: 42, race: null, elected: null, incoming: null, innerCircle: [], night: null, elections: [], opinionShifts: [], approvalHistory: [], promises: [], cooldowns: {}, history: [], news: [], interrupts: [], pendingEffects: [], world: { region: [] }, careerLog: [{ day, text: campaign ? `Filed to run: ${at.offices[office]}` : office === 'mayor' ? 'Began as mayor' : `Began in office: ${at.offices[office]}` }], origin: { office, start: o.start }, pace: emptyPace(), capitol: null, retired: false, field: emptyField(), metro: emptyMetro(), goals: emptyGoals(), powers: emptyPowers(), backers: emptyBackers(), challenge: null,
   };
-  if (!o.solo) s.story = newStory(o.seed, day);
+  if (!o.solo) { s.story = newStory(o.seed, day); s.town = newTown(day); }
   s.managerName = personName(s); s.clerkName = personName(s); s.mayorName = personName(s);
   // Half the council is chosen with the mayor and half two years later.
   const next = (rem: number) => { let n = y.y; while (n % 4 !== rem) n++; return n; }, a = next(3), b = next(1);

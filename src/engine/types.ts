@@ -213,6 +213,16 @@ export type ChallengeKind = 'primary' | 'hundred';
 export type TwistId = 'broke' | 'tough' | 'late' | 'tired' | 'cold' | 'doubt' | 'storm' | 'rival';
 export interface Challenge { date: string; kind: ChallengeKind; twist: TwistId; end: Day; result: { score: number; parts: { label: string; points: number; of: number }[] } | null }
 
+export type FactionId = 'main' | 'trades' | 'porch' | 'greens' | 'wallet' | 'heritage';
+export type OrderId = 'trucks' | 'freebus' | 'permits' | 'quiet' | 'nights' | 'trees' | 'pause' | 'patrol' | 'books' | 'local' | 'match' | 'charter';
+export type NameChoice = 'you' | 'local' | 'sponsor';
+/** One thing you put up in town. `opens` is the day it is finished, or the day its current addition is. */
+export interface Building { id: string; kind: string; areaId: string; slot: number; level: number; started: Day; opens: Day; open: boolean; cost: Money; /** What it is called, once you choose. */ named: string | null }
+/** Something a group wants from you. An answered one waits until it is done or the day passes. */
+export interface Ask { id: string; who: FactionId; want: 'build' | 'sign' | 'stop'; ref: string; areaId: string | null; opened: Day; due: Day; promised: boolean }
+export interface TownPledge { building: string; areaId: string; made: Day; /** Set on the day you take office. */ due: Day | null }
+export interface Town { built: Building[]; orders: { id: OrderId; since: Day }[]; mood: Record<FactionId, number>; ask: Ask | null; nextAsk: Day; pledges: TownPledge[]; /** Money the council lets you place without a vote, renewed each January and with each new office. */ fund: { key: string; left: Money; extra: boolean }; kept: number; broken: number }
+
 export interface GameState {
   schema: number; gameVersion: string; dataVersion: string; seed: string; rng: RngState; nextId: number;
   day: Day; startDay: Day; lastBriefing: Day; difficulty: Difficulty; ironman: boolean; assist: Assist; funding: Funding;
@@ -228,6 +238,7 @@ export interface GameState {
   careerLog: { day: Day; text: string }[]; retired: boolean; /** How this career began. */ origin: { office: Exclude<OfficeId, 'resident' | 'council'>; start: 'campaign' | 'office' };
   /** Quiet years roll small news into one review each season. */ pace: { quiet: boolean; held: Interrupt[] }; /** The statehouse, from the first day you serve there. */ capitol: Capitol | null; field: Field; metro: Metro; goals: Goals; powers: Powers; backers: Backers; /** Set only in a daily challenge. */ challenge: Challenge | null;
   /** Missing in daily challenges, and in careers begun before 0.9.0 until their next day. */ story?: Story;
+  /** What you built and signed in town. Missing in daily challenges, and in careers begun before 0.10.0 until their next day. */ town?: Town;
 }
 export type PursuitId = 'nonprofit' | 'consultant' | 'commentator' | 'planning';
 
@@ -267,6 +278,14 @@ export type Command =
   | { type: 'moment.answer'; id: string; choice: string }
   | { type: 'cast.answer'; id: string; choice: string }
   | { type: 'cast.call'; who: CastRole }
+  | { type: 'town.build'; kind: string; areaId: string; slot: number }
+  | { type: 'town.add'; id: string }
+  | { type: 'town.clear'; id: string }
+  | { type: 'town.name'; id: string; name: NameChoice }
+  | { type: 'town.order'; order: OrderId; on: boolean }
+  | { type: 'town.answer'; promise: boolean }
+  | { type: 'town.pledge'; kind: string; areaId: string }
+  | { type: 'town.extra' }
   | { type: 'goal.swap'; id: string }
   | { type: 'power.use'; id: PowerId; target: string | null }
   | { type: 'backer.accept'; id: string; style: DealStyle }
