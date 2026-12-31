@@ -1,4 +1,4 @@
-# Test report, 0.13.0
+# Test report, 0.15.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -21,7 +21,8 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | The run for president | 25 of 25: votes, calendar and map, entry and ages, signatures, offices, leaders, ads, refusals, debates, delegates, running mate, speech, every state called, the oath, losing, leaving, running again, the House, changed and older saves |
 | The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
 | The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
-| Browser flows | 46 of 46, including the last three weeks of a presidential race on a phone and a desktop, a skip straight to the presidential race through Iowa, a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
+| The living town | 8 of 8: town layouts of different sizes, drawing never changes the game, neglect and its fixes, crowds at city hall, storms and repairs, older saves, precinct colors and ties, every building at every size |
+| Browser flows | 47 of 47, including a building dragged from the menu onto a lot, protests and neglect opened from the town, the last three weeks of a presidential race on a phone and a desktop, a skip straight to the presidential race through Iowa, a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -119,6 +120,8 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Not verified
 
+- **Whether the living town is fun, and how smooth it is on a real iPhone.** In Chromium on a cloud machine with no graphics card and the processor slowed four times, it drew 81 frames in 3 seconds, with a longest gap of 67 milliseconds
+- Dragging a building by touch was tried with emulated touch only
 - How long the run for president takes a person, against the proposed 12 hours, and whether it is fun
 - How long a term in Congress takes a person, against the proposed 10 hours, and whether it is fun
 - How long a term as governor takes a person, against the proposed 10 hours, and whether it is fun

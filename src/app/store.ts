@@ -44,7 +44,7 @@ export function send(cmd: Command, quiet = false): boolean {
 /** Marks a goal reached and a challenge finished, whatever the player was doing at the time. */
 function cheer(before: GameState, now: GameState) {
   const won = now.history.slice(before.history.length).filter((e) => e.kind === 'goal'); if (won.length) { play('good'); say(`${won.map((e) => e.title).join('. ')}. ${won.length > 1 ? `You now have ${now.powers.clout} clout.` : won[0]!.detail}`); }
-  if (now.town && now.office.id === 'mayor' && before.office.id !== 'mayor') set({ mapView: 'town' });
+  if (now.town && now.office.id === 'mayor' && before.office.id !== 'mayor') set({ mapView: 'town', tab: 'map' });
   const c = now.challenge; if (c?.result && !before.challenge?.result) { keepScore(c.date, c.result.score); set({ speed: 0, stack: ['daily'], toast: null }); play('called'); }
 }
 /** Sends an order from the live map, with the sound that goes with it. */
@@ -77,7 +77,9 @@ export function open(link: string) {
 export const back = () => set({ stack: app.stack.slice(0, -1) });
 export const closeAll = () => set({ stack: [] });
 export const swap = (link: string) => set({ stack: [...app.stack.slice(0, -1), link] });
-export function start(game: GameState) { if (game.day === game.startDay) forget(game); set({ fresh: false, game, tab: 'office', mapView: bench(game) && inSession(game) ? 'capitol' : game.town && !racing(game) && !wide(game.office.id) ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
+/** A career opens on the town itself while the town is where you work or where you are running. */
+const atHome = (g: GameState) => !!g.town && !g.retired && !wide(g.office.id) && !(bench(g) && inSession(g)) && !(g.race && !['mayor', 'council'].includes(g.race.office));
+export function start(game: GameState) { if (game.day === game.startDay) forget(game); const home = atHome(game); set({ fresh: false, game, tab: home ? 'map' : 'office', mapView: bench(game) && inSession(game) ? 'capitol' : home || (game.town && !racing(game) && !wide(game.office.id)) ? 'town' : 'auto', stack: [], speed: 0, toast: null }); void saveNow(); void meetNeighbors(game); }
 /** A career from before the metro existed gets its real neighbors the first time it opens. If they cannot load, the city map works as before. */
 async function meetNeighbors(g: GameState) { if (!g.place || g.metro.towns.length) return; const id = g.place.id; try { const near = await metroById(id); if (near && app.game?.place?.id === id && !app.game.metro.towns.length) send({ type: 'metro.survey', ...near }, true); } catch { /* Tried again next time. */ } }
 /** Starts a day's challenge from its first morning. The current career is saved first and is not touched. */

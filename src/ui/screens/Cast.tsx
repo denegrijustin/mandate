@@ -11,11 +11,13 @@ import { Portrait, Scene } from '../../assets/registry.tsx';
 import { Btn, Go, Section, Sheet } from '../kit.tsx';
 
 const odds = (n: number) => (n >= 0.75 ? 'Good odds' : n >= 0.5 ? 'Fair odds' : 'Long odds');
+/** Someone at the door, with something to say. */
+export function Knock() { const s = useGame(), x = s.story ? openScene(s) : null, v = x && sceneView(s, x); return x && v ? <button type="button" className="knock" onClick={() => open(`scene:${x.id}`)}><Portrait n={v.person.portrait} name={v.person.name} age={ageOf(s, v.person)} /><span><b>{v.title}</b><small>{v.person.name} is waiting for you</small></span></button> : null; }
 /** The three people who stay with you, and the last thing each of them said. */
 export function CastPanel() {
-  const s = useGame(), st = s.story; if (!st) return null; const x = openScene(s), v = x && sceneView(s, x);
+  const s = useGame(), st = s.story; if (!st) return null;
   return <Section title="People who matter" aside={<Btn kind="link" onClick={() => open('cast')}>See all</Btn>}>
-    {x && v && <button type="button" className="knock" onClick={() => open(`scene:${x.id}`)}><Portrait n={v.person.portrait} name={v.person.name} age={ageOf(s, v.person)} /><span><b>{v.title}</b><small>{v.person.name} is waiting for you</small></span></button>}
+    <Knock />
     <ul className="cast-row">{ROLES.map((r) => { const m = st.cast[r], said = st.lines.find((l) => l.who === r); return <li key={r}><button type="button" onClick={() => open(`person:${r}`)}><Portrait n={m.portrait} name={m.name} age={ageOf(s, m)} /><span><b>{m.name}</b><small>{said && s.day - said.day < 120 ? said.text : feeling(m)}</small></span></button></li>; })}</ul></Section>;
 }
 export function CastSheet() {

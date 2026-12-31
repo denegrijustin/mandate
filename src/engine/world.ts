@@ -25,7 +25,7 @@ import { emptyBackers } from './backers.ts';
 import { newTown } from './town.ts';
 import { applyOpening, newStory } from './cast.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
-export const SCHEMA = 12, GAME_VERSION = '0.13.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 12, GAME_VERSION = '0.15.0', DATA_VERSION = 'us-2027.1';
 
 export type StartOffice = GameState['origin']['office'];
 /** When a career that begins with this office starts, and the election it follows or runs in. */

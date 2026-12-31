@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.15.0, the living town
+
+- **The town is the game now.** It fills the screen, and the menus float on top. A career opens there, and you can drag, pinch and zoom around it
+- **Drag buildings into place.** Pick one up from the menu and drop it on a glowing lot. The gold lots are where it would help most. You can also tap
+- **The town moves.** Cars stop at lights, buses run their routes, people walk, and day turns to night with windows and headlights coming on. Seasons, rain, snow and storms pass over
+- **What you neglect shows.** Streets crack, trees die, lights go out, homes are boarded up, water stands in the road and tents appear. Tap a part of town to see what is wrong and what would fix it
+- **Angry groups stand outside city hall,** with their own signs. Tap them to hear why, and what would send them home. Happy groups come too
+- **Election night sweeps across your hometown.** Each part of town lights up in the color of whoever leads as precincts report. "All the numbers" still shows the full count
+- With reduced motion switched on, the town is a still picture in daylight
+- Only the hometown has the new look. The city, metro, state and national maps are as before
+- Saves are unchanged and open as before
+
 ## 0.13.0, the run for president
 
 - Run for president of the United States. Climb there through city hall, the statehouse, the governor's office and Congress, or skip straight to it. Every step you climbed makes you better known, and the game says what a skip costs. You must be 35
