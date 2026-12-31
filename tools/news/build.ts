@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { unzipSync, strFromU8 } from 'fflate';
-import { subject, usable } from '../../src/engine/agenda.ts';
+import { bigStory, subject, usable } from '../../src/engine/agenda.ts';
 import { STATES } from '../../src/engine/content/states.ts';
 import { cleanTitle, KEEP_DAYS, type NewsFile, type Row } from '../../src/app/news-file.ts';
 
@@ -33,7 +33,7 @@ async function readOne(stamp: string, out: Part) {
     const c = line.split('\t'); if (c.length < 27) continue; const m = /<PAGE_TITLE>(.*?)<\/PAGE_TITLE>/.exec(c[26]!), url = c[4]!, site = own(c[3]!.toLowerCase().replace(/^www\./, '').replace(/:\d+$/, '')); if (!m || !/^https?:\/\/[^\s"'<>]+$/i.test(url) || url.length > 400 || POOR.test(site)) continue;
     const at = new Map<string, [string, string, number]>(), home = (out.outlets[site] ??= {});
     for (const l of c[10]!.split(';')) { const f = l.split('#'); if (f[0] === '4' || f[0] === '5' || (f[0] === '1' && f[2] !== 'US')) { home.XX = (home.XX ?? 0) + 1; continue; } if (f[0] !== '2' && f[0] !== '3') continue; const p = f[1]!.split(', '), st = BY_NAME.get((f[0] === '3' ? p[1] : p[0])?.toLowerCase() ?? ''); if (!st) continue; home[st] = (home[st] ?? 0) + 1; const town = f[0] === '3' ? own(fold(p[0]!)) : '', k = `${st}/${town}`, was = at.get(k); if (was) was[2]++; else at.set(k, [st, town, 1]); }
-    const t = own(cleanTitle(m[1]!)); if (!usable(t) || !(subject(t, 'local') || subject(t, 'state') || subject(t, 'federal')) || (!at.size && !CONGRESS.test(t))) continue; out.rows.push({ t, u: own(url), s: site, d: own(c[1]!.slice(0, 8)), at: [...at.values()] });
+    const t = own(cleanTitle(m[1]!)); if (!(usable(t) || bigStory(t)) || !(bigStory(t) || subject(t, 'local') || subject(t, 'state') || subject(t, 'federal')) || (!at.size && !CONGRESS.test(t))) continue; out.rows.push({ t, u: own(url), s: site, d: own(c[1]!.slice(0, 8)), at: [...at.values()] });
   }
 }
 if (!isMainThread) { const out: Part = { rows: [], outlets: {}, read: 0, missed: 0 }; for (const s of workerData as string[]) await readOne(s, out); parentPort!.postMessage(out); }
@@ -54,13 +54,13 @@ else {
     const named = stateNamed(r.t), where = named ?? home; if (where && files[where] && where !== 'US' && subject(r.t, 'state') && statehouse(r.t) && !/\b(congress\w*|white house|president|federal|u\.s\.)\b/i.test(r.t)) files[where].state = put(files[where].state, r);
     if (!home && wide) continue;
     const st = home ?? r.at.sort((a, b) => b[2] - a[2])[0]?.[0]; if (!st) continue; const f = files[st]!;
-    if (!subject(r.t, 'local') || wide || !CIVIC.test(r.t)) continue;
+    if (!(subject(r.t, 'local') || bigStory(r.t)) || wide || !CIVIC.test(r.t)) continue;
     for (const [s, name, m] of r.at) { if (s !== st || !name) continue; const k = `${s}/${name}`, named = title.includes(` ${name} `), main = !!home && m / all >= 0.6; if (!named && !main) continue; const T = town.get(k), C = county.get(k); if (T && T !== STATES[st]!.name) f.towns[T] = put(f.towns[T], r); else if (T && named) f.towns[T] = put(f.towns[T], r); else if (C) f.counties[C] = put(f.counties[C], r); }
   }
   /** Newest first, no repeats, and no single subject crowding out the rest. */
-  const oldest = new Date(now - KEEP_DAYS * 86_400_000).toISOString().replace(/\D/g, '').slice(0, 8), trim = (l: Row[], level: 'local' | 'state' | 'federal', max: number, each: number) => { const seen = new Set<string>(), n = new Map<string, number>(), sites = new Map<string, number>(); return l.filter((r) => r[2] >= oldest).sort((a, b) => (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : a[1] < b[1] ? -1 : 1)).filter((r) => { const k = key(r[0]), t = subject(r[0], level), s = new URL(r[1]).hostname; if (!t || !usable(r[0]) || seen.has(k) || (n.get(t) ?? 0) >= each || (sites.get(s + t) ?? 0) >= 3) return false; seen.add(k); n.set(t, (n.get(t) ?? 0) + 1); sites.set(s + t, (sites.get(s + t) ?? 0) + 1); return true; }).slice(0, max); };
+  const oldest = new Date(now - KEEP_DAYS * 86_400_000).toISOString().replace(/\D/g, '').slice(0, 8), trim = (l: Row[], level: 'local' | 'state' | 'federal', max: number, each: number) => { const seen = new Set<string>(), n = new Map<string, number>(), sites = new Map<string, number>(); return l.filter((r) => r[2] >= oldest).sort((a, b) => (a[2] < b[2] ? 1 : a[2] > b[2] ? -1 : a[1] < b[1] ? -1 : 1)).filter((r) => { const k = key(r[0]), t = subject(r[0], level) ?? (level === 'local' ? bigStory(r[0]) : null), s = new URL(r[1]).hostname; if (!t || !(usable(r[0]) || (level === 'local' && bigStory(r[0]))) || seen.has(k) || (n.get(t) ?? 0) >= each || (sites.get(s + t) ?? 0) >= 3) return false; seen.add(k); n.set(t, (n.get(t) ?? 0) + 1); sites.set(s + t, (sites.get(s + t) ?? 0) + 1); return true; }).slice(0, max); };
   mkdirSync(dir, { recursive: true }); const updated = [new Date(end).toISOString().slice(0, 10), (old('US.json') as NewsFile | null)?.updated ?? ''].sort().at(-1)!; let towns = 0, lines = 0;
-  for (const [id, f] of Object.entries(files)) { const tidy = (m: Record<string, Row[]>, max: number) => Object.fromEntries(Object.entries(m).map(([k, l]) => [k, trim(l, 'local', max, 4)] as const).filter(([, l]) => l.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); const o: NewsFile = { updated, towns: tidy(f.towns, 16), counties: tidy(f.counties, 10), state: trim(f.state, id === 'US' ? 'federal' : 'state', 45, 8) }; towns += Object.keys(o.towns).length; lines += o.state.length + Object.values(o.towns).flat().length; writeFileSync(`${dir}/${id}.json`, JSON.stringify(o)); }
+  for (const [id, f] of Object.entries(files)) { const tidy = (m: Record<string, Row[]>, max: number) => Object.fromEntries(Object.entries(m).map(([k, l]) => [k, trim(l, 'local', max, 4)] as const).filter(([, l]) => l.length).sort((a, b) => (a[0] < b[0] ? -1 : 1))); const o: NewsFile = { updated, holds: 2, towns: tidy(f.towns, 16), counties: tidy(f.counties, 10), state: trim(f.state, id === 'US' ? 'federal' : 'state', 45, 8) }; towns += Object.keys(o.towns).length; lines += o.state.length + Object.values(o.towns).flat().length; writeFileSync(`${dir}/${id}.json`, JSON.stringify(o)); }
   writeFileSync(`${dir}/outlets.json`, JSON.stringify(Object.fromEntries(Object.entries(outlets).filter(([, m]) => Object.values(m).reduce((a, b) => a + b, 0) >= 5))));
   console.log(`${updated}: ${read} files read, ${missed} missing, ${rows.length} headlines, ${towns} towns, ${lines} kept`);
 }

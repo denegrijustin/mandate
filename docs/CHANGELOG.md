@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.6.1, real local news behind the offers
+
+- Company offers now start from real headlines about your town: a planned stadium, a data center, a big development, a landfill, a power line, a casino and more. Each offer links to its story
+- If the news is about a business your town did not have, such as a casino, an invented company of that kind moves in
+- When your own town has no such story, the county and close towns in the same state fill in, and the game names the place
+- The companies are still made up, and the game says next to each story that they have no part in it
+- Headline lists now keep stories about stadiums and other big projects, which they used to drop as sports
+- Careers begun in earlier versions use the headlines they already saved
+
 ## 0.6.0, company money
 
 - Local companies offer to pay for your campaign if you promise them something. Take the money in secret, take less of it in the open, ask for more, or say no quietly or in public

@@ -1,7 +1,9 @@
-import type { Backers, BackerOffer, Deal, DealStyle, Fallout, GameState, HistoryEvent, Money, Proposal } from './types.ts';
+import type { Backers, BackerOffer, Deal, DealStyle, Fallout, GameState, HistoryEvent, LocalTie, Money, Proposal } from './types.ts';
 import { EngineError } from './types.ts';
 import { COMMON, industriesFor, KIND, MOVED, PLEDGE, SAID, SERVICES, TIES, type Bite, type Pledge } from './content/backers.ts';
 import type { EventTemplate, Effect } from './content/events.ts';
+import { STORY } from './content/stories.ts';
+import { findTies } from './agenda.ts';
 import { THEME } from './content/themes.ts';
 import { FIRST, LAST } from './content/names.ts';
 import { clamp, hash32, int, pick, roll } from './rng.ts';
@@ -24,10 +26,18 @@ const LOCAL = ['resident', 'mayor', 'council'], ST = 'backers';
 export interface Company { id: string; name: string; trade: string; rep: string; portrait: number; from: string; history: string; about: string; bite: Bite; heat: number; gives: Money; pledges: string[]; position: { tax: number; growth: number } }
 const OLATHE_AT = [-94.82, 38.88] as const;
 const team = (s: GameState) => s.metro.stadium?.team ?? null;
+/** Real local stories behind the offers. A career begun before 0.6.1 uses the headlines it already saved. */
+const found = new WeakMap<object, LocalTie[]>();
+export function tiesHere(s: GameState): LocalTie[] {
+  const g = s.agenda; if (!g || s.challenge) return []; if (g.ties) return g.ties; let l = found.get(g); if (!l) found.set(g, l = findTies([{ place: placeOf(s).name, headlines: g.items.filter((x) => x.level === 'local').flatMap((x) => x.sources) }])); return l;
+}
+/** The real story a promise is about, while it is still news. */
+export const newsFor = (s: GameState, pledge: string): LocalTie | null => (s.day - s.startDay > 730 ? null : tiesHere(s).find((x) => STORY[x.story]!.pledges.includes(pledge)) ?? null);
 /** The kinds of company that matter in this town, from what the area really lives on. The state's own industries join in for higher office. */
 export function kindsHere(s: GameState): string[] {
   const p = placeOf(s), [lon, lat] = s.place ? [s.place.lon, s.place.lat] : OLATHE_AT, own = industriesFor(p.state, lon, lat), high = [s.office.id, s.race?.office ?? 'resident'].some((o) => !LOCAL.includes(o));
-  return [...new Set([...COMMON.map((k) => k.id), ...own, SERVICES[hash32(`${p.id}/service`) % SERVICES.length]!.id, ...(high ? industriesFor(p.state, 0, 0) : [])])];
+  const base = [...new Set([...COMMON.map((k) => k.id), ...own, SERVICES[hash32(`${p.id}/service`) % SERVICES.length]!.id])], drawn = tiesHere(s).map((x) => STORY[x.story]!).filter((x) => !base.some((k) => KIND[k]!.pledges.some((q) => x.pledges.includes(q)))).map((x) => x.kind);
+  return [...new Set([...base, ...[...new Set(drawn)].slice(0, 2), ...(high ? industriesFor(p.state, 0, 0) : [])])];
 }
 /** The local version of a company. A town always gets the same names. */
 export function company(s: GameState, id: string): Company {
@@ -54,7 +64,7 @@ const nextVote = (s: GameState) => { const r = s.race!; return r.phase === 'prim
 // ---- What they offer
 /** Why a company is asking now, when the town is already talking about it. */
 export function whyNow(s: GameState, pledge: string): string | null {
-  const p = PLEDGE[pledge]!, st = s.metro.stadium;
+  const p = PLEDGE[pledge]!, st = s.metro.stadium, real = newsFor(s, pledge); if (real) return `People in ${real.place} are already arguing about ${STORY[real.story]!.name}.`;
   if (pledge === 'stadium' && st) return st.stage === 'talks' ? `The talks are on. The ${st.team} choose a home by ${fmtDate(st.decides)}.` : st.stage === 'quiet' ? `Their lease ends ${fmtDate(st.leaseEnds)}, and they are looking around.` : null;
   if (['district', 'subdivision'].includes(pledge)) { const x = Object.values(s.projects).find((q) => q.terms.template === 'mixed-use' && ['negotiation', 'council', 'design', 'construction'].includes(q.stage)); if (x) return `${x.name} is already on the table, and they want in.`; }
   const top = s.agenda?.items.filter((x) => x.level === 'local' && x.live).sort((a, b) => b.weight - a.weight).slice(0, 5) ?? []; const hit = top.find((x) => THEME[x.theme]?.issue === p.issue); return hit ? `${THEME[hit.theme]!.name} is one of the top issues people here are raising.` : null;
@@ -69,19 +79,19 @@ function price(s: GameState, c: Company): Money {
   const big = LOCAL.includes(s.race!.office) ? 1 : 1.4, n = campCash(s, c.gives * (0.6 + 0.7 * fame(s)) * (0.5 + s.backers.word / 100) * (0.9 + 0.25 * tie(s, c.id)) * (s.office.id === 'resident' ? 1 : 1.35) * big), step = 10 ** Math.max(1, Math.floor(Math.log10(Math.max(10, n))) - 1); return Math.max(10, Math.round(n / step) * step);
 }
 function bring(s: GameState, c: Company): BackerOffer {
-  const list = asks(s, c), hot = list.filter((x) => whyNow(s, x)), id = pick(s.rng, ST, hot.length ? hot : list), p = PLEDGE[id]!, o: BackerOffer = { id: newId(s, 'offer'), backer: c.id, pledge: id, areaId: p.area ? pick(s.rng, ST, s.race!.areaIds) : null, amount: price(s, c), opened: s.day, expires: Math.min(s.day + 14, nextVote(s) - 1), pushed: false };
+  const list = asks(s, c), real = list.filter((x) => newsFor(s, x)), hot = real.length ? real : list.filter((x) => whyNow(s, x)), id = pick(s.rng, ST, hot.length ? hot : list), p = PLEDGE[id]!, o: BackerOffer = { id: newId(s, 'offer'), backer: c.id, pledge: id, areaId: p.area ? pick(s.rng, ST, s.race!.areaIds) : null, amount: price(s, c), opened: s.day, expires: Math.min(s.day + 14, nextVote(s) - 1), pushed: false };
   s.backers.offers.push(o); return o;
 }
 /** Companies whose views fit yours, or with something at stake now, call first. */
 function visitor(s: GameState): Company | null {
-  const at = s.player.position, list = companies(s).filter((c) => !coldReason(s, c)).map((c) => ({ c, w: Math.max(0.1, 1.3 - Math.hypot(c.position.tax - at.tax, c.position.growth - at.growth) / 1.6 + tie(s, c.id)) * (asks(s, c).some((x) => whyNow(s, x)) ? 2.5 : 1) })); let r = roll(s.rng, ST) * list.reduce((n, x) => n + x.w, 0);
+  const at = s.player.position, list = companies(s).filter((c) => !coldReason(s, c)).map((c) => ({ c, w: Math.max(0.1, 1.3 - Math.hypot(c.position.tax - at.tax, c.position.growth - at.growth) / 1.6 + tie(s, c.id)) * (asks(s, c).some((x) => newsFor(s, x)) ? 4 : asks(s, c).some((x) => whyNow(s, x)) ? 2.5 : 1) })); let r = roll(s.rng, ST) * list.reduce((n, x) => n + x.w, 0);
   for (const x of list) { r -= x.w; if (r <= 0) return x.c; } return list.at(-1)?.c ?? null;
 }
 function dailyOffers(s: GameState) {
   const b = s.backers; if (!racing(s)) { b.offers = []; b.nextOffer = 0; return; }
   b.offers = b.offers.filter((o) => s.day <= o.expires); if (!b.nextOffer) { b.nextOffer = s.day + int(s.rng, ST, 5, 9); return; } if (s.day < b.nextOffer) return;
   b.nextOffer = s.day + int(s.rng, ST, 13, 21) * (b.word < 20 ? 2 : 1); if (b.offers.length >= 2 || dealsThisRace(s) >= MAX_DEALS || nextVote(s) - s.day < 10) return;
-  const c = visitor(s); if (!c) return; const o = bring(s, c); interrupt(s, 'notice', `${c.name} would like a word`, `${c.rep} has ${money(o.amount)} for your campaign, and one thing to ask for.`, `offer:${o.id}`);
+  const c = visitor(s); if (!c) return; const o = bring(s, c); interrupt(s, 'notice', `${c.name} would like a word`, `${c.rep} has ${money(o.amount)} for your campaign, and one thing to ask for.${whyNow(s, o.pledge) ? ` ${whyNow(s, o.pledge)}` : ''}`, `offer:${o.id}`);
 }
 
 // ---- Your answers

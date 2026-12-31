@@ -16,7 +16,7 @@ import { assistAll, ASSIST_IDS, FUNDING, weeklyHelp } from './assist.ts';
 import { dailyGoals, emptyGoals } from './goals.ts';
 import { emptyBackers } from './backers.ts';
 import { emptyPowers, noteOffice } from './powers.ts';
-export const SCHEMA = 8, GAME_VERSION = '0.6.0', DATA_VERSION = 'us-2027.1';
+export const SCHEMA = 8, GAME_VERSION = '0.6.1', DATA_VERSION = 'us-2027.1';
 
 export interface NewCareer {
   seed: string; start: 'campaign' | 'office'; name: string; age: number; hometown: string; portrait: number; education: string; profession: BackgroundId; family: string; party: Party; position: Position; priorities: IssueId[];

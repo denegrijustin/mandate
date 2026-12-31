@@ -1,6 +1,6 @@
 /** The headline files that `tools/news/build.ts` writes and the game reads. */
 export type Row = [title: string, url: string, date: string];
-export interface NewsFile { updated: string; towns: Record<string, Row[]>; counties: Record<string, Row[]>; state: Row[] }
+export interface NewsFile { updated: string; /** Which kinds of story the lists hold. 2 adds local projects such as stadiums. */ holds?: number; towns: Record<string, Row[]>; counties: Record<string, Row[]>; state: Row[] }
 export const KEEP_DAYS = 60;
 const ENT: Record<string, string> = { amp: '&', quot: '"', apos: '’', lt: '<', gt: '>', nbsp: ' ', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…' };
 /** Decodes web codes and drops the outlet's name from the end of a headline. */
