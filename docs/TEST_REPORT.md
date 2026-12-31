@@ -1,4 +1,4 @@
-# Test report, 0.12.0
+# Test report, 0.13.0
 
 Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`, `npm test`, `npm run validate:data` and `npm run build && npm run test:e2e`.
 
@@ -7,7 +7,7 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Suite | Result |
 |---|---|
 | Type check | Clean |
-| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 5 demonstration saves |
+| Data validation | 8 areas, 40 precincts, 19 roles, 16 decision templates, 19 sourced claims, 11 metro neighbors, 6 demonstration saves |
 | Approvals, simulation, saves, regions and scenes | 74 of 74 |
 | Company money | 42 of 42: real stories sorted and saved, companies in all 50 states and DC, every promise kept and broken, every consequence, helpers, higher office, old and damaged saves |
 | Goals, abilities and daily challenge | 27 of 27: payouts, caps, trades, every ability, both kinds of challenge, every twist, old and damaged saves |
@@ -18,9 +18,10 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | State office, skips and quiet years | 17 of 17: every state's chambers, both starts, ages, term limits, bills, trades kept and broken, saves, old and damaged saves |
 | Governor | 21 of 21: maps for 50 states, the race, ages, county count, cabinet, budget, plan, vetoes, owed signatures, disasters, a term with one chamber and with two, leaving office, changed saves, state works from first crane to ribbon |
 | Congress | 24 of 24: skips and ages, districts, a race, bills, votes, holding out, hearings, spending and shutdowns, projects, leaving office, changed and older saves |
+| The run for president | 25 of 25: votes, calendar and map, entry and ages, signatures, offices, leaders, ads, refusals, debates, delegates, running mate, speech, every state called, the oath, losing, leaving, running again, the House, changed and older saves |
 | The opening and the cast | 17 of 17: all 27 openings, the same council before and after, every scene with every answer saved and reloaded, older and damaged saves, day by day against one jump, no cast in the daily challenge |
 | The town | 14 of 14: costs and opening days, taken lots, unlocks, pairs, additions, naming, orders, kept and broken words, marches, campaign promises, saves, damaged saves, no town in the daily challenge |
-| Browser flows | 43 of 43, including a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
+| Browser flows | 46 of 46, including the last three weeks of a presidential race on a phone and a desktop, a skip straight to the presidential race through Iowa, a week in Congress on a phone and a desktop, a skip straight to a House race, building, signing and naming on a phone and a desktop, a promise during a campaign, the opening played through and skipped, a governor's first spring with a state park started on a phone and a desktop, a statewide race to election night, two statehouse runs, company money, goals, a daily challenge, a live map run, a metro run and scenes that load with no connection. The company money run used a random world and could fail by chance. It now uses a fixed one |
 
 **Approvals.** Every role filled by autofill, time advanced, saved and reloaded: zero unapproved hires. Rejection, deferral, negotiation, expiry, withdrawal, stale terms, split contracts, delegation limits, emergencies and commands sent straight to the engine cannot get around authority or charge twice.
 
@@ -41,6 +42,17 @@ Run on December 31, 2026, on Linux with Node 22. Repeat with `npm run typecheck`
 | Browser | Chromium 159.0.8154.112 only |
 | iPhone and iPad | Emulated screen size and touch in Chromium. Not a simulator, not a device |
 | Real hardware | None |
+
+## Balance of the run for president
+
+From scripted players only, at the Politician level, starting in Kansas.
+
+| Start | Republican | Democrat | Independent |
+|---|---|---|---|
+| Skipped straight to it | 6 of 24 | 3 of 24 | 0 of 24 |
+| With every earlier office behind them | 10 of 12 | 9 of 12 | 3 of 16 |
+
+The second row was not played from day one. Those careers were given the earlier offices, name and skills, then played the race. Winning after a full climb may be too easy. Democrats who skipped always won the nomination and mostly lost in November. Republicans lost the nomination in 9 of 24. Independent runs came before a last small change that eases the two big parties' fall races, which does not touch them. Independents who had climbed denied everyone 270 in 14 of 16 races and won the House vote 3 times. A player who does nothing never won, in three tries.
 
 ## Balance of Congress
 
@@ -107,6 +119,7 @@ Sixty simulated first races each, with help switched on. The Politician level wa
 
 ## Not verified
 
+- How long the run for president takes a person, against the proposed 12 hours, and whether it is fun
 - How long a term in Congress takes a person, against the proposed 10 hours, and whether it is fun
 - How long a term as governor takes a person, against the proposed 10 hours, and whether it is fun
 - How long a year at the statehouse takes a person, and whether it is fun

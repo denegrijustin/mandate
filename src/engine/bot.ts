@@ -17,6 +17,9 @@ import { partyOf } from './capitol.ts';
 import { billAsk, fedSites, fedTip, feelUs, homeFeel, partyLine, usDesk, usExpected, usLive, usNeeded, usThemes, whyNoBill, whyNoHold } from './congress.ts';
 import { TELLS } from './content/congress.ts';
 import { area } from './core.ts';
+import { bestStates, callBlock, callOdds, canSpeak, debateNow, onRun, openJobs } from './run.ts';
+import { MATES, OPENINGS } from './content/run.ts';
+import { codeOf } from './nation.ts';
 import { askBook, askPlan, badBook, canName, chambers, countVotes, crewsLeft, desk, feel, majorityOf, overrideLikely, planCost, rebuildCost, whyNoPlan } from './governor.ts';
 import { POST_IDS } from './content/governor.ts';
 
@@ -116,22 +119,40 @@ export function congressWeek(s: GameState, spend = true): GameState {
   for (const b of s.congress!.bills.filter((x) => x.stage === 'other' || x.stage === 'president')) for (let i = 0; i < 3 && s.player.attention > 0; i++) s = attempt(s, { type: 'us.push', billId: b.id, to: b.stage === 'other' ? 'other' : 'president' });
   if (s.player.attention > 1) s = attempt(s, { type: 'us.party' }); const cold = [...s.congress!.blocs].sort((a, b) => a.tie * a.seats - b.tie * b.seats)[0]!; if (s.player.attention > 1) s = attempt(s, { type: 'us.meet', blocId: cold.id, billId: null, approach: 'listen' }); return s;
 }
+/** A week of running for president: meetings where they count, your own piece on the road, and an answer for whatever comes up. The helpers plan ads and offices. */
+export function runWeek(s: GameState): GameState {
+  const on = () => onRun(s) && s.day < s.race!.general, q = () => s.run!; if (!on()) { if (s.run?.stage === 'house') for (const g of [...q().groups].sort((a, b) => Math.abs(a.tie - 0.5) - Math.abs(b.tie - 0.5))) s = attempt(s, { type: 'run.group', id: g.id, job: g.promised ? null : openJobs(s)[0] ?? null }); return s; }
+  if (!s.assist.week || !s.assist.ads || !s.assist.field) s = attempt(s, { type: 'assist.set', assist: { ...s.assist, week: true, ads: true, field: true } });
+  for (const m of [...q().mates]) if (!q().mate && !m.checks) s = attempt(s, { type: 'run.check', id: m.id });
+  if (q().mates.length && !q().mate && q().mates.every((m) => m.checks)) s = attempt(s, { type: 'run.mate', id: [...q().mates].sort((a, b) => a.risk + (a.risk < 0.6 ? 0 : 1) - MATES[a.kind]!.lift * 6 - (b.risk + (b.risk < 0.6 ? 0 : 1) - MATES[b.kind]!.lift * 6))[0]!.id });
+  for (const g of q().gone) if (on() && s.race!.phase === 'primary' && !callBlock(s, g.id)) s = attempt(s, { type: 'run.call', id: g.id, job: callOdds(s, g.id, false) < 0.4 ? openJobs(s)[0] ?? null : null });
+  if (on() && q().stage === 'floor') for (const g of [...q().groups].sort((a, b) => b.votes - a.votes)) s = attempt(s, { type: 'run.group', id: g.id, job: g.promised ? null : openJobs(s)[0] ?? null });
+  if (on()) s = attempt(s, { type: 'run.dinner' }); if (!on()) return s; const best = bestStates(s, 8); for (const id of best) if (s.player.attention > 0 && !q().leaders[codeOf(id)]?.by) for (let i = 0; i < 2; i++) s = attempt(s, { type: 'run.leader', areaId: id });
+  const you = s.field.units.find((u) => u.kind === 'you'); if (you && !you.order && s.player.energy > 35 && best.length) s = attempt(s, { type: 'field.order', unitId: 'you', areaId: best[Math.floor(s.day / 7) % Math.min(3, best.length)]!, order: s.finance.balances.campaign > 3e6 ? 'rally' : 'canvass' }); return s;
+}
+/** Things in a race for president that will not wait for Monday. A good player reads most debate rounds right. */
+function runToday(s: GameState): GameState {
+  if (!onRun(s)) return s; const m = openMoment(s); if (m) { const o = momentView(s, m).options.filter((x) => !x.blocked).sort((a, b) => b.chance - a.chance)[0]; if (o) s = attempt(s, { type: 'moment.answer', id: m.id, choice: o.id }); }
+  for (let i = 0, d = debateNow(s); d && i < 3; i++, d = debateNow(s)) { const x = d.rounds.find((y) => y.way === null); s = attempt(s, { type: 'run.debate', way: x && (s.day * 7 + i * 3) % 4 ? OPENINGS[x.opening]!.way : 'calm' }); }
+  if (canSpeak(s)) s = attempt(s, { type: 'run.speech', id: 'home' }); return s;
+}
 export function playDays(s: GameState, days: number, opt: NewCareerOptions = {}): GameState {
   const end = s.day + days; let week = -1;
   while (s.day < end) {
+    if (s.office.id === 'president') return s; s = runToday(s);
     if (s.night && !s.night.finished) { s = electionNight(s); if (opt.stopAtResult) return s; continue; }
     if (s.race?.debates.some((d) => !d.done && s.day >= d.day)) s = attempt(s, { type: 'race.debate', approach: 'policy' });
     const w = Math.floor(s.day / 7);
     if (w !== week) {
       week = w; const y = new Date(s.day * 86400000).getUTCFullYear();
-      if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
+      if (s.race?.office === 'president') s = runWeek(s); else if (s.race) s = campaignWeek(s, opt.style); else if (opt.run !== false) { const o = openings(s).find((x) => x.eligible && x.office === (opt.office ?? 'mayor')); if (o) s = attempt(s, { type: 'race.file', office: o.office }); }
       if (s.office.id === 'mayor' || s.elected?.office === 'mayor' || (s.race && opt.staff !== false)) s = attempt(s, { type: 'staff.autofill' });
       if (opt.metro) s = metroWeek(s); if (opt.capitol !== false) { s = capitolWeek(s); s = governorWeek(s); s = congressWeek(s); } if (opt.deals) s = dealWeek(s, opt.deals); if (opt.town) s = townWeek(s);
       if (s.office.id !== 'resident' || opt.staff !== false) s = officeWeek(s);
       for (const st of s.storms) if (st.stage === 'response') for (const a of ['declare', 'shelters', 'mutual-aid', 'public-briefing'] as const) s = attempt(s, { type: 'storm.act', stormId: st.id, action: a });
       if (s.office.id === 'mayor' && opt.projects !== false && w % 40 === 0) s = pushProject(s, ['stormworks', 'mixed-use', 'rapid-bus'][y % 3]!, ['mill-creek', 'downtown', 'santa-fe'][y % 3]!);
     }
-    s = must(s, { type: 'time.advance', days: Math.min(7 - (s.day % 7), end - s.day), untilInterrupt: false });
+    s = must(s, { type: 'time.advance', days: onRun(s) ? 1 : Math.min(7 - (s.day % 7), end - s.day), untilInterrupt: false });
     if (opt.check) opt.check(s);
   }
   return s;

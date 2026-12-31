@@ -18,7 +18,7 @@ export interface MomentOption {
   good: Fx; goodText: string; bad?: Fx; badText?: string;
 }
 export interface MomentTemplate {
-  id: string; /** The last three are a race across the state, the governor's office and Congress. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state' | 'us'; title: string; text: string; days: number; tone: 'chance' | 'threat';
+  id: string; /** The last four are a race across the state, the governor's office, Congress and a race for president. */ when: 'race' | 'office' | 'storm' | 'metro' | 'state-race' | 'state' | 'us' | 'us-race'; title: string; text: string; days: number; tone: 'chance' | 'threat';
   options: MomentOption[]; lapse: Fx; lapseText: string;
 }
 export const MOMENTS: MomentTemplate[] = [
@@ -213,5 +213,61 @@ export const MOMENTS: MomentTemplate[] = [
     { id: 'go', label: 'Work a shift in {area}', detail: 'At the grain elevator, starting at five.', go: true, test: 'endurance', ease: 0.15, good: { here: 0.045, ground: 0.17 }, goodText: 'You were slow and they told everyone. It was the best press in months.', bad: { ground: 0.03 }, badText: 'You dropped something expensive.' },
     { id: 'joke', label: 'Post your real dinner', detail: 'Cold noodles over the sink.', test: 'charisma', ease: 0.15, good: { here: 0.02, city: 0.01, ground: 0.06 }, goodText: 'Two million people have now seen your sink.', bad: { ground: -0.05 }, badText: 'People asked why you can afford that faucet.' }],
     lapse: { here: -0.04, ground: -0.16 }, lapseText: 'Children in {area} can sing the ad.' },
+  { id: 'ur-fair', when: 'us-race', title: 'The state fair in {area}', text: 'There is a cow made of butter. {rival} has already been photographed with it.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Go and eat everything', detail: 'Eleven foods on sticks. Cameras at every one.', go: true, test: 'endurance', ease: 0.2, good: { ground: 0.18, known: 0.08, like: 0.08 }, goodText: 'You finished the pickle. {area} respects people who finish the pickle.', bad: { known: 0.05, ground: 0.02 }, badText: 'One photograph of you and a corn dog will outlive us all.' },
+    { id: 'send', label: 'Send a video message', detail: 'It plays between the tractor pulls.', good: { known: 0.03 }, goodText: 'The tractors were louder.' }],
+    lapse: { ground: -0.1 }, lapseText: '{rival} judged the pies. All of them won.' },
+  { id: 'ur-plane', when: 'us-race', title: 'Your plane will not start', text: 'Four hundred people are waiting in a gym in {area}. The pilot says “soon” the way people say it when they do not mean it.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Rent a bus and drive all night', detail: 'Reporters come along. There is one bathroom.', go: true, test: 'endurance', ease: 0.25, good: { ground: 0.19, like: 0.09, standing: 0.01 }, goodText: 'You walked in at 6 AM. They had stayed. Somebody had made eggs.', bad: { ground: 0.03, energy: -5 }, badText: 'You got there. Most of them had work.' },
+    { id: 'phone', label: 'Call the gym', detail: 'Someone holds a phone to a microphone.', test: 'speaking', ease: 0.1, good: { ground: 0.06, like: 0.03 }, goodText: 'It sounded terrible and they loved it.', bad: { ground: -0.05 }, badText: 'It rang nine times.' }],
+    lapse: { ground: -0.14, like: -0.03 }, lapseText: 'The gym in {area} turned off its lights at ten.' },
+  { id: 'ur-mike', when: 'us-race', title: 'Your microphone was on', text: 'In {area} you told an aide what you really think of the local chili. The whole room heard.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Go back for a second bowl', detail: 'On camera, at the counter, all of it.', go: true, test: 'charisma', ease: 0.2, good: { ground: 0.17, like: 0.08, known: 0.06 }, goodText: 'You asked for the recipe. They said no. Everyone won.', bad: { ground: -0.04 }, badText: 'They could tell.' },
+    { id: 'stand', label: 'Stand by it', detail: 'It needed salt.', test: 'trust', good: { standing: 0.025 }, goodText: '“At least they are honest,” said half the country.', bad: { ground: -0.12, like: -0.04 }, badText: 'The chili has its own campaign now.' }],
+    lapse: { ground: -0.16, like: -0.05 }, lapseText: 'There are T-shirts in {area}. You are on them.' },
+  { id: 'ur-strike', when: 'us-race', title: 'Nine thousand workers walk out in {area}', text: 'The company and the union both want to know where you stand by tonight.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Stand on the picket line', detail: 'It is cold and they have a drum.', go: true, test: 'trust', ease: 0.1, good: { ground: 0.2, like: 0.09, known: 0.05 }, goodText: 'You held a sign and did not make a speech. It was the best speech of the month.', bad: { ground: -0.03, known: 0.04 }, badText: 'You held the sign upside down.' },
+    { id: 'talks', label: 'Offer to help them talk', detail: 'Quietly, through people you know on both sides.', test: 'negotiation', ease: 0.05, good: { standing: 0.045 }, goodText: 'They signed on Sunday. Both sides mentioned you.', bad: { standing: -0.015 }, badText: 'Both sides asked who had invited you.' }],
+    lapse: { ground: -0.12 }, lapseText: '{rival} brought coffee. You brought a statement.' },
+  { id: 'ur-storm', when: 'us-race', title: 'A hurricane turns toward {area}', text: 'You have a rally there in two days. So does {rival}.', days: 2, tone: 'threat', options: [
+    { id: 'help', label: 'Cancel and send your volunteers to help', detail: 'Your buses carry water instead of signs.', test: 'crisis', ease: 0.25, good: { ground: 0.18, standing: 0.025, like: 0.06 }, goodText: 'Nobody took a picture until the third day. Then everyone did.', bad: { ground: 0.02 }, badText: 'The buses got stuck, and had to be helped.' },
+    { id: 'pause', label: 'Stop campaigning for the week', detail: 'No ads, no speeches.', good: { standing: 0.01, ground: 0.03 }, goodText: 'It was the right thing, and people said so.' }],
+    lapse: { ground: -0.15, standing: -0.02 }, lapseText: 'Your ads ran next to the storm coverage all night in {area}.' },
+  { id: 'ur-book', when: 'us-race', title: 'A former staffer wrote a book', text: 'It has a chapter about you called “Weather.” Stores in {area} have sold out.', days: 3, tone: 'threat', options: [
+    { id: 'read', label: 'Read the worst page aloud', detail: 'At a rally, with voices.', test: 'charisma', ease: 0.1, good: { standing: 0.035, ground: 0.05 }, goodText: 'You did the voices well. The book fell to number forty.', bad: { standing: -0.02 }, badText: 'You laughed. Nobody else had.' },
+    { id: 'call', label: 'Call the person who wrote it', detail: 'You did not treat them well. You know that.', test: 'trust', ease: 0.15, good: { standing: 0.02, like: 0.04 }, goodText: 'They told a reporter you had called. That was all they had wanted.', bad: {}, badText: 'They did not pick up.' }],
+    lapse: { standing: -0.035 }, lapseText: 'Chapter six has a movie deal.' },
+  { id: 'ur-farm', when: 'us-race', title: 'Corn prices fall in half in {area}', text: 'A farmer named in the paper says no candidate has ever asked them a question that was not about their hat.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Go and ask a better question', detail: 'Bring boots.', go: true, test: 'economics', ease: 0.15, good: { ground: 0.19, like: 0.1, known: 0.05 }, goodText: 'You talked about loans for three hours. They gave you the hat.', bad: { ground: 0.02 }, badText: 'You asked about the hat.' },
+    { id: 'plan', label: 'Publish a farm plan', detail: 'Fourteen pages. One is good.', good: { ground: 0.04, known: 0.02 }, goodText: 'People who read farm plans liked the farm plan.' }],
+    lapse: { ground: -0.1 }, lapseText: '{rival} went, and asked about the tractor.' },
+  { id: 'ur-late', when: 'us-race', title: 'Late night television calls', text: 'Six minutes with a comedian who has made fun of you every night since spring.', days: 2, tone: 'chance', options: [
+    { id: 'yes', label: 'Do the show', detail: 'You will have to dance or cook. They will not say which.', test: 'charisma', ease: 0.1, good: { standing: 0.04, known: 0.06 }, goodText: 'It was cooking. You burned it, and the country fell a little in love.', bad: { standing: -0.03 }, badText: 'It was dancing.' },
+    { id: 'no', label: 'Say you are busy', detail: 'You are.', good: {}, goodText: 'They used a cardboard version of you. It did fine.' }],
+    lapse: { standing: -0.01 }, lapseText: '{rival} did the show and played the spoons.' },
+  { id: 'ur-lines', when: 'us-race', title: 'People cannot register in {area}', text: 'One office, two clerks, a line around the block, and a sign that says “back at 2.” It is 3:30.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Bring chairs and pizza', detail: 'And stay until the doors close.', go: true, test: 'administration', ease: 0.25, good: { ground: 0.2, like: 0.07 }, goodText: 'A third clerk appeared. Nobody knows from where.', bad: { ground: 0.05 }, badText: 'The pizza was good. The line did not move.' },
+    { id: 'law', label: 'Send lawyers', detail: 'Two judges are still awake.', cost: 500, test: 'negotiation', ease: 0.25, good: { ground: 0.12, standing: 0.01 }, goodText: 'The office stays open until nine all month.', bad: { ground: -0.02 }, badText: 'The judge went to bed.' }],
+    lapse: { ground: -0.09 }, lapseText: 'At five they locked the door in {area}. Two hundred people went home.' },
+  { id: 'ur-union', when: 'us-race', title: 'Two of your allies are fighting in {area}', text: 'The mayor and the party chair both say they run your campaign there. Both have business cards.', days: 3, tone: 'threat', options: [
+    { id: 'lunch', label: 'Make them eat lunch together', detail: 'You will be there. So will soup.', test: 'negotiation', ease: 0.2, good: { ground: 0.14, volunteers: 6 }, goodText: 'They found someone they both dislike. It is {rival}.', bad: { ground: -0.08 }, badText: 'The soup was thrown.' },
+    { id: 'pick', label: 'Pick one', detail: 'Fast, and one of them will never forget it.', good: { ground: 0.03, standing: -0.01 }, goodText: 'It is settled. One set of cards is in a river.' }],
+    lapse: { ground: -0.13 }, lapseText: 'They opened two offices across the street from each other. Neither answers the phone.' },
+  { id: 'ur-letter', when: 'us-race', title: 'A letter from a child in {area}', text: 'They are nine. They want to know if you have ever been scared. A teacher sent it to every paper.', days: 4, tone: 'chance', options: [
+    { id: 'go', label: 'Answer in their classroom', detail: 'Small chairs. No prepared remarks.', go: true, test: 'trust', ease: 0.25, good: { ground: 0.18, like: 0.1, standing: 0.015 }, goodText: 'You said yes, and told them when. The teacher had to step out.', bad: { ground: 0.03 }, badText: 'You talked about resilience. A child raised a hand and asked to go to the bathroom.' },
+    { id: 'write', label: 'Write back by hand', detail: 'One page, no staff.', good: { like: 0.04, ground: 0.05 }, goodText: 'It is taped to a refrigerator in {area}.' }],
+    lapse: { ground: -0.06 }, lapseText: '{rival} wrote back. It was a form letter, but it had stickers.' },
+  { id: 'ur-poll', when: 'us-race', title: 'A strange poll has you losing {area} badly', text: 'It asked 212 people. Your donors have all read it.', days: 2, tone: 'threat', options: [
+    { id: 'calm', label: 'Walk donors through the numbers', detail: 'A long call with a slide about margins of error.', test: 'economics', ease: 0.15, good: { standing: 0.015, ground: 0.03 }, goodText: 'One of them said “oh.” The rest followed.', bad: { standing: -0.02 }, badText: 'You explained it so well that they panicked properly.' },
+    { id: 'go', label: 'Go to {area} and act like it is wrong', detail: 'A rally, a parade, a hardware store.', go: true, test: 'speaking', ease: 0.15, good: { ground: 0.17, known: 0.05 }, goodText: 'The next poll had you up two. It also asked 212 people.', bad: { ground: -0.02 }, badText: 'The hardware store was closed.' }],
+    lapse: { standing: -0.03 }, lapseText: 'By Friday everyone had always known you were losing {area}.' },
+  { id: 'ur-vets', when: 'us-race', title: 'A veterans’ hospital in {area} is closing its doors', text: 'The last bus to the next one leaves at 5 AM and takes three hours.', days: 3, tone: 'chance', options: [
+    { id: 'go', label: 'Take the 5 AM bus', detail: 'Sit in the back. Listen.', go: true, test: 'trust', ease: 0.2, good: { ground: 0.21, like: 0.1, known: 0.04 }, goodText: 'You did not say anything for two hours. A man named the towns as they went by.', bad: { ground: 0.03 }, badText: 'You fell asleep. So did they, to be fair.' },
+    { id: 'fix', label: 'Say exactly how you would keep it open', detail: 'A number, a law and a date.', test: 'administration', ease: 0.05, good: { standing: 0.035 }, goodText: 'Three reporters checked the math. It worked.', bad: { standing: -0.015 }, badText: 'The number was in the wrong column.' }],
+    lapse: { ground: -0.11 }, lapseText: '{rival} was on the bus.' },
+  { id: 'ur-hat', when: 'us-race', title: 'You wore the wrong team’s hat in {area}', text: 'Someone handed it to you. You were being polite. The game is on Saturday.', days: 2, tone: 'threat', options: [
+    { id: 'go', label: 'Sit in the stands on Saturday', detail: 'In the right hat, in the loud section.', go: true, test: 'charisma', ease: 0.15, good: { ground: 0.18, known: 0.07, like: 0.05 }, goodText: 'They booed for one quarter. Then you did the wave.', bad: { ground: -0.06 }, badText: 'They lost. It is your fault.' },
+    { id: 'joke', label: 'Admit you know nothing about sports', detail: 'A risk in an election year.', test: 'trust', ease: 0.05, good: { standing: 0.02 }, goodText: 'Millions of people exhaled.', bad: { ground: -0.09 }, badText: '{area} does not joke about this.' }],
+    lapse: { ground: -0.15 }, lapseText: 'A song about the hat is number one in {area}.' },
 ];
 export const MOMENT: Record<string, MomentTemplate> = Object.assign(Object.create(null), Object.fromEntries(MOMENTS.map((m) => [m.id, m])));

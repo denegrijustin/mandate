@@ -51,9 +51,12 @@ export const districtOf = (s: GameState) => usDistrict(placeOf(s).state, placeOf
 export function slice(s: GameState, office: string): number { if (office !== 'us-house') return 1; const st = placeOf(s).state, m = stateMap(st)!, d = districtOf(s); return Math.min(1, m.pop / HOUSE_SEATS[st]! / m.regions.filter((r) => d.includes(r.id)).reduce((n, r) => n + r.pop, 0)); }
 export interface President { name: string; portrait: number; party: 'Democratic' | 'Republican'; position: Position; term: number; since: number }
 /** Presidents are invented. The same seed always gives the same ones, whether or not you ever meet them. */
-export function president(s: Pick<GameState, 'seed'>, day: number): President {
+export function president(s: Pick<GameState, 'seed'> & { chiefs?: GameState['chiefs'] }, day: number): President {
   const { y, m, d } = parts(day), yr = m === 1 && d < 20 ? y - 1 : y, last = yr - ((yr - 1) % 4); let party: President['party'] = peek(s.seed, 'president/2025') < 0.5 ? 'Democratic' : 'Republican', since = 2025;
-  for (let t = 2029; t <= last; t += 4) { const p = peek(s.seed, `president/${t}`) < 0.5 + swing(s.seed, t - 1, party) * 2 ? 'Democratic' : 'Republican'; if (p !== party || t - since >= 8) since = t; party = p; }
+  // Whoever really won a race you were in serves, and the invented ones follow from there.
+  const chief = s.chiefs?.filter((c) => c.term <= last).at(-1); if (chief) { party = chief.party === 'Republican' ? 'Republican' : 'Democratic'; since = chief.since; if (chief.term === last) return { name: chief.name, portrait: chief.portrait, party, since, term: last, position: { ...chief.position } }; }
+  for (let t = chief ? chief.term + 4 : 2029; t <= last; t += 4) { const p = peek(s.seed, `president/${t}`) < 0.5 + swing(s.seed, t - 1, party) * 2 ? 'Democratic' : 'Republican'; if (p !== party || t - since >= 8) since = t; party = p; }
+  if (chief && since === chief.since) return { name: chief.name, portrait: chief.portrait, party, since, term: last, position: { ...chief.position } };
   const at = (k: string) => peek(s.seed, `president/${since}/${k}`), side = party === 'Democratic' ? 1 : -1; return { name: `${FIRST[Math.floor(at('f') * FIRST.length)]} ${LAST[Math.floor(at('l') * LAST.length)]}`, portrait: Math.floor(at('p') * 12), party, since, term: last, position: { tax: side * (0.2 + at('t') * 0.4), growth: 0.05 + at('g') * 0.35 } };
 }
 /** Voters tend to punish the president's party, most of all halfway through a term. */

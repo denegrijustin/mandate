@@ -3,6 +3,7 @@ import { placeOf } from './place.ts';
 import { EngineError } from './types.ts';
 import { clamp, peekNormal } from './rng.ts';
 import { freshRegions } from './statemap.ts';
+import { freshNation, isUs } from './nation.ts';
 import { canWait, HOLD } from './pace.ts';
 import type { OUTLETS } from './content/names.ts';
 
@@ -48,6 +49,7 @@ export function reconcile(s: GameState): Record<AccountId, Money> {
   return sum;
 }
 export function shiftOpinion(s: GameState, areaId: string | null, delta: number, label: string, causeId: string | null = null, cohorts?: Partial<Record<CohortId, number>>) {
+  if (areaId && isUs(areaId)) return; // Other states never approve of you, they only vote.
   if (s.office.id === 'resident') delta *= 0.4;
   const list = areaId ? [area(s, areaId)] : turf(s);
   // What your own town hears about you travels, faintly, once you run statewide.
@@ -68,7 +70,7 @@ export const turf = (s: GameState): AreaState[] => (desk(s) ? s.gov!.regions : (
 export const regionsNow = (s: GameState): AreaState[] => s.gov?.regions ?? freshRegions(placeOf(s).state);
 export const popShare = (s: GameState, id: string) => { const list = s.areas.some((a) => a.id === id) ? s.areas : regionsNow(s); return area(s, id).pop / list.reduce((n, a) => n + a.pop, 0); };
 export const area = (s: GameState, id: string) => {
-  const a = s.areas.find((x) => x.id === id) ?? (id.startsWith('rg-') ? regionsNow(s).find((x) => x.id === id) : undefined);
+  const a = s.areas.find((x) => x.id === id) ?? (id.startsWith('rg-') ? regionsNow(s) : isUs(id) ? freshNation() : []).find((x) => x.id === id);
   if (!a) throw new EngineError('not-found', 'That area is not on the map.');
   return a;
 };

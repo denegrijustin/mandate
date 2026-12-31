@@ -1,0 +1,17 @@
+/* The run for president: the national map, the race to 270 and the convention hall. */
+.map.live.nation svg { height: clamp(14.5rem, 64vw, 31rem); } .map.nation.plain svg { height: clamp(13rem, 60vw, 26rem); }
+.nation-page .road { margin: 0; } .nation-page .road-ends b { font-size: 1.5rem; } .nation-page .road-note { margin-top: .25rem; }
+.map.nation .map-tools { position: static; display: flex; justify-content: flex-end; border-top: 1px solid var(--navy-line); border-radius: 0; background: none; }
+@media (max-width: 500px) { .nation-page .map-head h1 { font-size: 1.35rem; } }
+@media (min-width: 860px) { .map.live.nation svg { height: min(46dvh, 30rem); } }
+.map.nation .area:focus-visible { stroke: var(--focus); stroke-width: 4; }
+.road { position: relative; margin: .2rem 0 .3rem; } .road-bar { display: flex; height: 1.6rem; background: var(--paper-line); overflow: hidden; border-radius: 2px; } .road-bar i { display: block; transition: flex-grow .6s ease; min-width: 0; }
+.road-ends { display: flex; justify-content: space-between; align-items: end; gap: .8rem; margin-bottom: .3rem; } .road-ends b { font: 700 2rem/1 var(--label); display: block; } .road-ends span { font-size: .85rem; } .road-ends > :last-child { text-align: right; }
+.road-mark { position: absolute; bottom: -.25rem; height: 2.1rem; width: 0; border-left: 2.5px solid var(--ink); } .road-note { font-size: .85rem; margin-top: .45rem; }
+.nation-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .7rem; } .nation-acts .btn { height: 100%; flex-direction: column; } .nation-acts small { display: block; font-weight: 500; font-size: .8rem; line-height: 1.25; }
+.podium { padding: 1rem; border-left: 4px solid var(--gold); background: var(--ivory-deep); } .podium p { font: 600 1.3rem/1.35 var(--serif); }
+.votes3 { display: flex; gap: .4rem; } .votes3 i { flex: 1; height: .5rem; background: var(--paper-line); } .votes3 .hit { background: var(--app-strongApp); } .votes3 .miss { background: var(--app-strongDis); } .votes3 .now { background: var(--gold); }
+.night-map { margin: .6rem 0; } .calls { display: flex; flex-wrap: wrap; gap: .35rem; } .calls li { padding: .25rem .5rem; font: 700 .95rem/1.2 var(--label); border: 1.5px solid var(--paper-line); border-left-width: 6px; }
+.oath { display: grid; gap: 1.2rem; } .oath h1 { font-size: clamp(2rem, 8vw, 3.4rem); line-height: 1.05; }
+@media (prefers-reduced-motion: reduce) { .road-bar i { transition: none; } }
+@media (orientation: landscape) and (max-height: 480px) { .map.live.nation svg { height: 74dvh; } }

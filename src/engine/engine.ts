@@ -22,6 +22,7 @@ import { answerMoment, deal, giveOrder, recall } from './field.ts';
 import * as M from './metro.ts';
 import * as C from './capitol.ts';
 import * as G from './governor.ts';
+import * as R from './run.ts';
 import * as U from './congress.ts';
 import { checkGoals, goalKind, swapGoal } from './goals.ts';
 import { usePower } from './powers.ts';
@@ -43,8 +44,9 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
   switch (c.type) {
     case 'time.advance': {
       if (!Number.isInteger(c.days) || c.days < 1 || c.days > 366) throw new EngineError('invalid', 'Pick between 1 and 366 days.');
+      if (s.office.id === 'president') throw new EngineError('unavailable', 'You are president. The White House opens in the next release, and this career will be waiting there.');
       if (s.night && !s.night.finished) throw new EngineError('invalid', 'Finish election night first.'); if (s.challenge?.result) throw new EngineError('unavailable', 'This challenge is over.');
-      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; if (s.challenge?.result) break; }
+      for (let i = 0; i < c.days; i++) { const mark = s.nextId; tick(s); if (c.untilInterrupt && (STOP(s, mark) || (s.night && !s.night.finished))) break; if (s.night && !s.night.finished) break; if (s.challenge?.result || (s.office.id as string) === 'president') break; }
       return '';
     }
     case 'interrupt.clear': s.interrupts = s.interrupts.filter((i) => i.id !== c.id); return '';
@@ -132,6 +134,18 @@ function dispatch(s: GameState, c: Command, actor: Actor): string {
     case 'race.poll': { const p = poll(s, c.sample); return `Poll finished. You are at ${Math.round((p.shares.player ?? 0) * 100)}%, give or take ${Math.round(p.margin * 100)} points.`; }
     case 'race.debate': return debate(s, c.approach);
     case 'race.stance': return takeStance(s, c.theme, c.approach);
+    case 'run.office': return R.openOffice(s, c.areaId);
+    case 'run.ads': { const said = R.setRunAds(s, c.targets, c.weekly); s.assist.ads = false; return said; }
+    case 'run.rhythm': { const said = R.setRunRhythm(s, c.id); s.assist.week = false; return said; }
+    case 'run.leader': return R.courtLeader(s, c.areaId);
+    case 'run.dinner': return R.donorDinner(s);
+    case 'run.sign': return R.buySignatures(s, c.areaId);
+    case 'run.call': return R.callRival(s, c.id, c.job);
+    case 'run.debate': return R.answerDebate(s, c.way);
+    case 'run.check': return R.checkMate(s, c.id);
+    case 'run.mate': return R.pickMate(s, c.id);
+    case 'run.speech': return R.giveSpeech(s, c.id);
+    case 'run.group': return R.meetGroup(s, c.id, c.job);
     case 'race.withdraw': withdraw(s); return 'You left the race.';
     case 'pace.set': if (typeof c.quiet !== 'boolean') throw new EngineError('invalid', 'Turn this on or off.'); s.pace.quiet = c.quiet; return c.quiet ? 'In quiet stretches, small news now waits for one review each season.' : 'Every notice will reach you as it happens.';
     case 'pace.read': s.pace.held = []; s.interrupts = s.interrupts.filter((i) => i.link !== 'review'); return '';

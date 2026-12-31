@@ -18,6 +18,7 @@ import { campaignHelp, debateHelp, startingFunds } from './assist.ts';
 import { block, campaignStop, foeWork, ground, rivalRuns, youAreBusy } from './field.ts';
 import { hometown } from './town.ts';
 import { castRuns } from './cast.ts';
+import { dailyRun, endRun, nextRunYear, runCloses, runOpens, runOutlook, skipsForRun, startRun, weeklyRun } from './run.ts';
 import { partyPull, rivalStances, salience, stanceAppeal } from './agenda.ts';
 
 export const SLOTS = (s: GameState) => (s.office.id === 'resident' ? 5 : 3);
@@ -25,10 +26,11 @@ export const orgName = (s: GameState, id: string) => placeOf(s).orgs[id] ?? id;
 export const adCap = (s: GameState) => campCash(s, 40_000);
 export interface Opening { office: Exclude<OfficeId, 'resident'>; title: string; year: number; files: number; general: number; eligible: boolean; why: string; needs: string; sacrifice: string }
 /** Races the player could enter now. Closed or unlawful options explain why. */
-export const minAge = (s: GameState, office: OfficeId) => (isState(office) ? chamber(s, office)?.age ?? 18 : isCongress(office) ? usInfo(placeOf(s).state, office)?.age ?? 25 : office === 'governor' ? govInfo(placeOf(s).state)?.age ?? 30 : 18);
+export const minAge = (s: GameState, office: OfficeId) => (isState(office) ? chamber(s, office)?.age ?? 18 : isCongress(office) ? usInfo(placeOf(s).state, office)?.age ?? 25 : office === 'governor' ? govInfo(placeOf(s).state)?.age ?? 30 : office === 'president' ? 35 : 18);
 function termLimited(s: GameState, office: OfficeId) { if (office === 'governor') return govLimited(s); if (!isState(office)) return false; const l = limitOf(placeOf(s).state), k = chamber(s, office); return !!l && !!k && yearsServed(s, office, l.both) + k.every > l.years; }
 /** What you would start without, for someone who has not held the jobs that usually come first. */
 export function skipCost(s: GameState, office: OfficeId): string[] {
+  if (office === 'president') return skipsForRun(s);
   if (!isHigh(office) || s.powers.held.includes(office as 'governor')) return []; const h = s.powers.held, out: string[] = [];
   if (!h.includes('mayor') && !h.includes('council')) out.push('No city office behind you, so fewer voters know your name.'); if (office === 'state-senate' && !h.includes('state-house')) out.push('No House record. Your rival starts with more money and support, and you miss the House’s abilities.');
   if (isCongress(office)) {
@@ -40,6 +42,7 @@ export function skipCost(s: GameState, office: OfficeId): string[] {
 }
 /** A rough outlook before you file: 0 to 1, from things anyone can see. Never a forecast of the result. */
 export function outlook(s: GameState, office: OfficeId): number {
+  if (office === 'president') return runOutlook(s);
   const list = office === 'state-house' ? placeOf(s).district : (office === 'us-house' ? regionsNow(s).filter((r) => districtOf(s).includes(r.id)) : wide(office) ? regionsNow(s) : s.areas).map((a) => a.id), pop = list.reduce((n, id) => n + area(s, id).pop, 0), pull = list.reduce((n, id) => n + partyPull(s, office, s.player.party, id, s.player.position.tax) * area(s, id).pop, 0) / pop;
   const work = s.office.id === 'resident' ? 0 : list.reduce((n, id) => n + (area(s, id).approval.families + area(s, id).approval.trades + area(s, id).approval.retirees) / 3 * area(s, id).pop, 0) / pop + 0.1;
   return clamp(0.44 + pull * 0.75 + work * 1.1 + Math.min(0.12, s.elections.filter((e) => e.playerRan && e.kind === 'general').length * 0.05) - skipCost(s, office).length * 0.07 + (0.9 - DIFF[s.difficulty].rival) * 0.4, 0.05, 0.92);
@@ -47,8 +50,8 @@ export function outlook(s: GameState, office: OfficeId): number {
 export function openings(s: GameState): Opening[] {
   const { y } = parts(s.day), pl = placeOf(s), out: Opening[] = [];
   const add = (office: Opening['office'], year: number, needs: string, sacrifice: string) => {
-    const f = filingDay(year), opens = toDay(year, 1, 2);
-    const why = s.retired ? 'You retired.' : s.race ? 'You are already running.' : s.elected ? 'You just won an election.' : s.player.age + Math.floor((startDay(office, year + 1) - s.startDay) / 365.25) < minAge(s, office) ? `You must be ${minAge(s, office)} to serve.` : termLimited(s, office) ? `You have reached the state’s term limit for this ${office === 'governor' ? 'office' : 'chamber'}.` : office === 'council' && s.office.id === 'mayor' ? 'You already lead the council as mayor.' : s.office.id === office && s.office.until !== null && s.office.until > generalDay(year) + 90 ? 'Your current term runs past this election.' : s.day > f ? 'Filing has closed.' : s.day < opens ? `Filing opens in January ${year}.` : '';
+    const top = office === 'president', f = top ? runCloses(year) : filingDay(year), opens = top ? runOpens(year) : toDay(year, 1, 2);
+    const why = s.retired ? 'You retired.' : s.race ? 'You are already running.' : s.elected ? 'You just won an election.' : s.player.age + Math.floor((startDay(office, year + 1) - s.startDay) / 365.25) < minAge(s, office) ? `You must be ${minAge(s, office)} to serve.` : termLimited(s, office) ? `You have reached the state’s term limit for this ${office === 'governor' ? 'office' : 'chamber'}.` : office === 'council' && s.office.id === 'mayor' ? 'You already lead the council as mayor.' : s.office.id === office && s.office.until !== null && s.office.until > generalDay(year) + 90 ? 'Your current term runs past this election.' : s.day > f ? 'Filing has closed.' : s.day < opens ? `${top ? 'You can announce from' : 'Filing opens in'} January ${top ? year - 1 : year}.` : '';
     out.push({ office, title: placeOf(s).offices[office], year, files: f, general: generalDay(year), eligible: !why, why, needs, sacrifice });
   };
   const next = (ok: (yr: number) => boolean) => { let yr = y; while (!ok(yr) || s.day > filingDay(yr)) yr++; return yr; };
@@ -57,6 +60,7 @@ export function openings(s: GameState): Opening[] {
   for (const id of ['state-house', 'state-senate'] as const) { const k = chamber(s, id); if (k) add(id, next((x) => x % k.every === k.rem), `${k.age} or older, registered voter living in the district (illustrative district)`, s.office.id === 'mayor' ? 'If you win, you must leave the mayor’s office.' : s.office.id === 'council' ? 'If you win, you must leave the council.' : isState(s.office.id) && s.office.id !== id ? 'If you win, you change chambers and start over with its members.' : `Months each year in ${pl.info.capital}`); }
   const g = govInfo(pl.state); if (g) add('governor', next((x) => x % g.every === g.rem), `${g.age} or older, registered voter in ${pl.stateName}`, s.office.id === 'governor' ? 'Campaigning takes time from the job.' : s.office.id === 'resident' ? 'Five months on the road, in every region' : 'If you win, you must leave the office you hold.');
   for (const id of ['us-house', 'us-senate'] as const) { const u = usInfo(pl.state, id); if (u) add(id, id === 'us-senate' && s.office.id === id ? Math.max(parts(s.office.until!).y - 1, y) : next(u.votes), `${u.age} or older, U.S. citizen, resident of ${pl.stateName}${id === 'us-house' ? ' (illustrative district)' : ''}`, s.office.id === id ? 'Campaigning takes time from the job.' : s.office.id === 'resident' ? 'Five months on the road, and then a life in two places' : 'If you win, you must leave the office you hold.'); }
+  add('president', nextRunYear(s.day), '35 or older, born a U.S. citizen, 14 years living in the country', s.office.id === 'resident' ? 'More than a year on the road, in 50 states' : 'More than a year on the road. You keep your office while you run, and leave it if you win.');
   return out.sort((a, b) => a.general - b.general);
 }
 const issueIds = Object.keys(ISSUES) as IssueId[];
@@ -72,6 +76,7 @@ function rival(s: GameState, i: number, areaIds: string[], partisan: Party | nul
   };
 }
 export function startRace(s: GameState, office: OfficeId, year: number): Race {
+  if (office === 'president') return startRun(s, year);
   const top = wide(office), regions = top ? openState(s).regions : null, home = top ? homeRegion(placeOf(s).state, placeOf(s).county) : '', missing = top && s.office.id !== office ? skipCost(s, office).length : 0, us = isCongress(office);
   const house = isHigh(office), upper = office === 'state-senate', proven = isState(s.office.id) || s.powers.held.some((x) => isState(x)), areaIds = office === 'us-house' ? districtOf(s) : office === 'state-house' ? placeOf(s).district : (regions ?? s.areas).map((a) => a.id), bg = BACKGROUNDS[s.player.profession], sitting = s.office.id !== 'resident', past = s.elections.filter((e) => e.playerRan && e.kind === 'general').length;
   const me: Candidate = {
@@ -141,13 +146,13 @@ export function standing(s: GameState, r: Race, areaIds = r.areaIds): Record<str
   return tot;
 }
 export function setPlan(s: GameState, plan: CampaignAction[]) {
-  const r = s.race; if (!r) throw new EngineError('invalid', 'You are not running for office.');
+  const r = s.race; if (!r || r.office === 'president') throw new EngineError('invalid', r ? 'Choose what kind of week you want instead.' : 'You are not running for office.');
   if (plan.length > SLOTS(s)) throw new EngineError('limit', `You can plan ${SLOTS(s)} activities a week.`);
   for (const a of plan) { const d = Object.hasOwn(ACTIONS, a.type) ? ACTIONS[a.type] : undefined; if (!d) throw new EngineError('invalid', 'Unknown activity.'); if (d.needs === 'area' && !r.areaIds.includes(a.areaId ?? '')) throw new EngineError('invalid', `${d.name} needs an area.`); if (d.needs === 'org' && !Object.hasOwn(ORGS, a.orgId ?? '')) throw new EngineError('invalid', `${d.name} needs a group.`); }
   r.plan = plan.map((a) => ({ ...a }));
 }
 export function setAds(s: GameState, areaId: string | 'all', weekly: number) {
-  const r = s.race; if (!r) throw new EngineError('invalid', 'You are not running for office.');
+  const r = s.race; if (!r || r.office === 'president') throw new EngineError('invalid', r ? 'Pick your target states instead.' : 'You are not running for office.');
   if (!Number.isInteger(weekly) || weekly < 0 || weekly > adCap(s) || (areaId !== 'all' && !r.areaIds.includes(areaId))) throw new EngineError('invalid', 'Weekly ads must be between $0 and ' + money(adCap(s)) + '.');
   r.adSpend = { areaId, weekly };
 }
@@ -190,7 +195,7 @@ function rivalWeek(s: GameState, r: Race, c: Candidate) {
 const value = (s: GameState, _r: Race, c: Candidate, id: string) => area(s, id).pop * (1.4 - c.known[id]! - c.persuasion[id]!) * (1 + peek(s.seed, `${c.id}/${id}/${s.day}`) * 0.3);
 const orgFit = (c: Candidate, id: string) => { const o = ORGS[id]!; return 0.6 * (1 - Math.hypot(c.position.tax - o.position.tax, c.position.growth - o.position.growth) / 1.6) + (c.priorities.includes(o.issue) ? 0.25 : 0); };
 export function weeklyRace(s: GameState) {
-  const r = s.race; if (!r) return; const me = r.candidates[0]!;
+  const r = s.race; if (!r) return; if (r.office === 'president') { weeklyRun(s); return; } const me = r.candidates[0]!;
   if (!me.eliminated) {
     if (r.adSpend.weekly) { const spend = Math.min(r.adSpend.weekly, Math.max(0, s.finance.balances.campaign)); if (spend > 0) { post(s, 'campaign', -spend, 'Ads'); ads(s, me, r, r.adSpend.areaId, spend, 1 + staffEffect(s, 'campaign-comms', 'communication') * 0.3); } }
     const f = staffEffect(s, 'fundraiser'); if (f) post(s, 'campaign', Math.round(f * campCash(s, 2_300) * (0.8 + roll(s.rng, 'race') * 0.4)), 'Money raised by your fundraiser');
@@ -199,7 +204,7 @@ export function weeklyRace(s: GameState) {
   for (const c of r.candidates) if (!c.isPlayer && !c.eliminated) rivalWeek(s, r, c);
 }
 export function dailyRace(s: GameState) {
-  const r = s.race; if (!r) return; const me = r.candidates[0]!, dow = parts(s.day).dow;
+  dailyRun(s); const r = s.race; if (!r || r.office === 'president') return; const me = r.candidates[0]!, dow = parts(s.day).dow;
   // Planned activities happen Monday to Friday, in order.
   if (!me.eliminated && dow >= 1 && dow <= 5 && !youAreBusy(s)) { const a = r.plan[dow - 1]; if (a) doAction(s, r, a); }
   for (const o of r.orgs) if (!o.choice && s.day >= o.decides) {
@@ -229,6 +234,7 @@ export function debate(s: GameState, approach: 'policy' | 'contrast' | 'personal
 /** Buys a poll. The sample comes from its own random stream, so the election result cannot move. */
 export function poll(s: GameState, sample: number): Poll {
   const r = s.race; if (!r) throw new EngineError('invalid', 'You can only commission a poll during a campaign.');
+  if (r.office === 'president') throw new EngineError('invalid', 'Public polls are free in this race.');
   if (![300, 500, 900].includes(sample)) throw new EngineError('invalid', 'Choose 300, 500 or 900 people.');
   const pro = staffEffect(s, 'pollster'), cost = pollCost(s, sample); if (s.finance.balances.campaign < cost) throw new EngineError('funds', `This poll costs ${money(cost)}. The campaign has ${money(s.finance.balances.campaign)}.`);
   const id = newId(s, 'poll'); post(s, 'campaign', -cost, `Poll of ${sample} voters`, id);
@@ -241,5 +247,6 @@ export const pollCost = (s: GameState, sample: number) => Math.round(sample * (p
 export function withdraw(s: GameState) {
   const r = s.race; if (!r) throw new EngineError('invalid', 'You are not running.');
   if (s.night && !s.night.finished) throw new EngineError('invalid', 'Votes are being counted.');
+  if (r.office === 'president') { if (s.day >= r.general) throw new EngineError('invalid', 'The votes are in.'); endRun(s, 'You left the race for president', 'You told your staff in person. Some of them already knew.'); return; }
   r.candidates[0]!.eliminated = true; r.log.push({ day: s.day, text: 'You left the race.' }); record(s, { kind: 'campaign', title: 'You withdrew from the race', importance: 2 }); shiftOpinion(s, null, -0.02, 'You left the race');
 }

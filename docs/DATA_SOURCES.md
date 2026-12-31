@@ -21,6 +21,11 @@
 | State budget size, savings, service scores, disaster costs, cabinet members | Estimated from population, or fictional | Project license | Labeled in the game. The same six cabinet jobs are used everywhere |
 | U.S. House seats by state (`src/engine/content/congress.ts`) | US Census Bureau 2020 apportionment, through [Ballotpedia](https://ballotpedia.org/Congressional_apportionment_after_the_2020_census), read December 2026 | Public facts, cited | Seats add up to 435. Districts in the game are its own groups of regions, not official lines |
 | Senate classes, which seats vote in which year | [Ballotpedia](https://ballotpedia.org/Classes_of_United_States_Senators), read December 2026 | Public facts, cited | None |
+| Electoral votes (`src/engine/content/run.ts`) | House seats above plus two, and three for the District of Columbia | Public facts | The game gives every state's votes to its winner. Maine and Nebraska really split theirs |
+| When polls close | [270toWin](https://www.270towin.com/poll-closing-times), read December 2026 | Public facts, cited | The latest closing time in each state |
+| Order of the primaries | [270toWin 2024 calendar](https://www.270towin.com/2024-presidential-election-calendar/), read December 2026 | Public facts, cited | Simplified into twelve nights shared by both parties. Future dates are the game's own |
+| District of Columbia population and 2024 vote | Entered by hand from the 2020 census count and the 2024 result | Public facts | **To check again:** the exact lead. It does not affect any other state |
+| Candidates, running mates, polls, delegates for each state | Fictional, or the game's own scale | Project license | Labeled in the game |
 | Groups in Congress, members, the president, party sizes, committees, bills, project costs | Fictional or estimated | Project license | Labeled in the game |
 | Groups of lawmakers, leaders, governors, party sizes, bills | Fictional. Party sizes are estimated from each state's lean | Project license | Labeled in the game |
 | Neighborhood conditions, voter groups, turnout, department splits | Estimated for the game | Project license | Labeled as estimates |

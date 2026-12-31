@@ -28,6 +28,7 @@ type Words = string | ((c: Ctx) => string);
 export interface SceneTemplate { id: string; who: CastRole; title: string; text: Words; when: (c: Ctx) => boolean; /** Higher goes first. */ rank?: number; options: (SceneOption & { if?: (c: Ctx) => boolean })[]; lapse: SceneFx; lapseText: string; lapseMem: string }
 
 const fired = (c: Ctx) => c.open?.podium === 'memo';
+const trail = (c: Ctx) => c.racing && c.s.race?.office === 'president' && !!c.s.run;
 const office = (c: Ctx) => c.tier > 0 && !c.racing;
 export const SCENES: SceneTemplate[] = [
   // The first weeks.
@@ -247,6 +248,26 @@ export const SCENES: SceneTemplate[] = [
       { id: 'sit', label: 'Sit down and say nothing for a while', detail: 'The votes can wait.', fx: { aide: 0.12, stress: -6 }, text: 'A tour bus goes by. Somebody waves. You both wave back.', mem: 'We sat on the steps and you did not check your phone once.' },
       { id: 'folder', label: 'Open the folder', detail: 'Home does not wait.', fx: { aide: 0.06, people: 0.012 }, text: 'It is forty letters, sorted by town. You answer nine before the coffee is cold.', mem: 'You answered letters on the marble steps.' }],
     lapse: { aide: -0.04 }, lapseText: '{aide} went to see the steps alone.', lapseMem: 'I wanted to show you the steps.' },
+  { id: 'a-iowa', who: 'aide', title: 'Nine below in Iowa', rank: 92, when: (c) => trail(c) && c.s.race!.phase === 'primary' && c.s.run!.contests.length === 0 && c.s.day > c.s.race!.primary! - 75 && c.near('aide'),
+    text: 'A church basement, a county you cannot find on a map, nine degrees below zero. {aide} counts the chairs. “Forty out, eleven full.” Then, more quietly: “Eleven. You know I am going to say it.” The green folder is under one arm, held shut with a rubber band now.',
+    options: [
+      { id: 'talk', label: 'Talk to the eleven as if they were a thousand', detail: 'You have done this before.', test: 'charisma', ease: 0.25, fx: { aide: 0.12, volunteers: 8, people: 0.012 }, text: 'You stay two hours. On the way out every one of them takes a sign, and one takes nine.', mem: 'Eleven people in a basement again, and you gave them everything.', bad: { aide: 0.06, energy: -4 }, badText: 'The heater is louder than you are. Nobody leaves early, though. They have manners.', badMem: 'The heater won, but you stayed until the last hand was shaken.' },
+      { id: 'kitchen', label: 'Move everyone upstairs to the kitchen', detail: 'It is warmer, and there is pie.', fx: { aide: 0.1, stress: -5, street: 0.02 }, text: '{aide} does the dishes with a retired judge who has decided the last four of these. The judge says you were all right.', mem: 'You campaigned in a kitchen, the way you started.' }],
+    lapse: { aide: -0.05 }, lapseText: '{aide} spoke to the eleven for you.', lapseMem: 'I gave your speech in Iowa. I was not bad.' },
+  { id: 'r-bus', who: 'rival', title: 'Room 214', rank: 78, when: (c) => trail(c) && !c.foe && c.s.run!.contests.length > 0 && c.near('rival'),
+    text: 'A motel off the interstate, close to midnight. {rival} is sitting in the only chair outside the ice machine, clicking the pen. “I drove four hours, {friend}. Do not make it a thing. Everyone on television says they know you. I am the only one who has actually tried to beat you.”',
+    options: [
+      { id: 'advise', label: 'Ask how you would beat yourself', detail: 'Nobody has studied you longer.', fx: { rival: 0.16, people: 0.018 }, text: 'It takes an hour and it hurts. By morning you have dropped one story, one tie and a habit of saying “frankly.”', mem: 'You asked me how to beat you, and you wrote it down.' },
+      { id: 'stage', label: 'Ask {rival} to stand up for you in public', detail: 'It would mean something, from them.', test: 'trust', fx: { rival: 0.1, people: 0.03 }, text: '“I have opposed this person for years,” {rival} tells the cameras. “I am tired. They are not.” It runs everywhere.', mem: 'I endorsed you. I still cannot believe it.', bad: { rival: -0.04 }, badText: '“No,” says {rival}, kindly for once. “I have a reputation.” They leave you half a bag of ice.', badMem: 'You asked for my endorsement next to an ice machine.' },
+      { id: 'home', label: 'Say good night', detail: 'You have a 5 AM flight.', fx: { rival: -0.08, energy: 5 }, text: 'You sleep. In the morning there is a note under the door with one good idea on it.', mem: 'I drove four hours and you went to bed.' }],
+    lapse: { rival: -0.05 }, lapseText: '{rival} waited until one, then drove home.', lapseMem: 'I sat by that ice machine until one in the morning.' },
+  { id: 'p-plane', who: 'reporter', title: 'Seat 14C', rank: 84, when: (c) => trail(c) && c.s.race!.phase === 'general' && c.s.run!.stage === 'general' && c.near('reporter'),
+    text: '{reporter} has a seat at the back of your plane now, and a notebook with a number so high it has a comma. Somewhere over the plains the lights are off and everyone else is asleep. “One question. No, really, one. That first night, when you stood up. Did you already want this?”',
+    options: [
+      { id: 'yes', label: '“Some of it. Yes.”', detail: 'It is not the answer your staff would pick.', test: 'trust', ease: 0.15, fx: { reporter: 0.16, people: 0.016 }, text: 'The story starts with your answer. People quote it to you in diners, and they mean it well.', mem: 'You told me the truth at thirty thousand feet.', bad: { reporter: 0.12, people: -0.012 }, badText: 'The headline is one word long, and the word is “Yes.” The rest of the story is kinder.', badMem: 'You told me the truth, and the headline was hard on you.' },
+      { id: 'no', label: '“I wanted the room to stay open.”', detail: 'That is true too.', fx: { reporter: 0.09, people: 0.008 }, text: '{reporter} writes it down, then looks out of the window for a while. “It is still open, you know. I checked.”', mem: 'You said you only wanted that room to stay open.' },
+      { id: 'sleep', label: 'Pretend to be asleep', detail: 'It is one in the morning.', fx: { reporter: -0.08, energy: 5 }, text: 'The story says you were asleep. It says it in quotation marks.', mem: 'You pretended to be asleep on the plane.' }],
+    lapse: { reporter: -0.05 }, lapseText: '{reporter} ran the story without an answer.', lapseMem: 'You never did answer my one question.' },
   { id: 'r-green', who: 'rival', title: 'The green room', rank: 60, when: (c) => c.s.congress?.seated === true && c.inOffice > 0.4 && c.years > 1 && c.near('rival'),
     text: 'A television studio, seven in the morning. {rival} is in the other makeup chair with a paper collar on. “They called me to say something mean about you. National television, {friend}. Do you know how long I have waited for this?” The pen clicks. “What would you like me to say?”',
     options: [

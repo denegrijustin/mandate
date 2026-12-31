@@ -1,3 +1,5 @@
+import { contests, forecast } from './run.ts';
+import { conventionDay, countDay, MAJORITY, TO_WIN } from './content/run.ts';
 import { inMajority, usDesk, usLive } from './congress.ts';
 import { partyOf } from './capitol.ts';
 import type { GameState, HistoryEvent, Proposal } from './types.ts';
@@ -46,6 +48,10 @@ export function briefing(s: GameState): Briefing {
   } else if (bench(s) && !s.race) {
     const c = bench(s)!, b = c.bills.filter(live); matters.push({ text: inSession(s) ? `The session runs until ${fmtDate(c.closes)}. ${b.length ? `You carry ${b.length} ${b.length === 1 ? 'bill' : 'bills'}.` : c.filed ? 'Your bills are settled.' : 'You have filed no bills.'}` : `The next session opens ${fmtDate(c.opens)}. This is the season to build trust with groups.`, link: 'government' }); for (const x of b.slice(0, 2)) if (x.stage === 'floor') matters.push({ text: `${billName(x)}. You count about ${Math.round(expected(s, bargain(x), true))} yes votes. You need ${needed(s)}.`, link: `bill:${x.id}` });
     matters.push({ text: `About ${pct(ap.approve)} at home approve of your work and ${pct(ap.disapprove)} disapprove, give or take ${pct(ap.margin)}. ${s.mayorName} is mayor.`, link: 'opinion', tone: ap.approve > ap.disapprove ? 'good' : 'bad' });
+  } else if (s.race?.office === 'president' && s.run) {
+    const q = s.run, r = s.race, going = s.day < r.general, next = contests(s).find((c) => c.day >= s.day && !q.contests.some((x) => x.day === c.day)), f = r.phase === 'general' ? forecast(s) : null;
+    if (going) matters.push({ text: r.phase === 'primary' && next ? `${next.name}: ${next.day - s.day} days away. You have ${q.delegates.player ?? 0} of the ${MAJORITY.toLocaleString('en-US')} delegates you need.` : f ? `${r.general - s.day} days until the election. Public polls lean your way in states worth ${f.mine} of the ${TO_WIN} you need, and ${f.close} are close.` : 'The primaries are over and nobody has a majority.', link: 'race' });
+    matters.push({ text: `The campaign has ${money(s.finance.balances.campaign)} and offices in ${Object.keys(q.offices).length} states.`, link: 'race' });
   } else if (s.race) { const r = s.race, next = r.phase === 'primary' ? r.primary! : r.general, p = r.polls.at(-1); matters.push({ text: `${next - s.day} days until the ${r.phase === 'primary' ? 'primary. The top two advance' : 'general election'}.`, link: 'race' }); matters.push({ text: `The campaign has ${money(s.finance.balances.campaign)} and ${r.candidates[0]!.volunteers} volunteers.`, link: 'race' }); matters.push({ text: p ? `Your last poll had you at ${pct(p.shares.player ?? 0)}, give or take ${pct(p.margin)}.` : 'You have no poll yet. You are guessing where you stand.', link: 'race' }); }
   else matters.push({ text: 'You are a private citizen. Your next move is up to you.', link: 'career' });
   const urgent = box.filter((p) => p.urgent || (p.due ?? 1e9) - s.day <= 14), later = box.filter((p) => !urgent.includes(p));
@@ -80,7 +86,7 @@ export function why(s: GameState, id: string): HistoryEvent[] {
 }
 export function important(s: GameState): { date: number; text: string }[] {
   const y = parts(s.day).y, out: { date: number; text: string }[] = [];
-  if (s.race) { if (s.race.phase === 'primary' && s.race.primary) out.push({ date: s.race.primary, text: 'Primary' }); out.push({ date: s.race.general, text: 'General election' }); for (const d of s.race.debates) if (!d.done && d.day >= s.day) out.push({ date: d.day, text: 'Debate' }); }
+  if (s.race?.office === 'president' && s.run) { const q = s.run, next = contests(s).find((c) => c.day >= s.day && !q.contests.some((x) => x.day === c.day)); if (s.race.phase === 'primary' && next) out.push({ date: next.day, text: next.name }); for (const d of q.debates) if (!d.done && d.day >= s.day) out.push({ date: d.day, text: 'Debate' }); if (conventionDay(q.year) >= s.day) out.push({ date: conventionDay(q.year), text: 'Convention' }); if (s.race.general >= s.day) out.push({ date: s.race.general, text: 'Election day' }); if (q.stage === 'house') out.push({ date: countDay(q.year), text: 'The House votes' }); } else if (s.race) { if (s.race.phase === 'primary' && s.race.primary) out.push({ date: s.race.primary, text: 'Primary' }); out.push({ date: s.race.general, text: 'General election' }); for (const d of s.race.debates) if (!d.done && d.day >= s.day) out.push({ date: d.day, text: 'Debate' }); }
   for (const p of Object.values(s.proposals)) if (p.status === 'external' && p.external) out.push({ date: p.external.day, text: `Council vote: ${p.title}` });
   if (s.office.id === 'mayor') { if (s.metro.table) out.push({ date: s.metro.table.day, text: `Regional vote: ${MEASURE[s.metro.table.measure]!.name}` }); for (const p of s.metro.prizes) if (p.status === 'open' && !p.passed) out.push({ date: p.closes, text: `${p.name} chooses a city` }); if (s.metro.stadium?.stage === 'talks') out.push({ date: s.metro.stadium.decides, text: `The ${s.metro.stadium.team} choose a home` }); }
   if (s.office.id === 'mayor') out.push({ date: s.day <= toDay(y, 7, 1) ? toDay(y, 7, 1) : toDay(y + 1, 7, 1), text: 'City budget arrives' });

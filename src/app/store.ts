@@ -16,7 +16,7 @@ import { forget } from './clock.ts';
 export type Tab = 'office' | 'map' | 'government' | 'politics' | 'world';
 export interface Toast { id: number; text: string; bad: boolean }
 export interface Prefs { contrast: boolean; motion: boolean; text: number; sound: boolean }
-export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; mapView: 'auto' | 'town' | 'state' | 'city' | 'metro' | 'capitol'; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
+export interface App { game: GameState | null; tab: Tab; stack: string[]; speed: number; toast: Toast | null; saveError: string | null; mapView: 'auto' | 'town' | 'state' | 'city' | 'metro' | 'capitol' | 'nation'; prefs: Prefs; updateReady: boolean; /** Opens the title on the new career form. */ fresh: boolean }
 const PREF = 'mandate-prefs';
 function prefs(): Prefs { try { return { contrast: false, motion: false, text: 1, sound: true, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') }; } catch { return { contrast: false, motion: false, text: 1, sound: true }; } }
 let app: App = { game: null, tab: 'office', stack: [], speed: 0, toast: null, saveError: null, mapView: 'auto', prefs: prefs(), updateReady: false, fresh: false };

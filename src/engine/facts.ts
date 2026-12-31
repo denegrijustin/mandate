@@ -2,6 +2,7 @@ import type { GameState } from './types.ts';
 import { FACTS } from './content/scenario.ts';
 import { placeOf } from './place.ts';
 import { chamberOf } from './content/capitol.ts';
+import { ELECTORS } from './content/run.ts';
 import { HOUSE_SEATS, usInfo } from './content/congress.ts';
 import { govInfo } from './content/governor.ts';
 type Fact = (typeof FACTS)[number];
@@ -26,6 +27,11 @@ export function factsFor(s: GameState): Fact[] {
     { id: 'us-district', claim: 'Your House district is the regions closest to your home town. It does not follow the real district lines.', status: 'provisional', source: 'Game design' },
     { id: 'us-people', claim: 'Every president, group in Congress, leader and witness is invented, and so is the size of each party.', status: 'fictional', source: 'Game model' },
     { id: 'us-rules', claim: 'The calendar of Congress, its committees, the spending bill and shutdowns are simplified. The projects and what they cost are invented.', status: 'provisional', source: 'Game design' });
+  state.push(
+    { id: 'pres-votes', claim: `There are 538 electoral votes and 270 win. ${p.stateName} has ${ELECTORS[p.state]}. If nobody reaches 270, the House chooses with one vote for each state. A president must be 35.`, status: 'verified', source: 'US Constitution and the US Census Bureau 2020 apportionment' },
+    { id: 'pres-lean', claim: 'Each state starts from how it voted for president in 2024. The hours its polls close follow the 2024 schedule.', status: 'verified', source: 'County returns compiled by Tony McGovern (MIT license); poll closing times from 270toWin, read in December 2026' },
+    { id: 'pres-rules', claim: 'Both parties share one simplified primary calendar, close to the 2024 order, with four delegates for each electoral vote. The winner of every state takes all its electoral votes. In reality Maine and Nebraska split theirs.', status: 'provisional', source: 'Game design, after the 2024 calendar listed by 270toWin' },
+    { id: 'pres-people', claim: 'Every candidate, running mate, poll and result in a race for president is made up.', status: 'fictional', source: 'Game model' });
   if (p.olathe) return [...FACTS, ...state, ...issues];
   return [
     { id: 'place', claim: `${p.name} is a real place in ${p.stateName} with about ${Math.round(p.popStart).toLocaleString('en-US')} people.`, status: 'verified', source: 'GeoNames and Overture Maps population figures, which may lag the latest census' },

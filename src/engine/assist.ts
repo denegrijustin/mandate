@@ -15,6 +15,7 @@ import { autofill, openSeats, payroll } from './staffing.ts';
 import { act, STORM_ACTIONS } from './storm.ts';
 import { active, fieldHelp } from './field.ts';
 import { metroHelp } from './metro.ts';
+import { runHelp } from './run.ts';
 import { adCap, debate, poll, pollCost, SLOTS } from './campaign.ts';
 
 /** Standing help the player switches on. It uses the same actions a player has, with no bonus. The `big` group
@@ -50,7 +51,7 @@ export function startingFunds(s: Pick<GameState, 'place'> & { race?: { office: G
 export const spendingLimits = (s: GameState) => ({ perItem: payCash(s, 15_000), per90Days: payCash(s, 45_000), maxRisk: 30 });
 
 export function suggestPlan(s: GameState): CampaignAction[] {
-  const r = s.race; if (!r) return [];
+  const r = s.race; if (!r || r.office === 'president') return [];
   const me = r.candidates[0]!, pop = (id: string) => area(s, id).pop, need = (id: string) => pop(id) * (1.6 - (me.known[id] ?? 0) - (me.persuasion[id] ?? 0)), by = [...r.areaIds].sort((a, b) => need(b) - need(a)), at = (i: number) => by[i % by.length]!;
   const org = r.orgs.filter((o) => !o.choice).sort((a, b) => (b.relations.player ?? 0) - (a.relations.player ?? 0))[0], next = r.debates.find((d) => !d.done), soon = !!next && next.day - s.day <= 14, week = Math.floor(s.day / 7), poor = s.finance.balances.campaign < campCash(s, 12_000);
   const third: CampaignAction = soon && r.prep < 2 ? { type: 'debate-prep' } : poor || week % 2 ? { type: 'calls' } : { type: 'volunteers' };
@@ -61,13 +62,13 @@ export function suggestPlan(s: GameState): CampaignAction[] {
 }
 /** Spreads most of what is left over the weeks to November, after holding back two months of pay. */
 export function suggestAds(s: GameState): Money {
-  const r = s.race; if (!r) return 0; const weeks = Math.max(1, Math.ceil((r.general - s.day) / 7)), free = Math.max(0, s.finance.balances.campaign - (payroll(s, 'campaign') / 12) * Math.min(2, weeks / 4)), step = placeOf(s).camp < 0.5 ? 10 : 100;
+  const r = s.race; if (!r || r.office === 'president') return 0; const weeks = Math.max(1, Math.ceil((r.general - s.day) / 7)), free = Math.max(0, s.finance.balances.campaign - (payroll(s, 'campaign') / 12) * Math.min(2, weeks / 4)), step = placeOf(s).camp < 0.5 ? 10 : 100;
   return Math.min(adCap(s), Math.floor((free * 0.7) / weeks / step) * step);
 }
 const running = (s: GameState) => !!s.race && !s.race.candidates[0]!.eliminated && s.day < s.race.general;
 /** Plans the week ahead. Runs before Monday's activity, when a race begins and when the player turns help on. */
 export function campaignHelp(s: GameState) {
-  const r = s.race; if (!r || !running(s)) return;
+  const r = s.race; if (!r || !running(s)) return; if (r.office === 'president') { runHelp(s); return; }
   if (s.assist.week) r.plan = suggestPlan(s);
   if (s.assist.ads) {
     r.adSpend = { areaId: 'all', weekly: suggestAds(s) };

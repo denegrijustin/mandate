@@ -10,6 +10,8 @@ import { registered, shares, turnoutRate } from './campaign.ts';
 import { endCampaignStaff, rememberInnerCircle } from './staffing.ts';
 import { isCongress, startDay } from './calendar.ts';
 import { slice } from './congress.ts';
+import { callRun, certifyRun, finishRunNight, openRunNight, speakRun } from './run.ts';
+import { CLOSES } from './content/run.ts';
 
 /** Splits a whole number by weights and keeps the exact total. */
 export function apportion(total: number, weights: number[]): number[] {
@@ -35,15 +37,18 @@ export function castVotes(s: GameState, r: Race): PrecinctResult[] {
   });
 }
 export function openNight(s: GameState, r: Race) {
+  if (r.office === 'president') { openRunNight(s, r); return; }
   const precincts = castVotes(s, r), live = r.candidates.filter((c) => !c.eliminated);
   s.night = { raceId: r.id, office: r.office, title: r.title, kind: r.phase, day: s.day, minute: 0, end: Math.max(...precincts.map((p) => p.reportAt)) + 6, registered: r.areaIds.reduce((n, a) => n + registered(area(s, a).pop * slice(s, r.office)), 0), precincts, candidateIds: live.map((c) => c.id), names: Object.fromEntries(live.map((c) => [c.id, c.name])), calledFor: null, calledAt: null, speech: 'none', finished: false };
   if (!live.some((c) => c.isPlayer)) { finishNight(s); return; }
   interrupt(s, 'election', r.phase === 'primary' ? 'Primary election night' : 'Election night', `Polls close at 7:00 PM. Results come in by ${wide(r.office) ? 'county' : 'precinct'}.`, 'night');
 }
 export const ADVANCE_MINUTE = 8;
+/** Minutes after the first polls close that a place starts to count. Only states differ. */
+const opens = (areaId: string) => (areaId.startsWith('us-') ? CLOSES[areaId.slice(3)] ?? 0 : 0);
 export function counted(n: ElectionNight, minute = n.minute, areaId?: string) {
   const totals: Record<string, number> = Object.fromEntries(n.candidateIds.map((c) => [c, 0])); let inFull = 0, all = 0;
-  for (const p of n.precincts) { if (areaId && p.areaId !== areaId) continue; all++; const full = minute >= p.reportAt; if (full) inFull++; const src = full ? p.votes : minute >= ADVANCE_MINUTE ? p.advance : null; if (src) for (const c of n.candidateIds) totals[c]! += src[c] ?? 0; }
+  for (const p of n.precincts) { if (areaId && p.areaId !== areaId) continue; all++; const full = minute >= p.reportAt; if (full) inFull++; const src = full ? p.votes : minute >= ADVANCE_MINUTE + opens(p.areaId) ? p.advance : null; if (src) for (const c of n.candidateIds) totals[c]! += src[c] ?? 0; }
   return { totals, ballots: Object.values(totals).reduce((a, b) => a + b, 0), inFull, precincts: all };
 }
 /** Chance that each candidate ends in a winning place, judged only from what has been reported. */
@@ -58,12 +63,12 @@ export function projection(s: GameState, n: ElectionNight): { chance: Record<str
 export function advanceNight(s: GameState, minutes: number) {
   const n = s.night; if (!n || n.finished) throw new EngineError('invalid', 'There is no count under way.');
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 600) throw new EngineError('invalid', 'Pick a valid number of minutes.');
-  for (let i = 0; i < minutes && n.minute < n.end; i++) { n.minute++; if (!n.calledFor && n.minute > 20) { const pr = projection(s, n), seats = n.kind === 'primary' ? 2 : 1, sure = n.candidateIds.filter((x) => pr.chance[x]! > 0.995); if (sure.length >= seats) { n.calledFor = n.kind === 'primary' ? sure.slice(0, 2).join(',') : sure[0]!; n.calledAt = n.minute; } } }
+  for (let i = 0; i < minutes && n.minute < n.end; i++) { n.minute++; if (n.office === 'president') { callRun(s, n); continue; } if (!n.calledFor && n.minute > 20) { const pr = projection(s, n), seats = n.kind === 'primary' ? 2 : 1, sure = n.candidateIds.filter((x) => pr.chance[x]! > 0.995); if (sure.length >= seats) { n.calledFor = n.kind === 'primary' ? sure.slice(0, 2).join(',') : sure[0]!; n.calledAt = n.minute; } } }
   if (n.minute >= n.end) finishNight(s);
 }
 function tally(n: ElectionNight) { return n.candidateIds.map((id) => ({ id, name: n.names[id]!, votes: n.precincts.reduce((a, p) => a + (p.votes[id] ?? 0), 0) })).sort((a, b) => b.votes - a.votes || (a.id < b.id ? -1 : 1)); }
 export function finishNight(s: GameState) {
-  const n = s.night; if (!n || n.finished) return; const r = s.race!; n.minute = n.end; n.finished = true;
+  const n = s.night; if (!n || n.finished) return; if (n.office === 'president') { finishRunNight(s); return; } const r = s.race!; n.minute = n.end; n.finished = true;
   const totals = tally(n), ballots = totals.reduce((a, t) => a + t.votes, 0), seats = n.kind === 'primary' ? 2 : 1; let note: string | null = null;
   if (totals.length > seats && totals[seats - 1]!.votes === totals[seats]!.votes) { note = 'The count ended in a tie. It was settled by lot (provisional rule).'; if (roll(s.rng, 'votes') < 0.5) [totals[seats - 1], totals[seats]] = [totals[seats]!, totals[seats - 1]!]; }
   const winners = totals.slice(0, seats).map((t) => t.id);
@@ -83,6 +88,7 @@ export function finishNight(s: GameState) {
 function leaveRaceStaff(s: GameState) { rememberInnerCircle(s); endCampaignStaff(s); }
 export function speak(s: GameState): string {
   const n = s.night; if (!n || !n.finished) throw new EngineError('invalid', 'Wait for the count to finish.'); if (n.speech !== 'none') throw new EngineError('limit', 'You already spoke tonight.');
+  if (n.office === 'president') return speakRun(s);
   const rec = s.elections.at(-1)!; if (!rec.playerRan) throw new EngineError('invalid', 'You were not on the ballot.'); const won = rec.winnerIds.includes('player'); n.speech = won ? 'victory' : 'concession'; learn(s, 'speaking', 1.5);
   shiftOpinion(s, null, won ? 0.03 : 0.06, won ? 'Your victory speech' : 'A gracious concession'); if (!won) learn(s, 'trust', 4);
   return won ? 'You thanked your team and invited everyone who voted the other way to help you lead.' : 'You congratulated the winner. People will remember how you handled it.';
@@ -90,7 +96,7 @@ export function speak(s: GameState): string {
 /** Makes results official about a week later, with a recount when the margin is half a percent or less. */
 export function certify(s: GameState) {
   for (const e of s.elections) {
-    if (e.certified !== null || s.day < e.day + 8) continue; e.certified = s.day;
+    if (e.certified !== null || s.day < e.day + 8) continue; e.certified = s.day; if (e.office === 'president') { certifyRun(s, e); continue; }
     if (e.kind === 'general' && e.totals.length > 1 && (e.totals[0]!.votes - e.totals[1]!.votes) / e.ballots <= 0.005) {
       const before = e.totals[0]!.id; for (const t of e.totals) { const d = Math.round(normal(s.rng, 'votes', 0, 2.2)); t.votes = Math.max(0, t.votes + d); const a = Object.keys(e.byArea).find((x) => (e.byArea[x]![t.id] ?? 0) + d >= 0)!; e.byArea[a]![t.id]! += d; }
       const tie = e.totals[0]!.votes === e.totals[1]!.votes; if (!tie) e.totals.sort((a, b) => b.votes - a.votes); e.ballots = e.totals.reduce((n, t) => n + t.votes, 0); e.turnout = e.ballots / e.registered; e.winnerIds = [e.totals[0]!.id];
